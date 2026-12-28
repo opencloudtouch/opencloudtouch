@@ -4,7 +4,8 @@ import { MemoryRouter } from "react-router";
 import DeviceTimers from "./DeviceTimers";
 import * as api from "../api/devices";
 
-vi.mock("../contexts/ToastContext", () => ({ useToast: () => ({ show: vi.fn(), hide: vi.fn() }) }));
+const toast = vi.hoisted(() => ({ show: vi.fn(), hide: vi.fn() }));
+vi.mock("../contexts/ToastContext", () => ({ useToast: () => toast }));
 
 const ENDS = new Date(Date.now() + 45 * 60_000).toISOString();
 const server_time = new Date().toISOString();
@@ -53,6 +54,28 @@ describe("DeviceTimers", () => {
     ).toBeInTheDocument();
     // a single speaker without fading: nothing below the pills
     expect(screen.queryByTestId("sleep-timer-hint")).toBeNull();
+  });
+
+  it("a late Retry of +15 min adds to what is left then, not to what was left (UA-036)", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.spyOn(api, "getSleepTimer").mockResolvedValue({
+      device_id: "A",
+      server_time: new Date().toISOString(),
+      ends_at: new Date(Date.now() + 45 * 60_000).toISOString(),
+      fading: false,
+      devices: ["A"],
+    });
+    const set = vi.spyOn(api, "setSleepTimer").mockRejectedValue(new Error("offline"));
+    renderTimer();
+    fireEvent.click(await screen.findByRole("button", { name: /^Sleep timer, 4[45] min left$/ }));
+    fireEvent.click(screen.getByRole("button", { name: /15/ }));
+    await waitFor(() => expect(toast.show).toHaveBeenCalledOnce());
+    expect(set).toHaveBeenLastCalledWith("A", 60);
+
+    act(() => void vi.advanceTimersByTime(20 * 60_000));
+    await act(async () => toast.show.mock.lastCall?.[2].action.onClick());
+    expect(set).toHaveBeenLastCalledWith("A", 40);
+    vi.useRealTimers();
   });
 
   it("names the zone size and the fade below the pills, never the remaining time", async () => {

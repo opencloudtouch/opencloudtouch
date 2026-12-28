@@ -52,6 +52,7 @@ import {
 import { visibleDevices } from "../utils/visibleDevices";
 import { findMatchedPreset } from "../utils/matchedPreset";
 import { useToast } from "../contexts/ToastContext";
+import { useActionToast } from "../hooks/useActionToast";
 import "../components/DeviceCard.css";
 import "../components/StereoPairCard.css";
 import "./Devices.css";
@@ -179,6 +180,12 @@ function pickPresetToStart(lastPreset: number | null, presets: Record<number, Pr
   return PRESET_NUMBERS.find((n) => presets[n]) ?? null;
 }
 
+type FailedSwitch = { deviceId: string; source: DeviceSource };
+
+/** The source this device could not be switched to; a failure of another device does not count. */
+const failedSource = (failed: FailedSwitch | null, deviceId?: string): DeviceSource | null =>
+  failed && failed.deviceId === deviceId ? failed.source : null;
+
 /** Identifies what the speaker plays; the title is left out because it changes within one station or album. */
 const playedItem = (np: NowPlayingState | null | undefined): string =>
   JSON.stringify([np?.source, np?.location, np?.station_name]);
@@ -239,9 +246,9 @@ export default function Devices({
     saveDlna,
     saveDlnaRecent,
   } = usePresets(deviceId);
-  const { show: showVolumeToast } = useToast();
+  const { show: showToast } = useToast();
   const { volume, muted, setDeviceVolume, toggleMute } = useVolume(deviceId, (message) =>
-    showVolumeToast(message, "error")
+    showToast(message, "error")
   );
   const { nowPlaying: npState, refresh: refreshNowPlaying } = useNowPlaying(deviceId);
   const npStateRef = useRef(npState);
@@ -251,7 +258,9 @@ export default function Devices({
   const { error: sourceError, dismiss: dismissSourceError } = useSourceError(deviceId);
   const { zones } = useZones();
   const [lastPreset, setLastPreset] = useLastPreset(deviceId);
-  const { show: showToast, hide: hideToast } = useToast();
+  // Their "Retry" belongs to this speaker: both go away with it
+  const switchToast = useActionToast(deviceId);
+  const commandToast = useActionToast(deviceId);
   const [powerLoading, setPowerLoading] = useState(false);
   const [clearingPreset, setClearingPreset] = useState<number | null>(null);
   // A media library recent whose folder does not start with a title: saved only after a yes.
@@ -269,7 +278,8 @@ export default function Devices({
   // A DLNA save runs here, not in the dialog: closing the dialog must not cancel it.
   const [savingPreset, setSavingPreset] = useState<{ deviceId: string; num: number } | null>(null);
   const [switching, setSwitching] = useState<DeviceSource | null>(null);
-  const [switchFailed, setSwitchFailed] = useState<DeviceSource | null>(null);
+  const [failedSwitch, setFailedSwitch] = useState<FailedSwitch | null>(null);
+  const switchFailed = failedSource(failedSwitch, deviceId);
   const [keyBusy, setKeyBusy] = useState<TransportKey | null>(null);
   // The device whose Play found neither a recent item nor a last preset: Play stays off until a source plays
   const [nothingToPlay, setNothingToPlay] = useState<string | null>(null);
@@ -315,34 +325,24 @@ export default function Devices({
   retrySwitchRef.current = () => {
     if (switchFailed) void handleSelectSource(switchFailed);
   };
-  const failToastShownRef = useRef(false);
   useEffect(() => {
     if (!switchFailed) {
-      if (failToastShownRef.current) hideToast();
-      failToastShownRef.current = false;
+      switchToast.close();
       return;
     }
-    failToastShownRef.current = true;
-    showToast(
+    switchToast.show(
       t("device.sourceUnreachable", { source: t(SOURCE_LABEL_KEYS[switchFailed]) }),
       "error",
       {
-        persistent: true,
         action: { label: t("device.sourceRetry"), onClick: () => retrySwitchRef.current() },
-        onDismiss: () => setSwitchFailed(null),
+        onDismiss: () => setFailedSwitch(null),
       }
     );
-  }, [switchFailed, showToast, hideToast, t]);
-  useEffect(
-    () => () => {
-      if (failToastShownRef.current) hideToast();
-    },
-    [hideToast]
-  );
+  }, [switchFailed, switchToast, t]);
 
   // In standby the source keys are locked, so the message could no longer be answered
   useEffect(() => {
-    if (isStandby) setSwitchFailed(null);
+    if (isStandby) setFailedSwitch(null);
   }, [isStandby]);
 
   // The state of a card never leaks into the next device
@@ -351,7 +351,7 @@ export default function Devices({
     startedRef.current = null;
     setConfirmingSync(false);
     setSwitching(null);
-    setSwitchFailed(null);
+    setFailedSwitch(null);
     setAnnouncement("");
   }, [deviceId]);
 
@@ -538,15 +538,27 @@ export default function Devices({
 
   /** A failed command is never retried silently: the toast offers "Retry" and the user decides. */
   const showCommandError = (err: unknown, retry: () => Promise<void>) =>
-    showToast(getDeviceActionError(t, err, "errors.unknown"), "error", {
+    commandToast.show(getDeviceActionError(t, err, "errors.unknown"), "error", {
       action: { label: t("common.retry"), onClick: () => void retry() },
     });
+
+  // "Retry" may be pressed long after the failure: it acts on what the speaker does now. Keys that
+  // toggle send nothing when the speaker already does what the first attempt wanted.
+  const latestRef = useRef<{
+    isPlaying: boolean;
+    isStandby: boolean;
+    presetState: (num: number) => PresetRowState;
+    handlePresetToggle: (num: number) => Promise<void>;
+    handleKey: (key: TransportKey) => Promise<void>;
+    sendPower: () => Promise<void>;
+  } | null>(null);
 
   // The row is a toggle: start, pause or resume
   const handlePresetToggle = async (num: number) => {
     if (!deviceId) return;
     const state = presetState(num);
     const name = presets[num]?.station_name ?? "";
+    commandToast.close();
     if (state === "playing" || state === "paused") {
       // A pause by the user shows at once, without the restart grace time
       if (state === "playing") settled.release();
@@ -561,7 +573,10 @@ export default function Devices({
         await refreshNowPlaying();
       } catch (err) {
         console.error("Failed to toggle playback:", err);
-        showCommandError(err, () => handlePresetToggle(num));
+        showCommandError(err, async () => {
+          if (latestRef.current?.presetState(num) === state)
+            await latestRef.current.handlePresetToggle(num);
+        });
       }
       return;
     }
@@ -579,7 +594,7 @@ export default function Devices({
     if (!isCurrent(id)) return;
     setSwitching(null);
     if (!ok) {
-      setSwitchFailed("presets");
+      setFailedSwitch({ deviceId: id, source: "presets" });
       return;
     }
     setAnnouncement(
@@ -591,7 +606,7 @@ export default function Devices({
 
   const handleSelectSource = async (target: DeviceSource) => {
     if (!deviceId || switching) return;
-    setSwitchFailed(null);
+    setFailedSwitch(null);
     if (target === "presets") {
       await switchToPresets(deviceId);
       return;
@@ -605,7 +620,7 @@ export default function Devices({
       setAnnouncement(t("device.sourceSwitched", { source: sourceName(target) }));
     } catch (err) {
       console.error("Failed to select source:", err);
-      if (isCurrent(deviceId)) setSwitchFailed(target);
+      if (isCurrent(deviceId)) setFailedSwitch({ deviceId, source: target });
     } finally {
       if (isCurrent(deviceId)) setSwitching(null);
     }
@@ -638,6 +653,7 @@ export default function Devices({
   const handlePlayRecentItem = async (recent: RecentItem) => {
     if (!deviceId) return;
     const id = deviceId;
+    commandToast.close();
     endStart();
     try {
       const item = await playRecentItem(id, recent.id);
@@ -681,6 +697,7 @@ export default function Devices({
 
   const handleKey = async (key: TransportKey) => {
     if (!deviceId || keyBusy) return;
+    commandToast.close();
     setKeyBusy(key);
     try {
       if (key === "PREV_TRACK") await prevTrack(deviceId);
@@ -702,14 +719,18 @@ export default function Devices({
       }
     } catch (err) {
       console.error(`[Devices] Key ${key} failed:`, err);
-      showCommandError(err, () => handleKey(key));
+      showCommandError(err, async () => {
+        if (key === "PLAY_PAUSE" && latestRef.current?.isPlaying !== isPlaying) return;
+        await latestRef.current?.handleKey(key);
+      });
     } finally {
       setKeyBusy(null);
     }
   };
 
-  const handlePower = async () => {
-    if (!deviceId || powerLoading || deviceOffline) return;
+  const sendPower = async () => {
+    if (!deviceId || powerLoading) return;
+    commandToast.close();
     endStart();
     setPowerLoading(true);
     try {
@@ -720,10 +741,24 @@ export default function Devices({
       await refreshNowPlaying();
     } catch (err) {
       console.error("[Devices] Power failed:", err);
-      showCommandError(err, handlePower);
+      showCommandError(err, async () => {
+        if (latestRef.current?.isStandby === isStandby) await latestRef.current.sendPower();
+      });
     } finally {
       setPowerLoading(false);
     }
+  };
+  const handlePower = async () => {
+    if (!deviceOffline) await sendPower();
+  };
+
+  latestRef.current = {
+    isPlaying,
+    isStandby,
+    presetState,
+    handlePresetToggle,
+    handleKey,
+    sendPower,
   };
 
   // After the backend removed the current device: the swiper moves to the previous neighbour if it was the last one

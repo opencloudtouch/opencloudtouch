@@ -1514,7 +1514,7 @@ describe("Devices Page", () => {
       expect(screen.getByTestId("np-label")).toHaveTextContent("");
     });
 
-    it("marks the key and shows a persistent toast with retry when the switch fails", async () => {
+    it("marks the key and shows a toast with retry when the switch fails", async () => {
       mockNowPlayingState = playing("INTERNET_RADIO", { station_name: "SWR3" });
       vi.mocked(devicesApi.selectSource).mockRejectedValueOnce(new Error("offline"));
       await renderDevices();
@@ -1532,7 +1532,9 @@ describe("Devices Page", () => {
       expect(mockShowToast).toHaveBeenCalledWith(
         "AUX not reachable",
         "error",
-        expect.objectContaining({ persistent: true })
+        expect.objectContaining({
+          action: { label: "Try again", onClick: expect.any(Function) },
+        })
       );
 
       // tapping the marked key tries again; success clears the marker and the toast
@@ -2009,6 +2011,53 @@ describe("Devices Page", () => {
         options.action.onClick();
       });
       expect(devicesApi.playRecent).toHaveBeenCalledTimes(2);
+    });
+
+    describe("a Retry that is pressed late (UA-036)", () => {
+      const retry = () =>
+        (mockShowToast.mock.calls.at(-1)?.[2] as { action: { onClick: () => void } }).action;
+      const page = () => (
+        <MemoryRouter>
+          <Devices devices={mockDevices} />
+        </MemoryRouter>
+      );
+
+      it("sends nothing when the speaker already does what was wanted", async () => {
+        mockNowPlayingState = { ...playing("INTERNET_RADIO"), state: "PAUSE_STATE" };
+        vi.mocked(devicesApi.togglePlayPause).mockRejectedValueOnce(new Error("offline"));
+        const { rerender } = render(page());
+        await act(async () => fireEvent.click(playKey()));
+        expect(devicesApi.togglePlayPause).toHaveBeenCalledTimes(1);
+
+        mockNowPlayingState = playing("INTERNET_RADIO"); // started on the speaker meanwhile
+        rerender(page());
+        await act(async () => retry().onClick());
+        expect(devicesApi.togglePlayPause).toHaveBeenCalledTimes(1);
+
+        mockNowPlayingState = { ...playing("INTERNET_RADIO"), state: "PAUSE_STATE" };
+        rerender(page());
+        await act(async () => retry().onClick());
+        expect(devicesApi.togglePlayPause).toHaveBeenCalledTimes(2);
+      });
+
+      it("goes away with its speaker; a later failure of that speaker has no Retry", async () => {
+        mockShowToast.mockReturnValue(7);
+        mockNowPlayingState = { ...playing("INTERNET_RADIO"), state: "PAUSE_STATE" };
+        let fail: (error: Error) => void = () => {};
+        vi.mocked(devicesApi.togglePlayPause)
+          .mockRejectedValueOnce(new Error("offline"))
+          .mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
+        await renderDevices();
+        await act(async () => fireEvent.click(playKey()));
+        expect(retry()).toBeDefined();
+        await act(async () => fireEvent.click(playKey()));
+        expect(mockHideToast).toHaveBeenCalledWith(7); // a new attempt replaces the old message
+
+        mockHideToast.mockClear();
+        await act(async () => fireEvent.click(screen.getByRole("button", { name: "Device 2" })));
+        await act(async () => fail(new Error("offline")));
+        expect(mockShowToast.mock.calls.at(-1)).toEqual([expect.any(String), "error"]);
+      });
     });
 
     describe("shuffle and repeat", () => {

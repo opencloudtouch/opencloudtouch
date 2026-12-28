@@ -9,12 +9,14 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  /* --toast-offset: a bar that is stuck under the header (speaker switcher) moves the toast below it */
-  top: calc(var(--header-h) + 8px + env(safe-area-inset-top) + var(--toast-offset, 0px));
-  /* on a very low screen (400 % zoom) it scrolls: its buttons must not end below the edge */
-  max-height: calc(
-    100dvh - var(--header-h) - 16px - env(safe-area-inset-top) - var(--toast-offset, 0px)
+  /* --toast-notice: height of the connection notice (useToastRoom); --toast-offset: a bar that is stuck
+     at the top of the page (speaker switcher). Both move the toast below them. */
+  --toast-top: calc(
+    var(--header-h) + env(safe-area-inset-top) + var(--toast-notice, 0px) + var(--toast-offset, 0px)
   );
+  top: calc(var(--toast-top) + 8px);
+  /* on a very low screen (400 % zoom) it scrolls: its buttons must not end below the edge */
+  max-height: calc(100dvh - var(--toast-top) - 16px);
   overflow-y: auto;
   right: max(var(--space-md), env(safe-area-inset-right));
   width: 400px;

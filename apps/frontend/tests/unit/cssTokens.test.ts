@@ -190,7 +190,7 @@ describe("one definition per primitive (UA-053)", () => {
 describe("tokens (UA-158)", () => {
   // Set by a component: in its own rule, in an inline style or by a script
   const LOCAL =
-    /^--(?:c|bg|bd|i|key[\w-]*|np-[\w-]+|sb-[\w-]+|ds-[\w-]+|marquee-distance|rename-\w+|scrollbar-w|toast-offset|wz-frame)$/;
+    /^--(?:c|bg|bd|i|key[\w-]*|np-[\w-]+|sb-[\w-]+|ds-[\w-]+|marquee-distance|rename-\w+|scrollbar-w|toast-[\w-]+|wz-frame)$/;
 
   it("every var() in a stylesheet is defined", () => {
     const defined = new Set([...read("index.css").matchAll(/^\s+(--[\w-]+):/gm)].map((m) => m[1]));

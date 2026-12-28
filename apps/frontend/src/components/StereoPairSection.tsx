@@ -6,6 +6,7 @@ import type { StereoPair, StereoRole } from "../api/stereoPairs";
 import { useStereoPairs } from "../hooks/useStereoPairs";
 import { useStereoPairCreate } from "../hooks/useStereoPairCreate";
 import { useToast } from "../contexts/ToastContext";
+import { useActionToast } from "../hooks/useActionToast";
 import { failedAction } from "../utils/failedAction";
 import StereoPairCard from "./StereoPairCard";
 import StereoPairCreateDialog from "./StereoPairCreateDialog";
@@ -40,6 +41,7 @@ export default function StereoPairSection({
   } = useStereoPairs(onPairsChanged);
   const create = useStereoPairCreate();
   const { show: showToast } = useToast();
+  const { show: showActionToast } = useActionToast("stereo");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dissolving, setDissolving] = useState<StereoPair | null>(null);
 
@@ -119,11 +121,10 @@ export default function StereoPairSection({
       create.reset();
     } else if (ended && !failedToastShownRef.current) {
       failedToastShownRef.current = true;
-      showToast(
+      showActionToast(
         t(create.phase === "failed" ? "stereo.toast.createFailed" : "stereo.toast.createUnknown"),
         "error",
         {
-          persistent: true,
           action: {
             label: t("stereo.toast.details"),
             onClick: () => setDialogOpen(true),
@@ -131,7 +132,7 @@ export default function StereoPairSection({
         }
       );
     }
-  }, [create, dialogOpen, showToast, t]);
+  }, [create, dialogOpen, showActionToast, showToast, t]);
 
   // The pair list must show the result whether or not the dialog is still open
   const finished = create.phase !== "idle" && create.phase !== "running";
