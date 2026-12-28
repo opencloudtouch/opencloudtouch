@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-The web interface was checked completely (207 findings, see [UI audit](docs/testing/UI_AUDIT_2026-12.md)); the steps to test the changes are T139 to T198 in the [re-test guide](docs/testing/REDESIGN_RETEST_GUIDE.md).
+The web interface was checked completely (207 findings, see [UI audit](docs/testing/UI_AUDIT_2026-12.md)); the steps to test the changes are T139 to T199 in the [re-test guide](docs/testing/REDESIGN_RETEST_GUIDE.md).
 
 ### Added
 - Every page has its own title in the browser tab, and a new page starts at the top with the focus on its title
@@ -28,6 +28,7 @@ The web interface was checked completely (207 findings, see [UI audit](docs/test
 - One set of colours, sizes, spacing and motion for all pages; long names scroll once instead of forever
 
 ### Fixed
+- Keyboard focus stays on the page when Retry closes its error box in setup steps 3, 5 and 9, when a preset fails to start, and when a step locks the restart key
 - One failed refresh of the speaker list no longer replaces the page you are working on
 - Long labels, large text and narrow, low or zoomed screens: buttons, badges and dialogs wrap instead of overlapping or leaving the screen, in all ten languages
 - Keyboard and screen readers: the focus stays on a running control and moves on when a control goes away, repeated buttons name their speaker, results and errors are read out, also while a dialog is open

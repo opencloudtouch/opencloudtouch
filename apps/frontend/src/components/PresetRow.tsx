@@ -204,14 +204,16 @@ export default function PresetRow({
       </button>
     </div>
   );
-  if (!reason) return row;
+  // Always the same wrapper: adding it only on a failure would remount the pressed play button and drop the focus
   return (
     <div className="pr-wrap">
       {row}
-      <p className="pr-reason ui-field-error" id={reasonId}>
-        {Icon.CircleX(16)}
-        <span>{reason}</span>
-      </p>
+      {reason && (
+        <p className="pr-reason ui-field-error" id={reasonId}>
+          {Icon.CircleX(16)}
+          <span>{reason}</span>
+        </p>
+      )}
     </div>
   );
 }

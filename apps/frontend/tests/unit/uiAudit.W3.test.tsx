@@ -188,7 +188,7 @@ describe("restore: the outcome is stated, never assumed", () => {
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
     // no second restore and no restart into the running one
     expect(button("Back")).toHaveAttribute("aria-disabled", "true");
-    expect(reboot()).toBeDisabled();
+    expect(reboot()).toHaveAttribute("aria-disabled", "true");
 
     // the last run in the log is the one from before: still no result
     await press(button("Check state"));
@@ -344,7 +344,7 @@ describe("setup steps on the real page", () => {
     expect(spinners()).toHaveLength(1);
     await press(create);
     expect(wizardApi.createBackup).toHaveBeenCalledTimes(1);
-    expect(button("Reboot device")).toBeDisabled();
+    expect(button("Reboot device")).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByText(/while this step works on the device/)).toBeInTheDocument();
   });
 
