@@ -1,11 +1,12 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { DialogAnnouncer } from "../contexts/AnnouncerContext";
 import "./Modal.css";
 
 /**
  * Modal: shared dialog on the native <dialog> element (showModal()).
  * Gives every dialog: focus trap + inert background (native), Esc, backdrop click, focus return to the opener,
- * body/main scroll lock, aria-labelledby/-describedby, role="alertdialog" variant, sizes sm | md | lg
- * (lg = full-screen sheet on phones <= 600px).
+ * live regions for messages that come while it is open, body/main scroll lock, aria-labelledby/-describedby,
+ * role="alertdialog" variant, sizes sm | md | lg (lg = full-screen sheet on phones <= 600px).
  * Put `data-autofocus` on the element that should get the first focus; otherwise the browser picks the first tabbable one.
  */
 export interface ModalProps {
@@ -113,6 +114,7 @@ export default function Modal({
           {children}
         </div>
       </div>
+      <DialogAnnouncer />
     </dialog>
   );
 }
