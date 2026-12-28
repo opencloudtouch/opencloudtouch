@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, within } from "@testing-library/rea
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import Alarms from "./Alarms";
+import { alarmSpeakers } from "./alarmUtils";
 import * as api from "../api/alarms";
 import * as presets from "../api/presets";
 import * as devicesApi from "../api/devices";
@@ -63,7 +64,11 @@ const openRow = (form: HTMLElement, row: string) =>
 
 function Where() {
   const location = useLocation();
-  return <span data-testid="where">{location.pathname + location.search}</span>;
+  return (
+    <span data-testid="where" data-state={JSON.stringify(location.state)}>
+      {location.pathname + location.search}
+    </span>
+  );
 }
 
 const view = (path = "/alarms") =>
@@ -155,7 +160,7 @@ describe("Alarms", () => {
     view();
     const item = await screen.findByTestId("alarm-item");
     expect(within(item).getByTestId("alarm-time-of-day")).toHaveTextContent(at);
-    const marked = [...item.querySelectorAll(".al-daybar li")].flatMap((li, day) =>
+    const marked = [...item.querySelectorAll(".al-day")].flatMap((li, day) =>
       (li as HTMLElement).dataset.on === "true" ? [day] : []
     );
     expect(marked).toEqual(on);
@@ -190,7 +195,7 @@ describe("Alarms", () => {
     );
     const update = vi.spyOn(api, "updateAlarm").mockResolvedValue(ALARM);
     view();
-    fireEvent.click(await screen.findByTestId("alarm-enabled"));
+    fireEvent.click(await screen.findByRole("switch"));
     await waitFor(() =>
       expect(update).toHaveBeenLastCalledWith(
         7,
@@ -225,7 +230,7 @@ describe("Alarms", () => {
   it("goes back to the list with the back link", async () => {
     vi.spyOn(api, "listAlarms").mockResolvedValue(list([ALARM]));
     view("/alarms/new");
-    fireEvent.click(await screen.findByRole("button", { name: "Alarms" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Alarms" }));
     expect(screen.getByTestId("where")).toHaveTextContent(/^\/alarms$/);
   });
 
@@ -329,6 +334,8 @@ describe("Alarms", () => {
       })
     );
     expect(await screen.findByTestId("alarm-status")).toHaveTextContent("Alarm saved.");
+    // shown once: a reload or Back must not bring it back (UA-192)
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveAttribute("data-state", "null"));
     expect(screen.getByTestId("where")).toHaveTextContent(`/alarms?device=${BEDROOM}`);
   });
 
@@ -357,7 +364,7 @@ describe("Alarms", () => {
     );
     openRow(form, "duration");
     fireEvent.click(within(form).getByTestId("alarm-duration-60"));
-    fireEvent.click(within(form).getByTestId("alarm-raise"));
+    fireEvent.click(within(form).getByRole("switch"));
     fireEvent.click(within(form).getByTestId("alarm-save"));
     await waitFor(() =>
       expect(create).toHaveBeenCalledWith({
@@ -438,9 +445,13 @@ describe("Alarms", () => {
     vi.spyOn(api, "listAlarms").mockResolvedValue(list([]));
     view("/alarms/new");
     const raise = await screen.findByRole("switch", { name: "Slowly louder" });
-    expect(raise).toHaveAccessibleDescription("Starts right away at the speaker's own volume.");
+    expect(raise).not.toBeChecked();
+    expect(screen.getByText("Starts right away at the speaker's own volume.")).toBeInTheDocument();
     fireEvent.click(raise);
-    expect(raise).toHaveAccessibleDescription("Starts quietly, rises to the speaker's own volume.");
+    expect(raise).toBeChecked();
+    expect(
+      screen.getByText("Starts quietly, rises to the speaker's own volume.")
+    ).toBeInTheDocument();
   });
 
   it("puts Cancel and Save side by side and Delete apart from them", async () => {
@@ -490,7 +501,10 @@ describe("Alarms", () => {
     view("/alarms/7");
     fireEvent.click(await screen.findByTestId("alarm-delete"));
     fireEvent.click(screen.getByTestId("alarm-delete-yes"));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Alarm not found");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("The alarm could not be deleted. It is unchanged.");
+    expect(alert.querySelector("svg")).not.toBeNull();
+    expectNoRawText(document, "Alarm not found");
     expect(screen.getByTestId("alarm-form")).toBeInTheDocument();
   });
 
@@ -527,9 +541,9 @@ describe("Alarms", () => {
     const items = await screen.findAllByTestId("alarm-item");
     const on = items[0] as HTMLElement;
     const off = items[1] as HTMLElement;
-    expect(within(on).getByRole("switch", { name: "Alarm active" })).toBeChecked();
+    expect(within(on).getByRole("switch", { name: "06:45 Alarm active" })).toBeChecked();
     expect(within(on).getByText(/Wakes the speaker at this time/)).toBeInTheDocument();
-    expect(within(off).getByRole("switch", { name: "Alarm active" })).not.toBeChecked();
+    expect(within(off).getByRole("switch", { name: "06:45 Alarm active" })).not.toBeChecked();
     expect(within(off).getByText(/Off: the speaker is not woken/)).toBeInTheDocument();
   });
 
@@ -582,7 +596,7 @@ describe("Alarms", () => {
     vi.spyOn(api, "listAlarms").mockResolvedValue(list([ALARM]));
     const update = vi.spyOn(api, "updateAlarm").mockResolvedValue({ ...ALARM, enabled: false });
     view();
-    fireEvent.click(await screen.findByTestId("alarm-enabled"));
+    fireEvent.click(await screen.findByRole("switch"));
     await waitFor(() =>
       expect(update).toHaveBeenCalledWith(
         7,
@@ -615,9 +629,149 @@ describe("Alarms", () => {
     vi.spyOn(api, "createAlarm").mockRejectedValue(new Error("Device not found"));
     view("/alarms/new");
     fireEvent.click(await screen.findByTestId("alarm-save"));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Device not found");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("The alarm could not be saved. Your entries are still here.");
+    expect(alert.querySelector("svg")).not.toBeNull();
+    expectNoRawText(document, "Device not found");
     expect(screen.getByTestId("alarm-form")).toBeInTheDocument();
     expect(screen.getByTestId("alarm-save")).toHaveTextContent("Save");
+  });
+});
+
+describe("Alarms: UI audit", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.stubEnv("TZ", BROWSER_ZONE);
+    _resetOfflineStore();
+    vi.spyOn(presets, "getDevicePresets").mockRejectedValue(new Error("offline"));
+    vi.spyOn(devicesApi, "getNowPlaying").mockResolvedValue({
+      source: "STANDBY",
+      online: true,
+    } as devicesApi.NowPlayingState);
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+  const slots = (...numbers: number[]) =>
+    numbers.map((n) => ({ preset_number: n, station_name: `Station ${n}` })) as never;
+
+  it("the time is a heading and only the active days are read, in full (UA-108)", async () => {
+    vi.spyOn(api, "listAlarms").mockResolvedValue(list([{ ...ALARM, days: [0, 5] }]));
+    view();
+    const item = await screen.findByTestId("alarm-item");
+    expect(within(item).getByRole("heading", { level: 2, name: "06:45" })).toBeInTheDocument();
+    expect(within(item).getByText("Monday, Saturday")).toBeInTheDocument();
+    expect(item.querySelector(".al-days")).toHaveAttribute("aria-hidden", "true");
+    expect(item.querySelector("[aria-current]")).toBeNull();
+  });
+
+  it("says in the row what happened to the switch, without raw text (UA-125, UA-106)", async () => {
+    vi.spyOn(api, "listAlarms").mockResolvedValue(list([ALARM]));
+    const update = vi.spyOn(api, "updateAlarm").mockRejectedValueOnce(new Error("Failed to fetch"));
+    view();
+    const item = await screen.findByTestId("alarm-item");
+    fireEvent.click(within(item).getByRole("switch"));
+    expect(await within(item).findByRole("alert")).toHaveTextContent(
+      "The alarm could not be switched. It is unchanged."
+    );
+    expectNoRawText(document, "Failed to fetch");
+    await waitFor(() => expect(within(item).getByRole("switch")).not.toHaveAttribute("aria-busy"));
+
+    update.mockResolvedValue({ ...ALARM, enabled: false });
+    fireEvent.click(within(item).getByRole("switch"));
+    expect(await within(item).findByTestId("alarm-status")).toHaveTextContent(
+      "Alarm switched off."
+    );
+    expect(within(item).queryByRole("alert")).toBeNull();
+  });
+
+  it("an address of an alarm shows the load error with Retry (UA-107)", async () => {
+    vi.spyOn(api, "listAlarms")
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue(list([ALARM]));
+    view("/alarms/7");
+    expect(screen.getByRole("status")).toHaveTextContent("Loading alarms");
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    expect(await screen.findByTestId("alarm-form")).toBeInTheDocument();
+  });
+
+  it("a missing alarm is no error and offers the way back (UA-126)", async () => {
+    vi.spyOn(api, "listAlarms").mockResolvedValue(list([]));
+    view("/alarms/99");
+    const missing = await screen.findByTestId("alarm-missing");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(missing.querySelector("svg")).not.toBeNull();
+    fireEvent.click(within(missing).getByRole("link", { name: "Back to alarms" }));
+    expect(screen.getByTestId("where")).toHaveTextContent(/^\/alarms$/);
+  });
+
+  it("starts a new alarm on the first slot with a station and warns about an empty one (UA-033)", async () => {
+    vi.spyOn(api, "listAlarms").mockResolvedValue(list([]));
+    vi.mocked(presets.getDevicePresets).mockResolvedValue(slots(3, 5));
+    const create = vi.spyOn(api, "createAlarm").mockResolvedValue(ALARM);
+    view("/alarms/new");
+    const form = await screen.findByTestId("alarm-form");
+    const row = within(form).getByTestId("alarm-row-preset");
+    await waitFor(() => expect(row).toHaveTextContent("No. 3 · Station 3"));
+    expect(within(form).queryByTestId("alarm-empty-preset")).toBeNull();
+
+    openRow(form, "preset");
+    fireEvent.click(within(form).getByTestId("alarm-preset-1"));
+    expect(row).toHaveTextContent("No. 1 · empty");
+    expect(within(form).getByTestId("alarm-empty-preset")).toHaveTextContent(
+      "Preset 1 is empty on Kitchen: nothing will play there."
+    );
+    fireEvent.click(within(form).getByTestId("alarm-save"));
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(expect.objectContaining({ preset: 1 }))
+    );
+  });
+
+  it("keeps the focus on Save while it runs and sends it once (UA-009)", async () => {
+    vi.spyOn(api, "listAlarms").mockResolvedValue(list([]));
+    const create = vi.spyOn(api, "createAlarm").mockReturnValue(new Promise(() => {}));
+    view("/alarms/new");
+    const save = await screen.findByTestId("alarm-save");
+    save.focus();
+    fireEvent.click(save);
+    await waitFor(() => expect(save).toHaveAttribute("aria-busy", "true"));
+    expect(save).toHaveFocus();
+    fireEvent.click(save);
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the date of the last run without seconds, in the chosen language (UA-187)", async () => {
+    vi.spyOn(api, "listAlarms").mockResolvedValue(list([ALARM]));
+    view();
+    const result = await screen.findByTestId("alarm-result");
+    expect(result).toHaveTextContent(/12\/10\/26, 6:45\sAM/);
+  });
+});
+
+describe("speakers of an alarm (UA-115)", () => {
+  const left = {
+    device_id: "L",
+    name: "Left",
+    stereo_role: "LEFT" as const,
+    stereo_master: true,
+    stereo_pair_name: "Living room",
+  };
+  const right = {
+    ...left,
+    device_id: "R",
+    name: "Right",
+    stereo_role: "RIGHT" as const,
+    stereo_master: false,
+  };
+  const names = (stored: string[]) =>
+    alarmSpeakers([left, right, { device_id: "K", name: "Kitchen" }], stored).map((d) => d.name);
+
+  it("a stereo pair is listed once, with its name", () => {
+    expect(names([])).toEqual(["Living room", "Kitchen"]);
+  });
+
+  it("a stored alarm on the other half or on an unknown speaker can be unticked", () => {
+    expect(names(["R", "GONE"])).toEqual(["Living room", "Kitchen", "Right", "GONE"]);
   });
 });
 
