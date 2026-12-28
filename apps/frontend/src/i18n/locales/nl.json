@@ -354,7 +354,7 @@
     "next": "Volgende",
     "back": "Terug",
     "loading": "Apparaten laden...",
-    "noDevices": "Geen apparaten gevonden. OCT moet eerst uw speaker vinden.",
+    "noDevices": "Geen apparaten gevonden. OCT moet eerst de speaker vinden.",
     "searchDevices": "Speakers zoeken",
     "unknownDevice": "Deze speaker is niet meer bekend. Kies er een uit de lijst.",
     "stepLabels": {
@@ -1059,7 +1059,7 @@
   },
   "bugReport": {
     "downloading": "Downloaden...",
-    "diagnosticsSuccess": "Diagnostiek gedownload. Voeg het .log.gz-bestand toe aan uw GitHub-issue.",
+    "diagnosticsSuccess": "Diagnostiek gedownload. Voeg het .log.gz-bestand toe aan je GitHub-issue.",
     "diagnosticsFailed": "Diagnostiek downloaden mislukt: {{error}}"
   },
   "diagnostics": {

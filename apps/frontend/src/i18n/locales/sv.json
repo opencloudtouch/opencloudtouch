@@ -95,7 +95,7 @@
     "infoItem5": "Kugghjulet uppe till höger på enhetskortet öppnar högtalarens meny: installation, inställningar, återställning, diagnos och omstart",
     "infoItem6": "\"Hämta\" vid \"Högtalarens knappar\" hämtar förvalen från SoundTouch",
     "assignPreset": "Tilldela förinställning",
-    "assignPresetNumber": "Tilldela förinställning: {{number}}",
+    "assignPresetNumber": "Tilldela förval: {{number}}",
     "searchClose": "Stäng sökning",
     "searchClear": "Rensa sökningen",
     "searchLoading": "Söker...",
@@ -541,7 +541,7 @@
         "total": "Totalt: {{size}} på {{duration}}",
         "durationMinSec": "{{min}} min {{sec}} s",
         "durationSec": "{{sec}} s",
-        "nextWarning": "Utan säkerhetskopia går dagens konfiguration och förinställningar inte att få tillbaka.",
+        "nextWarning": "Utan säkerhetskopia går dagens konfiguration och förval inte att få tillbaka.",
         "btnNextWithout": "Fortsätt utan kopia"
       },
       "step5": {
@@ -771,9 +771,9 @@
       "title": "Välj återställningstyp",
       "description": "Välj hur du vill återställa enheten.",
       "clean_title": "Ren återställning",
-      "clean_desc": "Tar bort OCT och raderar alla förinställningar på högtalaren. Ingen säkerhetskopia behövs.",
+      "clean_desc": "Tar bort OCT och raderar alla förval på högtalaren. Ingen säkerhetskopia behövs.",
       "backup_title": "Återställ från säkerhetskopia",
-      "backup_desc": "Ersätter konfiguration och förinställningar med dem från USB-säkerhetskopian."
+      "backup_desc": "Ersätter konfiguration och förval med dem från USB-säkerhetskopian."
     },
     "backup_scan": {
       "title": "Söker efter säkerhetskopior",
@@ -899,8 +899,8 @@
     },
     "confirm": {
       "title": "Återställa ”{{name}}”?",
-      "clean": "Alla förinställningar på högtalaren raderas och radio via OCT slutar fungera. Därefter startar högtalaren om. Det tar ungefär 8 till 9 minuter.",
-      "backup": "Konfigurationen och förinställningarna på högtalaren ersätts med den valda säkerhetskopian. Därefter startar högtalaren om. Det tar ungefär 8 till 9 minuter.",
+      "clean": "Alla förval på högtalaren raderas och radio via OCT slutar fungera. Därefter startar högtalaren om. Det tar ungefär 8 till 9 minuter.",
+      "backup": "Konfigurationen och förvalen på högtalaren ersätts med den valda säkerhetskopian. Därefter startar högtalaren om. Det tar ungefär 8 till 9 minuter.",
       "action": "Återställ"
     }
   },
@@ -924,8 +924,8 @@
       "no_recent_item": "Det finns inget nyligen spelat på den här högtalaren.",
       "dlna_migration_failed": "Mediaservrar kunde inte aktiveras för den här högtalaren. Försök igen.",
       "dlna_native_unavailable": "Mediaservrar är inte tillgängliga på den här högtalaren just nu.",
-      "dlna_native_slots_affected": "Förinställningar använder fortfarande den här mediaservern.",
-      "dlna_preset_not_streamable": "Den här förinställningen spelas från en mediaserver och har ingen strömadress.",
+      "dlna_native_slots_affected": "Förval använder fortfarande den här mediaservern.",
+      "dlna_preset_not_streamable": "Det här förvalet spelas från en mediaserver och har ingen strömadress.",
       "dlna_search_unsupported": "Den här mediaservern går inte att söka i. Öppna mapparna i stället.",
       "dlna_speaker_no_account": "Högtalaren har inget OpenCloudTouch-konto än. Slutför först konfigurationen.",
       "stereo_pair_not_found": "Det här stereoparet finns inte längre.",
@@ -1866,7 +1866,7 @@
     "presetPerDevice": "Förinställning nr {{n}} · per enhet",
     "presetPerDeviceHint": "Varje högtalare spelar sin egen förinställning med detta nummer.",
     "slotEmpty": "tom",
-    "presetEmptyWarning": "Förinställning {{n}} är tom på {{device}}: inget spelas där.",
+    "presetEmptyWarning": "Förval {{n}} är tomt på {{device}}: inget spelas där.",
     "stationOn": "{{name}}: {{station}}",
     "turnOffAfter": "Stäng av efter (min)",
     "never": "Aldrig",

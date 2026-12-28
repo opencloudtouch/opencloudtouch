@@ -354,9 +354,9 @@
     "next": "Weiter",
     "back": "Zurück",
     "loading": "Geräte werden geladen...",
-    "noDevices": "Keine Geräte gefunden. OCT muss Ihren Lautsprecher zuerst finden.",
+    "noDevices": "Keine Geräte gefunden. OCT muss den Lautsprecher zuerst finden.",
     "searchDevices": "Lautsprecher suchen",
-    "unknownDevice": "Dieser Lautsprecher ist nicht mehr bekannt. Wählen Sie einen aus der Liste.",
+    "unknownDevice": "Dieser Lautsprecher ist nicht mehr bekannt. Einen aus der Liste wählen.",
     "stepLabels": {
       "usbInsert": "USB-Stick einstecken",
       "deviceReboot": "Gerät neu starten",
@@ -409,7 +409,7 @@
       "step2": {
         "title": "USB-Stick vorbereiten",
         "description": "Formatieren Sie einen USB-Stick und erstellen Sie die Konfigurationsdatei.",
-        "warning": "Der USB-Stick wird vollständig gelöscht. Sichern Sie vorher seine Daten.",
+        "warning": "Der USB-Stick wird vollständig gelöscht. Die Daten darauf vorher sichern.",
         "nextDisabled": "Bitte alle Schritte oben abhaken, um fortzufahren.",
         "deviceNeeds": "Ihr Gerät benötigt:",
         "model": "Modell:",
@@ -471,7 +471,7 @@
       "step3": {
         "title": "Gerät neu starten",
         "description": "Stecken Sie den USB-Stick ein und starten Sie das Gerät neu.",
-        "warning": "Lassen Sie den USB-Stick während des Neustarts eingesteckt.",
+        "warning": "Den USB-Stick während des Neustarts eingesteckt lassen.",
         "sectionInstructions": "Anweisungen",
         "instructionStep1": "USB-Stick einstecken",
         "instructionStep1Desc": "Stecken Sie den vorbereiteten USB-Stick in das Gerät ein.",
@@ -494,7 +494,7 @@
         "btnChecking": "Wird geprüft …",
         "sshTitle": "SSH dauerhaft aktivieren?",
         "sshPermanentLabel": "SSH dauerhaft aktivieren",
-        "sshPermanentDesc": "Spätere Wiederherstellung geht ohne Stick, aber Ihr Netzwerk erhält Root-Zugriff ohne Passwort.",
+        "sshPermanentDesc": "Spätere Wiederherstellung geht ohne Stick, aber das Netzwerk erhält Root-Zugriff ohne Passwort.",
         "sshTemporaryLabel": "Nicht dauerhaft halten",
         "sshTemporaryDesc": "Der Zugang endet mit dem nächsten Neustart ohne Stick.",
         "sshSaveFailed": "SSH wurde nicht dauerhaft aktiviert",
@@ -517,7 +517,7 @@
         "troubleshootingTitle": "Fehlerbehebung",
         "troubleshootingItem1": "Überprüfen Sie, ob der USB-Stick korrekt eingesteckt ist",
         "troubleshootingItem2": "Stellen Sie sicher, dass die Datei 'remote_services' korrekt ist",
-        "troubleshootingItem3": "Warten Sie nach dem Neustart mindestens zwei Minuten",
+        "troubleshootingItem3": "Nach dem Neustart mindestens zwei Minuten warten",
         "troubleshootingItem4": "Versuchen Sie einen weiteren Power Cycle (Schritte 2–5)",
         "troubleshootingItem5": "Prüfen Sie, ob das Gerät im gleichen Netzwerk ist",
         "troubleshootingItem6": "Testen Sie die SSH-Verbindung manuell mit dem Befehl oben – wenn das funktioniert, ist das Gerät bereit.",
@@ -841,7 +841,7 @@
       "restored": "Wiederhergestellt",
       "skipped": "Übersprungen",
       "failed": "Fehlgeschlagen",
-      "note": "Der Lautsprecher ist wieder im Originalzustand. Sie können ihn sicher trennen.",
+      "note": "Der Lautsprecher ist wieder im Originalzustand. Er kann sicher getrennt werden.",
       "backupNote": "Der Lautsprecher hat jetzt den Inhalt der Sicherung vom {{when}}.",
       "backupNoteUndated": "Der Lautsprecher hat jetzt den Inhalt der gewählten Sicherung.",
       "unknownNote": "OCT konnte die Wiederherstellung nicht bestätigen. Am Lautsprecher prüfen, ob er wie erwartet funktioniert.",
@@ -1059,7 +1059,7 @@
   },
   "bugReport": {
     "downloading": "Wird heruntergeladen...",
-    "diagnosticsSuccess": "Diagnose heruntergeladen. Hängen Sie die .log.gz-Datei an Ihr GitHub-Issue an.",
+    "diagnosticsSuccess": "Diagnose heruntergeladen. Die .log.gz-Datei an das GitHub-Issue anhängen.",
     "diagnosticsFailed": "Diagnose konnte nicht heruntergeladen werden: {{error}}"
   },
   "diagnostics": {
