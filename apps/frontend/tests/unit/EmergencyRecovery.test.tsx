@@ -93,6 +93,15 @@ describe("EmergencyRecovery", () => {
     expect(screen.getByRole("link", { name: "Open Diagnostics" })).toHaveClass("btn-primary");
   });
 
+  it("leads back to Diagnostics (UA-195)", () => {
+    renderPage();
+    const back = screen.getByRole("link", { name: "Diagnostics" });
+    expect(back).toHaveAttribute("href", "/diagnostics");
+    expect(back.nextElementSibling).toBe(screen.getByRole("heading", { level: 1 }));
+    for (const link of [back, screen.getByRole("link", { name: "Backups on the OCT server" })])
+      expect(link).toHaveClass("ui-link");
+  });
+
   it("never contacts the backend or a speaker", () => {
     renderPage();
     expect(fetchSpy).not.toHaveBeenCalled();

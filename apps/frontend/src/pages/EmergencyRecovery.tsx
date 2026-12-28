@@ -6,6 +6,7 @@
  */
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import BackLink from "../components/BackLink";
 import { Icon } from "../components/Icon";
 import "./Diagnostics.css";
 import "./EmergencyRecovery.css";
@@ -33,14 +34,15 @@ export default function EmergencyRecovery() {
   const k = (key: string) => t(`emergency.${key}`);
 
   return (
-    <div className="dg" data-test="emergency-recovery-page">
+    <div className="dg dg--column" data-test="emergency-recovery-page">
+      <BackLink to="/diagnostics" label={t("diagnostics.title")} />
       <h1 className="ui-h1">{k("title")}</h1>
-      <p>{k("intro")}</p>
+      <p className="dg-text">{k("intro")}</p>
       <p className="wz-status" role="note" data-testid="em-not-oct">
         <span className="wz-icon" aria-hidden="true">
           {Icon.Info(22)}
         </span>
-        <span>{k("notOct")}</span>
+        <span className="wz-status-text">{k("notOct")}</span>
       </p>
 
       <Section id="em-when" title={k("whenTitle")}>
@@ -91,7 +93,7 @@ export default function EmergencyRecovery() {
         <span className="wz-icon" aria-hidden="true">
           {Icon.Alert(22)}
         </span>
-        <span>
+        <span className="wz-status-text">
           <b>{k("riskTitle")}</b> {k("risk")}
         </span>
       </p>
@@ -105,9 +107,9 @@ export default function EmergencyRecovery() {
         </p>
       </Section>
 
-      <p className="ui-small">
-        <Link to="/recovery/backups">{t("backups.linkHint")}</Link>
-      </p>
+      <Link className="ui-link dg-more" to="/recovery/backups">
+        {t("backups.linkHint")}
+      </Link>
     </div>
   );
 }

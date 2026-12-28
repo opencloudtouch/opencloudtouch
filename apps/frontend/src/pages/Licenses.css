@@ -38,7 +38,7 @@
 }
 .lic-item {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(min-content, 1fr) auto; /* a library name is never split for the badge */
   align-items: center;
   gap: 0 12px;
   padding: var(--space-xs) 0;
@@ -51,7 +51,7 @@
   grid-column: 1;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-xs);
   min-height: var(--touch-target-min);
   max-width: max-content;
   font-size: var(--fs-lg);
@@ -59,7 +59,10 @@
   color: var(--primary-text);
   text-decoration: underline;
   text-underline-offset: 3px;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+.lic-name > span:first-child {
+  min-width: min-content;
 }
 .lic-name:hover {
   color: var(--color-text-primary);
@@ -72,6 +75,8 @@
   grid-column: 2;
   grid-row: 1;
   justify-self: end;
+  white-space: normal;
+  text-align: center;
 }
 .lic-version {
   grid-column: 1 / -1;
@@ -85,7 +90,7 @@
 }
 @media (min-width: 600px) {
   .lic-item {
-    grid-template-columns: minmax(0, 1fr) 160px 140px;
+    grid-template-columns: minmax(min-content, 1fr) minmax(auto, 160px) minmax(auto, 140px);
   }
   .lic-version {
     grid-column: 2;

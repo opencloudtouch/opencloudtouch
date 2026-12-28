@@ -1,8 +1,14 @@
 /* em-: emergency recovery guide */
+.dg-kv > :is(p, ul) {
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
 .em-variants {
   display: grid;
   gap: var(--space-md);
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
 }
 /* two cards of equal weight; the one that erases carries a danger border and an icon */
 .em-variant {
@@ -26,6 +32,8 @@
 }
 .em-variant p {
   margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.5;
 }
 
 /* numbered steps with a disc per number */
@@ -44,6 +52,9 @@
   gap: var(--space-md);
   min-height: var(--touch-target-min);
   font-size: var(--fs-body);
+  line-height: 1.5;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
   counter-increment: em-step;
 }
 .em-steps li::before {
