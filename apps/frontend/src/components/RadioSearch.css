@@ -1,4 +1,16 @@
 /* rs-: station search dialog content (frame comes from Modal.css, chips/inputs/buttons from ui-base.css). Replaces RadioSearch.css. */
+/* The list or form between head and dock scrolls and keeps at least 200 px. When that does not fit
+   (large text, long translations, low screens), the panel grows and the whole dialog scrolls. */
+.dlg--lg .dlg-panel:has(> .rs-head) {
+  height: auto;
+  min-height: min(760px, 100%);
+  max-height: none;
+}
+@media (max-width: 600px) {
+  .dlg--lg .dlg-panel:has(> .rs-head) {
+    min-height: 100%;
+  }
+}
 .rs-head {
   flex: none;
   display: grid;
@@ -10,6 +22,7 @@
 }
 .rs-head .dlg-title {
   grid-area: title;
+  overflow-wrap: break-word;
 }
 .rs-head > .rs-close {
   grid-area: close;
@@ -25,6 +38,12 @@
 .rs-search {
   padding-left: 12px;
 }
+/* Labels and radios that are only hidden from view stay inside the part they belong to; without a
+   positioned ancestor they would lengthen the scroll area of the whole dialog. */
+.rs-bar,
+.rs-scroll {
+  position: relative;
+}
 /* Control bar: the source switch first (never moves), then the context row of that source
    (search tabs + input, stream URL, or the DLNA navigation). */
 .rs-bar {
@@ -38,7 +57,7 @@
 .rs-ctx {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-sm);
   min-width: 0;
 }
 .rs-ctx:empty {
@@ -47,11 +66,11 @@
 /* Source: one row of segments with icon + label in a quiet track (native radios: one tab stop,
    arrow keys). The chosen one keeps its own icon; it is tinted and framed (the frame, not colour
    alone, marks it; forced colours: Highlight plus a thicker frame).
-   Narrow widths stack icon over label; long labels wrap ("Radio-Browser"), never cut. */
+   Narrow widths stack icon over label; long labels wrap ("Radio-Browser"), never cut. With large
+   text the segments move to a second row before a word would break. */
 .rs-src {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-xs);
   margin: 0;
   padding: var(--space-xs);
@@ -62,7 +81,8 @@
 }
 .rs-src-opt {
   display: flex;
-  min-width: 0;
+  flex: 1 1 0;
+  min-width: min-content;
 }
 .rs-src input {
   position: absolute;
@@ -95,10 +115,6 @@
 .rs-src-ic {
   display: inline-flex;
   flex: none;
-}
-.rs-src-t {
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 .rs-src label:hover {
   background: var(--bg-tertiary);
@@ -193,7 +209,7 @@
 .rs-nav {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-sm);
   min-width: 0;
 }
 .rs-nav > .btn-icon {
@@ -220,7 +236,7 @@
 .rs-nav .dlb-crumb--server,
 .rs-nav .dlb-crumb--current {
   flex-shrink: 100000;
-  min-width: 5em;
+  min-width: max(var(--touch-target-min), min(5em, 25%));
 }
 .rs-nav .dlb-crumb--root {
   display: inline-flex;
@@ -253,8 +269,8 @@
   --sb-thumb: rgba(var(--white-rgb), 0.38); /* 3.3:1 on --color-bg-card */
   --sb-thumb-hover: rgba(var(--white-rgb), 0.6);
   --sb-thumb-active: rgba(var(--white-rgb), 0.8);
-  flex: 1;
-  min-height: 0;
+  flex: 1 1 0px;
+  min-height: 200px;
   overflow-y: auto;
   /* the 12 px gutter is always reserved, so the right padding shrinks to keep the inset */
   scrollbar-gutter: stable;
@@ -305,7 +321,9 @@
   }
 }
 .rs-dlna {
+  container: rsdlna / size; /* the filter sticks only where enough rows stay visible, see DlnaBrowser.css */
   padding-top: var(--space-md);
+  font-size: var(--fs-lg);
 }
 /* The sticky filter heads the list right under its top border and brings its own top space. */
 .rs-dlna:has(> .dlp > .dlb:first-child > .dlb-filter:first-child) {
@@ -315,7 +333,6 @@
   outline-offset: -2px;
 }
 .rs-results {
-  position: relative; /* the hidden result count scrolls with the list */
   padding-top: 12px;
 }
 .rs-list {
@@ -348,15 +365,19 @@
   padding-top: var(--space-md);
 }
 .rs-manual {
-  flex: 0 1 auto;
-} /* content height; shrinks (and scrolls) only on short screens so the chips below stay visible */
+  flex: 0 0 auto;
+  min-height: 0;
+} /* content height: a form that does not fit scrolls with the whole dialog */
 .rs-submit {
   align-self: flex-start;
 }
 
+/* The actions move below the name when its longest word, or the badge, needs the whole width. */
 .rs-item {
   box-sizing: border-box;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 12px;
   width: 100%;
@@ -413,7 +434,7 @@
   font-size: var(--fs-body);
   font-weight: var(--font-weight-medium);
   line-height: 1.3;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -421,6 +442,9 @@
   overflow: hidden;
 }
 .rs-country {
+  /* cut off with an ellipsis: its length must not widen the row */
+  width: 0;
+  min-width: 100%;
   font-size: var(--fs-small);
   color: var(--color-text-secondary);
   overflow: hidden;
@@ -436,7 +460,7 @@
 }
 .rs-open {
   display: flex;
-  flex: 1;
+  flex: 1 1 min-content;
   align-items: center;
   gap: 12px;
   min-width: 0;
@@ -616,6 +640,7 @@
 @media (max-height: 520px) {
   .dlg.dlg--lg .dlg-panel {
     height: auto;
+    min-height: 0;
     max-height: none;
   }
   .dlg.dlg--lg .dlg-overlay {
@@ -624,6 +649,8 @@
   .dlg.dlg--lg .rs-scroll {
     overflow: visible;
     flex: none;
+    min-height: 0;
+    container-type: normal;
   }
 }
 
@@ -682,8 +709,13 @@
 .rs-head-main {
   grid-area: title;
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: 12px;
+  min-width: 0;
+}
+.rs-head-main > :last-child {
+  flex: 1 1 min-content;
   min-width: 0;
 }
 .rs-mode {
