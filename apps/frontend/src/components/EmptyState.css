@@ -8,7 +8,7 @@
 .es-content {
   box-sizing: border-box;
   width: 100%;
-  max-width: 600px;
+  max-width: max(600px, 37.5rem);
   margin: auto;
   display: flex;
   flex-direction: column;
@@ -105,9 +105,12 @@
   align-items: center;
   gap: 12px;
 }
+.btn.es-cta {
+  overflow-wrap: anywhere; /* enlarged text: a long word breaks next to the spinner */
+}
 .es-cta {
   width: 100%;
-  max-width: 360px;
+  max-width: max(360px, 22.5rem);
   min-height: 48px;
   text-align: center;
 }

@@ -48,7 +48,7 @@
 }
 .sp-pick-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(240px, 15rem)), 1fr));
   gap: 12px;
 }
 .sp-count {
@@ -154,7 +154,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
-  min-height: 72px;
+  min-height: 4.5rem;
 }
 .sp-run-head .ui-h3 {
   margin: 0;

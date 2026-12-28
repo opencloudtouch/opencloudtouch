@@ -1,5 +1,5 @@
 /* mip-: manual IP dialog (frame, buttons, status boxes come from Modal.css / ui-base.css) */
 /* one reserved line, so leaving the field with a wrong address does not move the buttons */
 .mip-msg {
-  min-height: 20px;
+  min-height: 1.25rem;
 }

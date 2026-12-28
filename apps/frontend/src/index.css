@@ -46,27 +46,33 @@
   --skeleton-1: #2c2c2c; /* loading placeholder, base and sheen */
   --skeleton-2: #383838;
 
-  /* ---- Type ---- */
+  /* ---- Type: rem, so the text follows the font size set in the browser (1rem = 16 px unless changed);
+     space, borders, radii and touch targets stay px ---- */
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, Menlo, Consolas, monospace; /* technical values only (IP, id, code) */
   --font-weight-normal: 400;
   --font-weight-medium: 500;
   --font-weight-bold: 700;
-  --fs-h1: 26px; /* page title */
-  --fs-2xl: 24px;
-  --fs-h2: 20px; /* section, card and dialog title */
-  --fs-xl: 18px;
-  --fs-h3: 17px;
-  --fs-lg: 16px; /* buttons, text fields (no iOS zoom) */
-  --fs-body: 15px;
-  --fs-md: 14px;
-  --fs-small: 13px;
-  --fs-xs: 12px;
-  --fs-2xs: 11px;
-  --fs-hero: 28px; /* welcome and About titles */
-  --fs-herolg: 34px;
-  --fs-glyphsm: 56px; /* the 404 number */
-  --fs-glyphlg: 72px;
+  --fs-h1: 1.625rem; /* 26 px: page title */
+  --fs-2xl: 1.5rem; /* 24 px */
+  --fs-h2: 1.25rem; /* 20 px: section, card and dialog title */
+  --fs-xl: 1.125rem; /* 18 px */
+  --fs-h3: 1.0625rem; /* 17 px */
+  --fs-lg: 1rem; /* 16 px: buttons */
+  --fs-field: max(16px, 1rem); /* text fields: never below 16 px, or iOS zooms the page on focus */
+  --fs-body: 0.9375rem; /* 15 px */
+  --fs-md: 0.875rem; /* 14 px */
+  --fs-small: 0.8125rem; /* 13 px */
+  --fs-xs: 0.75rem; /* 12 px */
+  --fs-2xs: 0.6875rem; /* 11 px */
+  --fs-hero: 1.75rem; /* 28 px: welcome and About titles */
+  --fs-herolg: 2.125rem; /* 34 px */
+  --fs-glyphsm: 3.5rem; /* 56 px: the 404 number */
+  --fs-glyphlg: 4.5rem; /* 72 px */
+  /* letters inside a graphic of fixed size: they stop growing where it is full */
+  --fs-initials: min(0.875rem, 18px); /* 14 px: initials on a 40 px logo tile */
+  --fs-initialslg: min(0.9375rem, 20px); /* 15 px: on a 44 px logo tile */
+  --fs-mark: min(0.75rem, 14px); /* 12 px: the "1" on the repeat key */
 
   /* ---- Space (4px grid) ---- */
   --space-xs: 4px;
@@ -102,7 +108,7 @@
 
   /* ---- Layout ---- */
   --touch-target-min: 44px;
-  --header-h: 64px;
+  --header-h: max(64px, calc(48px + 1rem)); /* 64 px; grows with the labels of the menu */
   --page-max: 1200px;
 }
 
@@ -176,7 +182,7 @@ a {
 /* Input */
 input {
   font-family: inherit;
-  font-size: var(--fs-lg); /* Prevent iOS auto-zoom */
+  font-size: var(--fs-field);
 }
 
 /* Lists */

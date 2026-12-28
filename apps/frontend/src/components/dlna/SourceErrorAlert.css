@@ -6,6 +6,10 @@
   gap: var(--space-xs) var(--space-sm);
   margin-bottom: var(--space-xs);
 }
+.pn-head .ui-badge {
+  white-space: normal; /* enlarged text: the word breaks inside its tag */
+  overflow-wrap: anywhere;
+}
 .pn-device {
   font-size: var(--fs-md);
   font-weight: var(--font-weight-medium);

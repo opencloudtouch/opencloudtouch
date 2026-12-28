@@ -14,7 +14,7 @@
 }
 /* the guide and the backups: one column like the speaker settings */
 .dg--column {
-  max-width: 720px;
+  max-width: max(720px, 45rem);
 }
 .dg-text {
   max-width: 70ch;
@@ -87,6 +87,7 @@
   border-top: 0;
 }
 .dg-row dt {
+  overflow-wrap: break-word;
   font-size: var(--fs-md);
   line-height: 1.4;
   color: var(--color-text-secondary);
@@ -112,7 +113,7 @@
 
 .dg-devices {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(320px, 20rem)), 1fr));
   gap: 12px;
   align-items: start;
 }
@@ -190,6 +191,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-sm);
+}
+.dg-check-actions .btn {
+  overflow-wrap: anywhere; /* enlarged text: a long word breaks next to the spinner */
 }
 
 .dg-findings {

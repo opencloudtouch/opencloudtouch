@@ -420,7 +420,7 @@
   align-items: center;
   justify-content: center;
   color: var(--color-text-primary);
-  font-size: var(--fs-body);
+  font-size: var(--fs-initialslg);
   font-weight: var(--font-weight-bold);
 }
 .rs-info {

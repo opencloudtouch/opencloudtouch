@@ -97,7 +97,7 @@ describe("font sizes come from the token scale", () => {
 describe("every font-size token that is used is defined", () => {
   it("each var(--fs-*) in a stylesheet has a definition in index.css", () => {
     const defined = new Set(
-      [...read("index.css").matchAll(/(--fs-[a-z0-9]+)\s*:\s*\d+px/g)].map((m) => m[1])
+      [...read("index.css").matchAll(/(--fs-[a-z0-9]+)\s*:\s*[^;]*\d/g)].map((m) => m[1])
     );
     const used = new Set<string>();
     const walk = (dir: string) => {
@@ -246,6 +246,55 @@ describe("state colours", () => {
     expect(offenders(/#[0-9a-f]{3,8}\b|rgba?\((?!var\(--[\w-]+-rgb\))/i, ["index.css"])).toEqual(
       []
     );
+  });
+});
+
+describe("text follows the font size of the browser (UA-147)", () => {
+  const px = Object.fromEntries(
+    [...read("index.css").matchAll(/^\s+--fs-([a-z0-9]+): ([\d.]+)rem;/gm)].map((m) => [
+      m[1],
+      Number(m[2]) * 16,
+    ])
+  );
+
+  it("the type tokens are rem and keep their sizes at the default of 16 px", () => {
+    expect(px).toEqual({
+      ...{ h1: 26, "2xl": 24, h2: 20, xl: 18, h3: 17, lg: 16, body: 15, md: 14, small: 13 },
+      ...{ xs: 12, "2xs": 11, hero: 28, herolg: 34, glyphsm: 56, glyphlg: 72 },
+    });
+  });
+
+  it("other sizes have rem and a limit in px: fields a lower one, letters in a graphic an upper one", () => {
+    const limited = [...read("index.css").matchAll(/^\s+--fs-([a-z0-9]+): (m[^;]*);/gm)];
+    expect(Object.fromEntries(limited.map((m) => [m[1], m[2]]))).toEqual({
+      field: "max(16px, 1rem)",
+      initials: "min(0.875rem, 18px)",
+      initialslg: "min(0.9375rem, 20px)",
+      mark: "min(0.75rem, 14px)",
+    });
+    expect(limited).toHaveLength(
+      [...read("index.css").matchAll(/^\s+--fs-/gm)].length - Object.keys(px).length
+    );
+  });
+
+  it("text fields use the size that never goes below 16 px (iOS zooms the page on focus)", () => {
+    const fields =
+      /[^{}]*(?:(?<![\w-])(?:input|textarea|select)\b(?!\[type="(?:radio|checkbox))|-(?:input|textarea|select|search)\b)[^{}]*\{[^{}]*(?<![\w-])font(?:-size)?: [^;]*;/;
+    const hits = offenders(fields).filter(
+      (hit) => !/[+~] ?(?:label|\.)|::|option|label/.test(hit.slice(0, hit.indexOf("{")))
+    );
+    expect(hits.length).toBeGreaterThan(2);
+    expect(hits.filter((hit) => !hit.includes("var(--fs-field)"))).toEqual([]);
+  });
+
+  it("nothing sets the root font size, and no line height is a number of px", () => {
+    expect(offenders(/(?:^|[}\s,])(?:html|:root)[^{}]*\{[^{}]*(?<![\w-])font(?:-size)?:/)).toEqual(
+      []
+    );
+    // the "1" on the repeat key: a graphic of fixed size
+    expect(offenders(/line-height: \d+px;/)).toEqual([
+      "components/DeviceCard.css: line-height: 18px;",
+    ]);
   });
 });
 

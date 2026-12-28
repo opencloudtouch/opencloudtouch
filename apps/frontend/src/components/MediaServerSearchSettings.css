@@ -108,7 +108,7 @@
   gap: var(--space-sm);
 }
 .ms-act .btn {
-  min-width: min(168px, 100%);
+  min-width: min(10.5rem, 100%);
 }
 .ms-result {
   margin: 0;

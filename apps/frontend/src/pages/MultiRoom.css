@@ -32,7 +32,7 @@
 /* zone cards */
 .mr-zones {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(420px, 26.25rem)), 1fr));
   gap: var(--space-md);
   align-items: start;
 }
@@ -87,7 +87,7 @@
   color: var(--color-text-secondary);
 }
 .zn-np .np {
-  --np-art: calc(var(--np-head-h) + 4px + var(--np-info-h));
+  --np-art: 82px; /* as high as the header and the two lines next to it; enlarged text gets the room */
   display: grid;
   grid-template-columns: var(--np-art) minmax(0, 1fr);
   grid-template-areas: "art header" "art info";
@@ -114,7 +114,7 @@
 /* members */
 .zn-members {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(260px, 16.25rem)), 1fr));
   gap: var(--space-sm);
   margin: 0;
   padding: 0;
@@ -173,7 +173,7 @@
 /* device selection grid + cards */
 .mr-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(260px, 16.25rem)), 1fr));
   gap: 12px;
 }
 fieldset.mr-grid {
@@ -306,7 +306,7 @@ fieldset.mr-grid {
 }
 .mr-bar-count {
   margin: 0;
-  flex: 1 1 200px;
+  flex: 1 1 12.5rem;
   min-width: 0;
   font-size: var(--fs-body);
   line-height: 1.4;
@@ -361,7 +361,7 @@ fieldset.mr-grid {
   content: "";
   position: absolute;
   left: 3px;
-  top: 9px;
+  top: 0.5625rem; /* 9 px, the middle of the first line */
   width: 5px;
   height: 5px;
   border-radius: 50%;

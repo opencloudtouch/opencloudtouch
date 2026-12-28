@@ -13,6 +13,9 @@
   gap: var(--space-sm);
   min-width: 0;
 }
+.ud-item .btn {
+  overflow-wrap: anywhere;
+}
 .ud-who {
   min-width: 0;
   font-size: var(--fs-body);

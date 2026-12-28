@@ -42,7 +42,7 @@
 }
 .pr-num {
   flex: none;
-  width: 24px;
+  width: 24px; /* one digit, which fits up to a font size of 200 %: the name gets the room */
   height: 24px;
   border-radius: 50%;
   display: flex;
@@ -73,7 +73,7 @@
   align-items: center;
   justify-content: center;
   color: var(--color-text-primary);
-  font-size: var(--fs-md);
+  font-size: var(--fs-initials);
   font-weight: var(--font-weight-bold);
 }
 .pr-txt {
@@ -98,7 +98,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-xs);
-  min-height: 18px;
+  min-height: 1.125rem;
   font-size: var(--fs-small);
   line-height: 1.3;
   color: var(--color-text-secondary);
