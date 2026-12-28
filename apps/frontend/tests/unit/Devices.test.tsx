@@ -1965,7 +1965,7 @@ describe("Devices Page", () => {
     });
 
     it.each([
-      [502, "play_failed", i18next.t("errors.unknown")],
+      [502, "play_failed", i18next.t("errors.api.play_failed")],
       [503, "device_unreachable", i18next.t("errors.api.device_unreachable")],
     ])("a failed play-recent (%s %s) shows the error toast", async (status, code, message) => {
       vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
@@ -2264,7 +2264,7 @@ describe("Devices Page", () => {
         expect(q("device-name")).toHaveTextContent("Office Stereo");
         expect(q("device-model")).toHaveTextContent("2× SoundTouch 10");
         expect(q("device-ip")).toHaveTextContent("10.0.0.5");
-        expect(q("device-stereo")).toHaveTextContent("L/R Stereo");
+        expect(q("device-stereo")).toHaveTextContent("L/R stereo");
       });
 
       it("lists both speakers instead of a partner line", async () => {

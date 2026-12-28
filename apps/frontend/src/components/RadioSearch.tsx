@@ -12,7 +12,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { HAS_TUNEIN_SUPPORT } from "../config/capabilities";
-import { getErrorMessage, isApiErrorInstance, parseApiError } from "../api/types";
+import { getErrorMessage, parseApiError } from "../api/types";
 import { getAvatarColor, getStationInitials } from "../utils/stationAvatar";
 import StationDetail, { type StationDetailData } from "./StationDetail";
 import ConfirmDialog from "./ConfirmDialog";
@@ -248,9 +248,7 @@ function startedPlay(
 }
 
 function failedPlay(t: TFunction, err: unknown, key: string): PlayStatus {
-  const notSetUp = isApiErrorInstance(err) && err.code === "speaker_not_set_up";
-  const message = getDeviceActionError(t, err, "browse.failedText");
-  return { state: "failed", key, message: withSetUpHint(message, t, notSetUp) };
+  return { state: "failed", key, message: getDeviceActionError(t, err, "browse.failedText") };
 }
 
 /** Accepted is not audible: "playing" waits for the speaker's PLAY_STATE of the requested item. */

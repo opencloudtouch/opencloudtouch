@@ -750,7 +750,8 @@ describe("RadioSearch Component", () => {
       const okButton = screen.getByRole("button", { name: "OK" });
       expect(okButton).toHaveFocus();
 
-      fireEvent.keyDown(okButton, { key: "Escape" });
+      // The browser sends `cancel` to the top dialog
+      fireEvent(screen.getByRole("alertdialog"), new Event("cancel", { cancelable: true }));
 
       await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
       expect(mockOnClose).not.toHaveBeenCalled();

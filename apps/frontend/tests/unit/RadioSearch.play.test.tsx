@@ -276,7 +276,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(i18next.t("browse.failedTitle"));
-    expect(alert).toHaveTextContent(i18next.t("browse.failedText"));
+    expect(alert).toHaveTextContent(i18next.t("errors.api.play_failed"));
     await waitFor(() => expect(playButton()).toBeEnabled());
   });
 
@@ -296,8 +296,8 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     fireEvent.click(playButton());
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(i18next.t("browse.failedText"));
-    expect(alert).toHaveTextContent(i18next.t("browse.notSetUp"));
+    expect(alert).toHaveTextContent(i18next.t("browse.failedTitle"));
+    expect(alert.textContent?.split(i18next.t("browse.notSetUp"))).toHaveLength(2); // said once
   });
 
   it("offers the station providers, the stream URL and DLNA", () => {
