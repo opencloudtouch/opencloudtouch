@@ -132,7 +132,7 @@
   border: 1px solid var(--color-danger);
 }
 .config-change-to {
-  background: rgba(76, 175, 80, 0.12);
+  background: rgba(var(--success-rgb), 0.12);
   border: 1px solid var(--color-success);
 }
 .config-change-label {
@@ -151,7 +151,7 @@
   overflow-wrap: anywhere;
 }
 .config-change-from code {
-  color: var(--color-danger);
+  color: var(--danger-text);
 }
 .config-change-to code {
   color: var(--color-success);

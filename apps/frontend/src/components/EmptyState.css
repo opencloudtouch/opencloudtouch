@@ -162,7 +162,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(76, 175, 80, 0.15);
+  background: rgba(var(--success-rgb), 0.15);
   color: var(--color-success);
 }
 .es-found-info {

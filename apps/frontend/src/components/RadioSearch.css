@@ -425,7 +425,7 @@
 /* the row the speaker could not play (the badge names it: never colour alone) */
 .rs-item[data-play="failed"],
 .dlb-row[data-play="failed"] {
-  background: rgba(244, 67, 54, 0.1);
+  background: rgba(var(--danger-rgb), 0.1);
   border-radius: var(--border-radius-sm);
 }
 .dlb-acts {
@@ -664,8 +664,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--color-accent);
-  color: var(--color-text-primary);
+  background: rgba(var(--primary-rgb), 0.15);
+  color: var(--primary-text);
 }
 .dlg-sub {
   margin: 2px 0 0;

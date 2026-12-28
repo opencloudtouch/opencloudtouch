@@ -120,8 +120,8 @@
   background: rgba(var(--white-rgb), 0.06);
 }
 .gm-status--ok {
-  background: rgba(76, 175, 80, 0.1);
-  border-color: rgba(76, 175, 80, 0.5);
+  background: rgba(var(--success-rgb), 0.1);
+  border-color: rgba(var(--success-rgb), 0.5);
 }
 .gm-status--ok .gm-status-icon {
   color: var(--color-success);
@@ -134,8 +134,8 @@
   color: var(--warning-color);
 }
 .gm-status--fail {
-  background: rgba(244, 67, 54, 0.1);
-  border-color: rgba(244, 67, 54, 0.5);
+  background: rgba(var(--danger-rgb), 0.1);
+  border-color: rgba(var(--danger-rgb), 0.5);
 }
 .gm-status--fail .gm-status-icon {
   color: var(--danger-text);

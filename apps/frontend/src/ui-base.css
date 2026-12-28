@@ -43,7 +43,7 @@
 .btn-secondary {
   background: transparent;
   color: var(--text-primary);
-  border-color: var(--color-disabled);
+  border-color: var(--ui-control-border);
 }
 .btn-secondary:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--bg-tertiary);
@@ -120,7 +120,7 @@
   border-color: var(--color-danger);
 }
 .btn-danger-outline:hover:not(:disabled, [aria-disabled="true"]) {
-  background: rgba(244, 67, 54, 0.12);
+  background: rgba(var(--danger-rgb), 0.12);
 }
 .btn-sm {
   padding: 0 14px;
@@ -220,8 +220,8 @@
 }
 .wz-status--success {
   --c: var(--color-success);
-  --bg: rgba(76, 175, 80, 0.1);
-  --bd: rgba(76, 175, 80, 0.5);
+  --bg: rgba(var(--success-rgb), 0.1);
+  --bd: rgba(var(--success-rgb), 0.5);
 }
 .wz-status--warning {
   --c: var(--warning-color);
@@ -230,8 +230,8 @@
 }
 .wz-status--error {
   --c: var(--color-danger);
-  --bg: rgba(244, 67, 54, 0.1);
-  --bd: rgba(244, 67, 54, 0.55);
+  --bg: rgba(var(--danger-rgb), 0.1);
+  --bd: rgba(var(--danger-rgb), 0.55);
 }
 .wz-icon {
   flex: none;
@@ -529,8 +529,8 @@ fieldset.ui-chips {
 }
 .ui-badge--success {
   --c: var(--color-success);
-  --bg: rgba(76, 175, 80, 0.12);
-  --bd: rgba(76, 175, 80, 0.5);
+  --bg: rgba(var(--success-rgb), 0.12);
+  --bd: rgba(var(--success-rgb), 0.5);
 }
 .ui-badge--warning {
   --c: var(--warning-color);
@@ -539,8 +539,8 @@ fieldset.ui-chips {
 }
 .ui-badge--danger {
   --c: var(--danger-text);
-  --bg: rgba(244, 67, 54, 0.12);
-  --bd: rgba(244, 67, 54, 0.55);
+  --bg: rgba(var(--danger-rgb), 0.12);
+  --bd: rgba(var(--danger-rgb), 0.55);
 }
 .ui-badge--info {
   --c: var(--primary-text);

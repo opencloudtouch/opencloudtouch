@@ -350,8 +350,9 @@
   height: 18px;
   padding: 0 var(--space-xs);
   border-radius: var(--border-radius-pill);
-  background: var(--color-accent);
-  color: var(--color-text-primary);
+  /* the tint on an opaque base: the badge lies over the icon of its key */
+  background: linear-gradient(rgba(var(--primary-rgb), 0.15) 0 0) var(--surface-color);
+  color: var(--primary-text);
   box-shadow: 0 0 0 2px var(--surface-color);
   font-size: var(--fs-xs);
   font-weight: var(--font-weight-bold);

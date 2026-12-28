@@ -131,7 +131,7 @@
   gap: var(--space-sm);
   padding: 0 var(--space-md);
   border-radius: var(--border-radius-sm);
-  border: 1px solid var(--color-disabled);
+  border: 1px solid var(--ui-control-border);
   background: transparent;
   color: var(--text-primary);
   font-size: var(--fs-body);
@@ -143,14 +143,14 @@
 }
 .device-reboot-btn--sent {
   border-color: var(--color-success);
-  background: rgba(76, 175, 80, 0.12);
+  background: rgba(var(--success-rgb), 0.12);
   color: var(--color-success);
   cursor: default;
 }
 .device-reboot-btn--error {
   border-color: var(--color-danger);
-  background: rgba(244, 67, 54, 0.12);
-  color: var(--color-danger);
+  background: rgba(var(--danger-rgb), 0.12);
+  color: var(--danger-text);
 }
 @media (min-width: 601px) {
   .device-reboot-btn {
@@ -476,7 +476,7 @@
   padding: var(--space-md);
   gap: var(--space-sm);
   color: var(--color-text-primary);
-  border: 2px solid var(--border-color);
+  border: 2px solid var(--ui-control-border);
   border-radius: var(--border-radius-md);
   background: var(--surface-color);
   cursor: pointer;
@@ -488,7 +488,7 @@
 }
 .risk-card.selected.danger {
   border-color: var(--color-danger);
-  background: rgba(244, 67, 54, 0.08);
+  background: rgba(var(--danger-rgb), 0.08);
 }
 
 /* radio rows (restore type, backup choice): 56 px, mark on the left, the chosen row has the primary border */
@@ -506,7 +506,7 @@
   padding: 6px var(--space-sm) 6px 14px;
   box-sizing: border-box;
   background: var(--surface-color);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--ui-control-border);
   border-radius: var(--border-radius-md);
   cursor: pointer;
 }
@@ -543,6 +543,7 @@
 }
 .wz-radio--static {
   cursor: default;
+  border-color: var(--border-color);
 }
 .wz-radio--static .wz-icon {
   color: var(--primary-text);
@@ -576,7 +577,7 @@
   gap: 6px;
   align-items: flex-start;
   font-size: var(--fs-small);
-  color: var(--color-danger);
+  color: var(--danger-text);
 }
 .wz-radio-reason svg {
   flex: none;
@@ -688,7 +689,7 @@
   padding: 0 12px;
   background: var(--color-bg-dark);
   color: var(--text-primary);
-  border: 1px solid var(--color-disabled);
+  border: 1px solid var(--ui-control-border);
   border-radius: var(--border-radius-sm);
   font: 16px var(--font-mono); /* >=16px: no iOS zoom; long values scroll inside */
 }
@@ -860,8 +861,8 @@
   min-width: 0;
   padding: var(--space-md);
   border-radius: var(--border-radius-md);
-  background: rgba(76, 175, 80, 0.1);
-  border: 1px solid rgba(76, 175, 80, 0.5);
+  background: rgba(var(--success-rgb), 0.1);
+  border: 1px solid rgba(var(--success-rgb), 0.5);
 }
 .wz-result > * {
   grid-column: 1 / -1;

@@ -168,7 +168,7 @@
 }
 .risk-card--temporary.selected {
   border-color: var(--color-success);
-  background: rgba(76, 175, 80, 0.1);
+  background: rgba(var(--success-rgb), 0.1);
 }
 .risk-card--temporary.selected .risk-card-icon {
   color: var(--color-success);
@@ -264,7 +264,7 @@
 .ssh-client-tab {
   min-height: var(--touch-target-min);
   padding: var(--space-sm) 12px;
-  border: 1px solid var(--color-disabled);
+  border: 1px solid var(--ui-control-border);
   border-radius: var(--border-radius-sm);
   background: transparent;
   color: var(--color-text-secondary);

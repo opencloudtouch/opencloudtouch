@@ -48,7 +48,7 @@
   height: 24px;
   box-sizing: border-box;
   border-radius: 50%;
-  border: 2px solid var(--color-disabled);
+  border: 2px solid var(--ui-control-border);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -65,9 +65,9 @@
   color: var(--color-text-primary);
 }
 .verify-phase--active .verify-phase-num {
-  background: var(--color-accent);
+  background: rgba(var(--primary-rgb), 0.15);
   border-color: var(--primary-color);
-  color: var(--color-text-primary);
+  color: var(--primary-text);
 }
 .verify-phase--done .verify-phase-num {
   background: var(--color-success);
@@ -164,7 +164,7 @@
   flex-direction: column;
   gap: 12px;
   padding: var(--space-md);
-  background: rgba(255, 152, 0, 0.08);
+  background: rgba(var(--warning-rgb), 0.08);
   border: 1px solid var(--warning-color);
   border-radius: var(--border-radius-md);
 }
@@ -337,7 +337,7 @@
   height: auto;
   min-height: var(--touch-target-min);
   padding: 10px var(--space-md);
-  border-color: var(--color-disabled);
+  border-color: var(--ui-control-border);
   font-size: var(--fs-md);
   line-height: 1.4;
   text-align: center;

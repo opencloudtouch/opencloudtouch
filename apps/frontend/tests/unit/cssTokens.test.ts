@@ -213,3 +213,32 @@ describe("spacing tokens (UA-162)", () => {
     expect(offenders(decl).filter((hit) => /[\s(](?:4|8|16|24|32)px\b/.test(hit))).toEqual([]);
   });
 });
+
+describe("state colours", () => {
+  it("no outline uses the accent: it has only 2.8:1 on the card (UA-011)", () => {
+    expect(offenders(/outline(?:-color)?:[^;]*--color-accent[^;]*;/)).toEqual([]);
+  });
+
+  it("no border uses --color-disabled: it has only 1.8:1 on the card (UA-042)", () => {
+    expect(offenders(/border[\w-]*:[^;]*var\(--color-disabled\)[^;]*;/)).toEqual([]);
+  });
+
+  it("red text in the wizard uses --danger-text, --color-danger is for icons and edges (UA-044)", () => {
+    const hits = offenders(/[^{}]*\{[^{}]*(?<![\w-])color: var\(--color-danger\)/).filter((hit) =>
+      hit.startsWith("components/wizard/")
+    );
+    expect(hits.filter((hit) => !/icon|svg/.test(hit.slice(0, hit.indexOf("{"))))).toEqual([]);
+  });
+
+  it("tints come from the state tokens, no second warning, red or green (UA-156)", () => {
+    expect(offenders(/255, 152, 0|76, 175, 80|244, 67, 54|#f44336|#4caf50|234, 179, 8/i)).toEqual(
+      []
+    );
+  });
+
+  it("no raw colour outside the tokens (UA-157)", () => {
+    expect(offenders(/#[0-9a-f]{3,8}\b|rgba?\((?!var\(--[\w-]+-rgb\))/i, ["index.css"])).toEqual(
+      []
+    );
+  });
+});

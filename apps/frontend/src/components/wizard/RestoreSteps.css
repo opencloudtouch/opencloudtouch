@@ -113,7 +113,7 @@
   align-items: flex-start;
   padding: var(--space-md) var(--space-md);
   border-width: 2px;
-  background: rgba(244, 67, 54, 0.16);
+  background: rgba(var(--danger-rgb), 0.16);
 }
 .restore-execution__failed .wz-status-title {
   font-size: var(--fs-h3);
@@ -194,7 +194,7 @@
   color: var(--color-text-secondary);
 }
 .restore-execution__step--failed {
-  background: rgba(244, 67, 54, 0.12);
+  background: rgba(var(--danger-rgb), 0.12);
   border-color: var(--color-danger);
   border-width: 2px;
   padding: 11px;
@@ -303,8 +303,8 @@
   overflow-wrap: anywhere;
 }
 .restore-completion__section--restored {
-  background: rgba(76, 175, 80, 0.08);
-  border-color: rgba(76, 175, 80, 0.5);
+  background: rgba(var(--success-rgb), 0.08);
+  border-color: rgba(var(--success-rgb), 0.5);
 }
 .restore-completion__section--restored h4 .wz-icon,
 .restore-completion__section--restored li > .wz-icon {
@@ -315,7 +315,7 @@
   color: var(--color-text-secondary);
 }
 .restore-completion__section--failed {
-  background: rgba(244, 67, 54, 0.12);
+  background: rgba(var(--danger-rgb), 0.12);
   border: 2px solid var(--color-danger);
   padding: 15px;
 }
