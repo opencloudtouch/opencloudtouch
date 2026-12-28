@@ -9,7 +9,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-_No changes yet._
+The web interface was checked completely (207 findings, see [UI audit](docs/testing/UI_AUDIT_2026-12.md)); the steps to test the changes are T139 to T198 in the [re-test guide](docs/testing/REDESIGN_RETEST_GUIDE.md).
+
+### Added
+- Every page has its own title in the browser tab, and a new page starts at the top with the focus on its title
+- The emergency guide, server backups, diagnostics, settings, About and licences open without a known speaker; the welcome page links to help and accepts an IP address
+- The setup wizard offers "Other or not sure" for the computer, explains both SSH choices, and says when the network could not be detected
+- Media library: "Search the whole library" when the filter finds nothing, "One level up" in an empty folder
+
+### Changed
+- OCT asks before it changes something you may lose: a restore names the presets it deletes, "Load" names the speaker whose presets are replaced, repairing a stereo pair names both speakers, and deleting a preset names its station
+- Results are stated, not assumed: a restore, a stereo pair or a backup whose answer was lost says "result unknown" instead of "failed" or "successful"
+- Errors name what failed, what stays unchanged and the next step, in the chosen language, and offer "Retry"; server texts are no longer shown
+- Settings share one row with switch, consequence, "Saved" and error; the result stays next to its control
+- The volume slider lets the page scroll, sets the volume on release and moves by 1 with the arrow keys (was 5)
+- Another speaker can become the master of an existing zone; new alarms start on the first preset with a station and warn about an empty one
+- Texts: calm wording without exclamation marks, complete translations, correct Polish plurals, dates and numbers in the format of the language
+- One set of colours, sizes, spacing and motion for all pages; long names scroll once instead of forever
+
+### Fixed
+- One failed refresh of the speaker list no longer replaces the page you are working on
+- Long labels, large text and narrow, low or zoomed screens: buttons, badges and dialogs wrap instead of overlapping or leaving the screen, in all ten languages
+- Keyboard and screen readers: the focus stays on a running control and moves on when a control goes away, repeated buttons name their speaker, results and errors are read out, also while a dialog is open
+- Pinch zoom works on every page; choices and progress are visible in high contrast modes
+- A double click on "Next" no longer skips a wizard step, a restart is locked while a backup or a write runs, and a failed permanent SSH is no longer reported as done
+- A station with an invalid homepage no longer crashes the app; a failed save keeps the dialog open with the reason
+- The address dialog of the welcome page no longer erases the stored list when it could not be loaded
+- "Start setup" for stereo speakers opens the wizard instead of "Page not found"
+- A failed update check is no longer shown as "up to date"
 
 ---
 
