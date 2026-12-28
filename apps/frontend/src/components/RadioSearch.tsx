@@ -31,6 +31,7 @@ import { Icon } from "./Icon";
 import "./RadioSearch.css";
 import { busyProps } from "../utils/busy";
 import { userErrorMessage } from "../utils/errorMessages";
+import { setupPath } from "../utils/setupPath";
 import { playItem, type NowPlayingState } from "../api/devices";
 import { DLNA_START_TIMEOUT_MS, START_TIMEOUT_MS } from "../hooks/useSettledPresetState";
 import { getDeviceActionError } from "../utils/apiErrors";
@@ -122,10 +123,10 @@ export function SlotPicker({
       setSaving(null);
     }
   };
-  return (
   const cancel = () => {
     if (saving === null) onCancel();
   };
+  return (
     <Modal open onClose={cancel} size="sm" labelledBy="pn-sheet-t" panelData={{ "data-sheet": "" }}>
       <div className="pn-sheet-head">
         <div>
@@ -915,13 +916,13 @@ interface PlayDockProps {
   play: PlayStatus | null;
   onRetry: () => void;
   /** The setup wizard of this speaker, for a speaker that is not set up */
-  setupPath: string;
+  setupHref: string;
   /** Called when the user leaves the dialog for the setup */
   onLeave?: () => void;
 }
 
 /** Fixed status area of the play mode: the content above never moves when the state changes. */
-function PlayDock({ device, play, onRetry, setupPath, onLeave }: Readonly<PlayDockProps>) {
+function PlayDock({ device, play, onRetry, setupHref, onLeave }: Readonly<PlayDockProps>) {
   const { t } = useTranslation();
   if (play?.state === "failed") {
     return (
@@ -933,7 +934,7 @@ function PlayDock({ device, play, onRetry, setupPath, onLeave }: Readonly<PlayDo
           onRetry={onRetry}
         />
         {play.notSetUp && (
-          <Link className="ui-link rs-dock-setup" to={setupPath} onClick={onLeave}>
+          <Link className="ui-link rs-dock-setup" to={setupHref} onClick={onLeave}>
             {t("browse.startSetup")}
           </Link>
         )}
@@ -1418,10 +1419,6 @@ function CloseButton({
   );
 }
 
-/** The page behind "Start setup". */
-const setupWizardPath = (deviceId = "") =>
-  `/setup-wizard?deviceId=${encodeURIComponent(deviceId)}&mode=setup`;
-
 function DialogDock({ d }: Readonly<{ d: Dialog }>) {
   if (!d.playOn) return null;
   return (
@@ -1429,7 +1426,7 @@ function DialogDock({ d }: Readonly<{ d: Dialog }>) {
       device={d.playOn}
       play={d.play}
       onRetry={d.retryPlay}
-      setupPath={setupWizardPath(d.deviceId)}
+      setupHref={setupPath(d.deviceId ?? "")}
       onLeave={d.onClose}
     />
   );
