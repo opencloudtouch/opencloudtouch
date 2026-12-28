@@ -125,7 +125,6 @@ export function usePresets(deviceId: string | undefined): UsePresetsResult {
   const loadPresets = useCallback(
     async (deviceId: string) => {
       setLoadingFlag(true);
-      setError(null);
       setLoadFailure(null);
 
       try {
@@ -175,6 +174,7 @@ export function usePresets(deviceId: string | undefined): UsePresetsResult {
   // when user swipes quickly between devices)
   // ------------------------------------------------------------------
   useEffect(() => {
+    setError(null); // it belongs to the speaker shown before; the load itself must not hide a failed save
     if (!deviceId) return;
 
     // Don't load presets for offline devices — no backend requests

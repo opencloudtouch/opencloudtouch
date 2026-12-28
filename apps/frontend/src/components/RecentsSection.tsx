@@ -269,8 +269,10 @@ function RecentRow({
             <span aria-hidden="true">·</span>
           </>
         )}
-        <span className="rc-src">{source.icon(14)}</span>
-        <span>{playing ? sourceWord : `${sourceWord} · ${time}`}</span>
+        <span className="rc-fact">
+          <span className="rc-src">{source.icon(14)}</span>
+          <span>{playing ? sourceWord : `${sourceWord} · ${time}`}</span>
+        </span>
       </>
     );
   }

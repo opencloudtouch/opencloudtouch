@@ -96,6 +96,7 @@
 
 /* level stepper: [-] value [+] */
 .ss-stepper {
+  position: relative; /* holds the visually hidden value: without it the page scrolls into nothing */
   /* <fieldset> reset: semantic group only, no visible box */
   min-inline-size: 0;
   margin: 0;

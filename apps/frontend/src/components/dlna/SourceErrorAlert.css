@@ -14,7 +14,7 @@
 }
 /* phones: icon, tag and close button share the first row, the message takes the whole width under it */
 @media (max-width: 480px) {
-  .pn-alert {
+  .wz-status.pn-alert {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     row-gap: var(--space-xs);

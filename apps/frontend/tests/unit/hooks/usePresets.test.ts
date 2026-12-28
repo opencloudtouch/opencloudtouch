@@ -168,6 +168,19 @@ describe("usePresets", () => {
     expect(result.current.error).toBeNull();
   });
 
+  it("a failed save before the first answer keeps its error when the presets arrive", async () => {
+    mockGetDevicePresets.mockResolvedValue([MOCK_PRESET]);
+    mockClearPresetAPI.mockRejectedValue(new Error("boom"));
+    const { result } = renderHook(() => usePresets("ST10-001"));
+    await act(async () => {
+      await result.current.removePreset(1, "ST10-001");
+      vi.advanceTimersByTime(500);
+      await vi.runAllTimersAsync();
+    });
+    expect(result.current.presets[1]?.station_name).toBe("Radio X");
+    expect(result.current.error).not.toBeNull();
+  });
+
   it("syncPresets re-fetches presets manually", async () => {
     mockGetDevicePresets.mockResolvedValue([]); // initial load, no auto-sync trigger race
     const { result } = renderHook(() => usePresets("ST10-001"));
