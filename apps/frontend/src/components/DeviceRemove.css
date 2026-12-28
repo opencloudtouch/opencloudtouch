@@ -25,10 +25,11 @@
 /* confirm dialog: who is being removed */
 .dm-who {
   display: flex;
+  flex-wrap: wrap; /* the address goes under a name that needs the row */
   align-items: center;
-  gap: 10px;
+  gap: var(--space-sm);
   margin: 0 0 12px;
-  padding: 10px 12px;
+  padding: var(--space-sm) 12px;
   background: var(--bg-tertiary);
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius-md);
@@ -40,8 +41,9 @@
   color: var(--color-text-secondary);
 }
 .dm-who-name {
-  flex: 1;
+  flex: 1 1 10rem;
   min-width: 0;
+  font-size: var(--fs-lg);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
   overflow-wrap: anywhere;
@@ -52,11 +54,8 @@
   color: var(--color-text-secondary);
 }
 @media (max-width: 380px) {
-  .dm-who {
-    flex-wrap: wrap;
-  }
   .dm-who-ip {
     flex-basis: 100%;
-    padding-left: 30px;
+    padding-left: 28px; /* under the name: icon and gap */
   }
 }
