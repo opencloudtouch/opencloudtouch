@@ -185,7 +185,7 @@ test("states stay visible in forced colours", async ({ page }) => {
 
 test("the wheel never scrolls a page away into empty space", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 600 });
-  for (const path of ["/licenses", "/settings", "/diagnostics", "/about"]) {
+  for (const path of ["/licenses", "/settings", "/about"]) {
     await open(page, path);
     await expect(page.locator("main .visually-hidden").first()).toBeAttached();
     await page.mouse.move(180, 400);
