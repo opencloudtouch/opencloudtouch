@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, act, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router";
 import RadioSearch from "../../src/components/RadioSearch";
 import type { NowPlayingState } from "../../src/api/devices";
 import { START_TIMEOUT_MS } from "../../src/hooks/useSettledPresetState";
@@ -66,17 +67,19 @@ describe("RadioSearch play mode (play now without a preset)", () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const view = (nowPlaying: NowPlayingState | null = null, sourceError: unknown = null) => (
     <QueryClientProvider client={client}>
-      <RadioSearch
-        isOpen
-        onClose={onClose}
-        onStationSelect={onStationSelect}
-        deviceId={DEVICE}
-        playOn="Living Room"
-        nowPlaying={nowPlaying}
-        sourceError={sourceError}
-        onPlayStarted={onPlayStarted}
-        presets={{ 1: { station_name: "SWR1" } }}
-      />
+      <MemoryRouter>
+        <RadioSearch
+          isOpen
+          onClose={onClose}
+          onStationSelect={onStationSelect}
+          deviceId={DEVICE}
+          playOn="Living Room"
+          nowPlaying={nowPlaying}
+          sourceError={sourceError}
+          onPlayStarted={onPlayStarted}
+          presets={{ 1: { station_name: "SWR1" } }}
+        />
+      </MemoryRouter>
     </QueryClientProvider>
   );
   const renderPlay = () => render(view());
@@ -90,7 +93,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
   const playingOn = () => i18next.t("browse.nowPlayingOn", { device: "Living Room" });
 
   const urlInput = () =>
-    screen.getByRole("textbox", { name: i18next.t("presets.manualStreamUrlPlaceholder") });
+    screen.getByRole("textbox", { name: i18next.t("presets.manualStreamMode") });
   const playButton = () => screen.getByRole("button", { name: i18next.t("browse.play") });
   const toStreamUrl = () =>
     fireEvent.click(screen.getByRole("radio", { name: i18next.t("presets.sourceStream") }));
@@ -120,7 +123,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     expect(screen.getByText(i18next.t("browse.idleHint"))).toBeInTheDocument();
     // No preset fields: the station name and the save button belong to the preset mode
     expect(
-      screen.queryByRole("textbox", { name: i18next.t("presets.manualFaviconPlaceholder") })
+      screen.queryByRole("textbox", { name: i18next.t("presets.manualFaviconLabel") })
     ).toBeNull();
   });
 
@@ -461,7 +464,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     fireEvent.change(urlInput(), { target: { value: STREAM } });
     expect(screen.getByRole("button", { name: i18next.t("browse.save") })).toBeDisabled();
     fireEvent.change(
-      screen.getByRole("textbox", { name: i18next.t("presets.manualStationNamePlaceholder") }),
+      screen.getByRole("textbox", { name: i18next.t("presets.manualStationNameLabel") }),
       { target: { value: "My Radio" } }
     );
     fireEvent.click(

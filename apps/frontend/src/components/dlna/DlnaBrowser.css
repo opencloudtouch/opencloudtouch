@@ -11,9 +11,7 @@
   gap: var(--space-sm);
 }
 .dlb-ctx .btn {
-  flex: 1 1 150px;
-  min-width: 0;
-  white-space: nowrap;
+  flex: 1 1 auto;
 }
 .dlb-ctx .dlb-ret {
   border-color: var(--primary-color);
@@ -24,8 +22,7 @@
    keeps the reason below, always visible, because the notice under a long album list is never
    scrolled to. */
 .dlb-row.dlb-row--why {
-  flex-wrap: wrap;
-  row-gap: 0;
+  row-gap: var(--space-sm);
 }
 .dlb-sub {
   display: block;
@@ -34,6 +31,10 @@
 }
 .dlb-flac {
   color: var(--warning-color);
+  font-size: var(--fs-small);
+}
+.dlb-badge {
+  display: block;
 }
 /* The short folder mark moves to the next line as one piece instead of breaking at its hyphen;
    below 375 px its column is narrower than the mark, so it may break there. */
@@ -50,7 +51,7 @@
 /* Starts under the row's text column (40 px media column + gap), spans to the right edge. */
 .dlb-why {
   flex-basis: 100%;
-  margin: 0;
+  margin: calc(-1 * var(--space-sm)) 0 0; /* belongs to the text above, not to the buttons */
   padding-inline-start: calc(40px + var(--space-md));
   color: var(--color-text-secondary);
   font-size: var(--fs-small);
@@ -105,13 +106,23 @@ button.dlb-crumb:hover {
   flex: none;
   color: var(--color-text-tertiary);
 }
-/* The filter belongs to the list: it stays at the top of the scroll area. */
+/* The filter belongs to the list: it stays at the top of the scroll area while enough of the rows
+   is visible below it. Its label scrolls away (padding plus one line), the field stays. */
 .dlb-filter {
-  position: sticky;
-  top: 0;
   z-index: 1;
   padding: 12px 0 var(--space-sm);
   background: var(--color-bg-card);
+}
+.dlb-filter .ui-label {
+  display: block;
+  margin-bottom: var(--space-sm);
+  line-height: 1.5;
+}
+@container rsdlna (min-height: 320px) {
+  .dlb-filter {
+    position: sticky;
+    top: calc(-12px - 1.5 * var(--fs-md));
+  }
 }
 .dlb-list {
   list-style: none;
@@ -121,9 +132,12 @@ button.dlb-crumb:hover {
 .dlb-list--stale {
   opacity: 0.6;
 }
+/* Like the station rows: the actions move below a name that needs the whole width. */
 .dlb-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--space-md);
   padding: var(--space-sm) 0;
   border-bottom: 1px solid var(--border-color);
@@ -182,7 +196,7 @@ button.dlb-crumb:hover {
 }
 /* Row scope beats the centring of .btn: icon and name start at the left. */
 .dlb-row .dlb-title {
-  flex: 1;
+  flex: 1 1 min-content;
   min-width: 0;
   overflow-wrap: break-word;
   text-align: left;
@@ -211,6 +225,9 @@ button.dlb-crumb:hover {
 /* A track shows its artist on a second, quieter line; both lines cut off with an ellipsis. */
 .dlb-line {
   display: block;
+  /* its length must not widen the row */
+  width: 0;
+  min-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -222,6 +239,13 @@ button.dlb-crumb:hover {
 .dlb-empty {
   margin: 0;
 }
+/* without text it takes no room: this cancels the gap of the column */
+.dlb-status:empty {
+  margin-top: calc(-1 * var(--space-md));
+}
+.dlb-widen {
+  align-self: flex-start;
+}
 .dlb-loading {
   display: flex;
   align-items: center;
@@ -232,7 +256,7 @@ button.dlb-crumb:hover {
 .rs-sub-seg button[aria-disabled="true"] {
   color: var(--color-text-secondary);
   cursor: not-allowed;
-  gap: 6px;
+  gap: var(--space-xs);
   display: inline-flex;
   align-items: center;
 }
@@ -254,7 +278,7 @@ button.dlb-crumb:hover {
 .ls-note {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr);
-  gap: 2px 10px;
+  gap: 2px var(--space-sm);
   margin: var(--space-sm) 0 var(--space-md);
   padding: 12px var(--space-md);
   border-radius: var(--border-radius-md);
@@ -266,6 +290,7 @@ button.dlb-crumb:hover {
 }
 .ls-note-t {
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: var(--fs-md);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
@@ -285,35 +310,25 @@ button.dlb-crumb:hover {
 .ls-note-link {
   grid-column: 2;
   justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-  min-height: var(--touch-target-min);
   margin-bottom: -10px;
-  color: var(--primary-text);
   font-size: var(--fs-small);
   font-weight: var(--font-weight-medium);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.ls-note-link:hover {
-  color: var(--color-text-primary);
 }
 .ls-note--plain .ls-note-link {
   display: none;
 }
 .dlb-filter .rs-sub {
-  margin-top: var(--space-xs);
+  margin-top: var(--space-sm);
 }
-/* "In this folder" and "Whole library" always sit side by side, even at 320 px: the pair
-   never wraps onto two rows; tighter padding first, then a long translation wraps inside
-   its own button instead of pushing the other one down. */
+/* "In this folder" and "Whole library" sit side by side, even at 320 px: tighter padding first,
+   then a long translation wraps inside its own button. Only when a single word no longer fits
+   (large text) does the second one move down. */
 .dlb-filter .rs-sub-seg {
-  flex-wrap: nowrap;
   max-width: 100%;
 }
 .dlb-filter .rs-sub-seg button {
-  min-width: 0;
+  flex: 1 1 min-content;
+  max-width: max-content;
   padding: 0 var(--space-sm);
   line-height: 1.2;
 }

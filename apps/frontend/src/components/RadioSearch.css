@@ -1,4 +1,16 @@
 /* rs-: station search dialog content (frame comes from Modal.css, chips/inputs/buttons from ui-base.css). Replaces RadioSearch.css. */
+/* The list or form between head and dock scrolls and keeps at least 160 px. When that does not fit
+   (large text, long translations, low screens), the panel grows and the whole dialog scrolls. */
+.dlg--lg .dlg-panel:has(> .rs-head) {
+  height: auto;
+  min-height: min(760px, 100%);
+  max-height: none;
+}
+@media (max-width: 600px) {
+  .dlg--lg .dlg-panel:has(> .rs-head) {
+    min-height: 100%;
+  }
+}
 .rs-head {
   flex: none;
   display: grid;
@@ -10,6 +22,7 @@
 }
 .rs-head .dlg-title {
   grid-area: title;
+  overflow-wrap: break-word;
 }
 .rs-head > .rs-close {
   grid-area: close;
@@ -25,6 +38,12 @@
 .rs-search {
   padding-left: 12px;
 }
+/* Labels and radios that are only hidden from view stay inside the part they belong to; without a
+   positioned ancestor they would lengthen the scroll area of the whole dialog. */
+.rs-bar,
+.rs-scroll {
+  position: relative;
+}
 /* Control bar: the source switch first (never moves), then the context row of that source
    (search tabs + input, stream URL, or the DLNA navigation). */
 .rs-bar {
@@ -38,7 +57,7 @@
 .rs-ctx {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-sm);
   min-width: 0;
 }
 .rs-ctx:empty {
@@ -47,11 +66,11 @@
 /* Source: one row of segments with icon + label in a quiet track (native radios: one tab stop,
    arrow keys). The chosen one keeps its own icon; it is tinted and framed (the frame, not colour
    alone, marks it; forced colours: Highlight plus a thicker frame).
-   Narrow widths stack icon over label; long labels wrap ("Radio-Browser"), never cut. */
+   Narrow widths stack icon over label; long labels wrap ("Radio-Browser"), never cut. With large
+   text the segments move to a second row before a word would break. */
 .rs-src {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-xs);
   margin: 0;
   padding: var(--space-xs);
@@ -62,7 +81,8 @@
 }
 .rs-src-opt {
   display: flex;
-  min-width: 0;
+  flex: 1 1 0;
+  min-width: min-content;
 }
 .rs-src input {
   position: absolute;
@@ -80,7 +100,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--space-sm);
   padding: var(--space-xs) var(--space-sm);
   border: 1px solid transparent;
   border-radius: var(--border-radius-sm);
@@ -96,16 +116,13 @@
   display: inline-flex;
   flex: none;
 }
-.rs-src-t {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
 .rs-src label:hover {
   background: var(--bg-tertiary);
 }
 .rs-src input:checked + label {
   background: rgba(var(--primary-rgb), 0.2);
   border-color: var(--primary-color);
+  box-shadow: inset 0 0 0 1px var(--primary-color); /* a 2 px edge without a shift */
   color: var(--color-text-primary);
 }
 .rs-src input:focus-visible + label {
@@ -180,13 +197,19 @@
   border-radius: 1px;
   background: var(--primary-text);
 }
+@media (forced-colors: active) {
+  .rs-sub-seg button[aria-pressed="true"]::after {
+    height: 3px;
+    background: Highlight;
+  }
+}
 /* DLNA navigation in one 44 px row: up | server icon > path | album view. The path never
    wraps and is never clipped: every crumb shrinks with an ellipsis (the current folder
    first), keeps at least a 44 px target, and its title attribute holds the whole name. */
 .rs-nav {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-sm);
   min-width: 0;
 }
 .rs-nav > .btn-icon {
@@ -213,7 +236,7 @@
 .rs-nav .dlb-crumb--server,
 .rs-nav .dlb-crumb--current {
   flex-shrink: 100000;
-  min-width: 5em;
+  min-width: max(var(--touch-target-min), min(5em, 25%));
 }
 .rs-nav .dlb-crumb--root {
   display: inline-flex;
@@ -246,8 +269,8 @@
   --sb-thumb: rgba(var(--white-rgb), 0.38); /* 3.3:1 on --color-bg-card */
   --sb-thumb-hover: rgba(var(--white-rgb), 0.6);
   --sb-thumb-active: rgba(var(--white-rgb), 0.8);
-  flex: 1;
-  min-height: 0;
+  flex: 1 1 0px;
+  min-height: 160px;
   overflow-y: auto;
   /* the 12 px gutter is always reserved, so the right padding shrinks to keep the inset */
   scrollbar-gutter: stable;
@@ -298,7 +321,9 @@
   }
 }
 .rs-dlna {
+  container: rsdlna / size; /* the filter sticks only where enough rows stay visible, see DlnaBrowser.css */
   padding-top: var(--space-md);
+  font-size: var(--fs-lg);
 }
 /* The sticky filter heads the list right under its top border and brings its own top space. */
 .rs-dlna:has(> .dlp > .dlb:first-child > .dlb-filter:first-child) {
@@ -308,10 +333,30 @@
   outline-offset: -2px;
 }
 .rs-results {
+  padding-top: 12px;
+}
+.rs-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
-  padding-top: 12px;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Skips the rows with the keyboard; takes its place in the list only while it has the focus. */
+.rs-skip:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.rs-after {
+  flex: none;
+}
+.rs-after:focus-visible {
+  outline-offset: -2px;
 }
 .rs-manual {
   display: flex;
@@ -320,15 +365,19 @@
   padding-top: var(--space-md);
 }
 .rs-manual {
-  flex: 0 1 auto;
-} /* content height; shrinks (and scrolls) only on short screens so the chips below stay visible */
+  flex: 0 0 auto;
+  min-height: 0;
+} /* content height: a form that does not fit scrolls with the whole dialog */
 .rs-submit {
   align-self: flex-start;
 }
 
+/* The actions move below the name when its longest word, or the badge, needs the whole width. */
 .rs-item {
   box-sizing: border-box;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 12px;
   width: 100%;
@@ -343,9 +392,14 @@
   background: var(--bg-tertiary);
 }
 /* The station the edited preset was saved from */
-.rs-item[aria-current="true"] {
-  background: var(--bg-tertiary);
-  box-shadow: inset 3px 0 0 var(--color-accent);
+.rs-item:has(> .rs-open[aria-current="true"]) {
+  background: rgba(var(--primary-rgb), 0.2);
+  box-shadow: inset 3px 0 0 var(--primary-color);
+}
+@media (forced-colors: active) {
+  .rs-open[aria-current="true"] {
+    border: 2px solid Highlight;
+  }
 }
 .rs-logo {
   flex: none;
@@ -376,11 +430,14 @@
   flex-direction: column;
   gap: 2px;
 }
+.rs-info > .ui-badge {
+  align-self: flex-start;
+}
 .rs-name {
   font-size: var(--fs-body);
   font-weight: var(--font-weight-medium);
   line-height: 1.3;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -388,6 +445,9 @@
   overflow: hidden;
 }
 .rs-country {
+  /* cut off with an ellipsis: its length must not widen the row */
+  width: 0;
+  min-width: 100%;
   font-size: var(--fs-small);
   color: var(--color-text-secondary);
   overflow: hidden;
@@ -403,7 +463,7 @@
 }
 .rs-open {
   display: flex;
-  flex: 1;
+  flex: 1 1 min-content;
   align-items: center;
   gap: 12px;
   min-width: 0;
@@ -434,7 +494,7 @@
   gap: var(--space-sm);
 }
 .dlb-acts .btn {
-  padding: 0 14px;
+  padding: 0 var(--space-md);
 }
 /* Row buttons are secondary; Play carries a blue icon (the save button a neutral one). */
 .rs-act-play svg {
@@ -460,12 +520,8 @@
 .rs-note--hint svg {
   flex: none;
 }
-.rs-note--retry {
-  flex-wrap: wrap;
-}
-.rs-spinner {
-  border-color: rgba(var(--primary-rgb), 0.3);
-  border-top-color: var(--primary-color);
+.rs-note--state {
+  padding: 0;
 }
 @media (prefers-reduced-motion: reduce) {
   .rs-item,
@@ -475,6 +531,11 @@
 }
 
 /* ---- play mode's slot picker: six 56 px rows; a bottom sheet on phones ---- */
+.dlg-panel[data-sheet] {
+  gap: var(--space-md);
+  padding: 20px;
+  overflow-y: auto;
+}
 .pn-sheet-head {
   display: flex;
   align-items: flex-start;
@@ -500,7 +561,7 @@
   grid-template-columns: 32px minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-  padding: 6px 12px;
+  padding: var(--space-sm) 12px;
   border: 1px solid var(--ui-control-border);
   border-radius: var(--border-radius-sm);
   background: none;
@@ -509,8 +570,11 @@
   text-align: left;
   cursor: pointer;
 }
-.pn-slot:hover {
+.pn-slot:hover:not([aria-disabled="true"]) {
   background: var(--bg-tertiary);
+}
+.pn-slot[aria-disabled="true"]:not([aria-busy="true"]) {
+  color: var(--color-disabled-fg);
 }
 .pn-slot-no {
   width: 32px;
@@ -520,9 +584,11 @@
   align-items: center;
   justify-content: center;
   background: var(--bg-tertiary);
+  font-size: var(--fs-lg);
   font-weight: var(--font-weight-bold);
 }
 .pn-slot-name {
+  font-size: var(--fs-lg);
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -544,14 +610,15 @@
   }
   .dlg-panel[data-sheet] {
     max-width: none;
+    margin-bottom: 0;
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
     border-radius: var(--border-radius-lg) var(--border-radius-lg) 0 0;
   }
 }
 
-.rs-url-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.rs-save-error {
+  flex: none;
+  padding: 0 var(--space-md) var(--space-md) 20px;
 }
 
 /* ---- phones: claw back vertical space ---- */
@@ -585,6 +652,7 @@
 @media (max-height: 520px) {
   .dlg.dlg--lg .dlg-panel {
     height: auto;
+    min-height: 0;
     max-height: none;
   }
   .dlg.dlg--lg .dlg-overlay {
@@ -593,6 +661,8 @@
   .dlg.dlg--lg .rs-scroll {
     overflow: visible;
     flex: none;
+    min-height: 0;
+    container-type: normal;
   }
 }
 
@@ -651,8 +721,13 @@
 .rs-head-main {
   grid-area: title;
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: 12px;
+  min-width: 0;
+}
+.rs-head-main > :last-child {
+  flex: 1 1 min-content;
   min-width: 0;
 }
 .rs-mode {
@@ -692,6 +767,11 @@
 .rs-dock-line .ui-small {
   flex: 1;
   min-width: 0;
+}
+.rs-dock-setup {
+  margin-top: var(--space-xs);
+  font-size: var(--fs-lg);
+  align-self: flex-start;
 }
 .rs-dock-info {
   display: inline-flex;

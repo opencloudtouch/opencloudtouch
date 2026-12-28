@@ -7,7 +7,7 @@ added here, and all fixes land on the branch `fix/release-3.0.0-findings`.
 
 | ID | Finding | Area | Reported | Status |
 |----|---------|------|----------|--------|
-| [F-01](#f-01-retry-button-in-the-playback-error-is-misplaced) | Retry button in the playback error is misplaced | Play dialog, status dock | 2026-12-26 | Analysed |
+| [F-01](#f-01-retry-button-in-the-playback-error-is-misplaced) | Retry button in the playback error is misplaced | Play dialog, status dock | 2026-12-26 | Fixed |
 | [F-02](#f-02-list-text-shows-through-a-slit-above-the-search-field) | List text shows through a slit above the search field | Play dialog, DLNA tab | 2026-12-26 | Open |
 
 ## How this document is kept
@@ -26,9 +26,9 @@ on). `Rejected` needs a reason in the history.
 
 ## F-01: Retry button in the playback error is misplaced
 
-**Status:** Analysed · **Reported:** 2026-12-26 · **Version:** 3.0.0
+**Status:** Fixed · **Reported:** 2026-12-26 · **Version:** 3.0.0
 
-- [ ] Fix the button layout in the playback error box
+- [x] Fix the button layout in the playback error box
 
 **Description:** In the error box "Wiedergabe nicht möglich", the content of the button
 "Erneut versuchen" does not fit its frame. The icon sits on the left border, the label wraps to
@@ -69,12 +69,19 @@ space is short. `SpeakerSettings.css` already does this for `.ss-offline-retry`
 affected: `RecentsSection.tsx`, `Step8Verification.tsx`, `DlnaPane.tsx`, `DlnaServerList.tsx`,
 `DlnaBrowser.tsx`.
 
+**Fix:** The play dock uses the shared error box (`LoadError`, `variant="inline"`), whose button
+keeps its width and moves below the text. The same box replaces the error boxes of
+`DlnaServerList.tsx` and `DlnaBrowser.tsx`; the warning of `DlnaPane.tsx`, which has two buttons,
+wraps in the same way. All three were affected. `RecentsSection.tsx` and `Step8Verification.tsx`
+follow with their own changes. The shared button has no icon.
+
 **Acceptance criteria:**
 
-- [ ] At 320, 360, 402, 600 and 768 px, icon and label are inside the button frame.
-- [ ] This holds for the retry label of all 10 locales.
-- [ ] The touch target stays at least 44 x 44 px.
-- [ ] An e2e test compares the button and content bounds (failed play in `play-now.cy.ts`).
+- [x] At 320, 360, 402, 600 and 768 px, icon and label are inside the button frame.
+- [x] This holds for the retry label of all 10 locales.
+- [x] The touch target stays at least 44 x 44 px.
+- [x] An e2e test compares the button and content bounds (failed play in `play-now.cy.ts`; the
+      check in all locales is `tests/playwright/uiAudit.W2.spec.ts`).
 - [ ] Checked on the reporting iPhone; re-test guide and hardware spec updated.
 
 **History:**
@@ -83,6 +90,7 @@ affected: `RecentsSection.tsx`, `Step8Verification.tsx`, `DlnaPane.tsx`, `DlnaSe
 |------|--------|------|
 | 2026-12-26 | Open | Reported with two screenshots |
 | 2026-12-26 | Analysed | Reproduced at 320, 360 and 402 px, cause proven |
+| 2026-12-28 | Fixed | Commit e204290; test "F-01: the retry button of a failed start" in `tests/playwright/uiAudit.W2.spec.ts` (10 locales, 5 widths). The extended `play-now.cy.ts` has not run yet |
 
 ---
 
