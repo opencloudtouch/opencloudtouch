@@ -30,6 +30,7 @@ import { nativeServersQuery } from "../hooks/useDlna";
 import { Icon } from "./Icon";
 import "./RadioSearch.css";
 import { busyProps } from "../utils/busy";
+import { controlInUse } from "../utils/focus";
 import { userErrorMessage } from "../utils/errorMessages";
 import { setupPath } from "../utils/setupPath";
 import { playItem, type NowPlayingState } from "../api/devices";
@@ -1051,7 +1052,7 @@ function usePlayStart({ deviceId, setPlay, onPlayStarted }: PlayStartOptions) {
   const startPlay = async (
     key: string,
     request: () => PlayRequest | Promise<PlayRequest>,
-    trigger = document.activeElement
+    trigger: Element | null = controlInUse()
   ) => {
     if (!deviceId) return;
     lastStartRef.current = { key, request, trigger };

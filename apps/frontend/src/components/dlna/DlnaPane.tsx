@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { getFirstChildAudio, type DlnaItem, type DlnaSaveRequest } from "../../api/dlna";
 import { dlnaPrefillKey } from "../../hooks/useDlna";
-import { focusSurroundings } from "../../utils/focus";
+import { controlInUse, focusSurroundings } from "../../utils/focus";
 import { Icon } from "../Icon";
 import Loading from "../Loading";
 import type { Preset } from "../PresetRow";
@@ -160,7 +160,7 @@ export default function DlnaPane({
   const select = async (item: DlnaItem, parentId: string, index?: number, asPreset?: boolean) => {
     const sel = { item, parentId, index, save: asPreset };
     if (busyOn) return;
-    triggerRef.current = document.activeElement;
+    triggerRef.current = controlInUse();
     if (item.is_container && server) {
       setBusyOn({ id: item.id, save: !onPlay || !!asPreset });
       // A failed check (null) saves without confirm: the backend then checks the folder itself.
