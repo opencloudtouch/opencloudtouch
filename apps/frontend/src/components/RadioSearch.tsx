@@ -96,7 +96,8 @@ interface RadioSearchProps {
 const SLOTS = [1, 2, 3, 4, 5, 6];
 
 /** "Save as preset" (play mode, Recently played): six slots; the native modal dialog traps the
- * focus, Esc cancels. The first pick locks the slots until its save has ended. */
+ * focus, Esc cancels. The first pick locks the slots and the way out until its save has ended: that end closes the
+ * picker, which must not be the one of the next station by then. */
 export function SlotPicker({
   title,
   presets,
@@ -122,13 +123,10 @@ export function SlotPicker({
     }
   };
   return (
-    <Modal
-      open
-      onClose={onCancel}
-      size="sm"
-      labelledBy="pn-sheet-t"
-      panelData={{ "data-sheet": "" }}
-    >
+  const cancel = () => {
+    if (saving === null) onCancel();
+  };
+    <Modal open onClose={cancel} size="sm" labelledBy="pn-sheet-t" panelData={{ "data-sheet": "" }}>
       <div className="pn-sheet-head">
         <div>
           <h3 id="pn-sheet-t" className="dlg-title">
@@ -142,7 +140,8 @@ export function SlotPicker({
           aria-label={t("common.cancel")}
           title={t("common.cancel")}
           data-autofocus={firstEmpty === undefined || undefined}
-          onClick={onCancel}
+          aria-disabled={saving !== null || undefined}
+          onClick={cancel}
         >
           {Icon.X(22)}
         </button>
