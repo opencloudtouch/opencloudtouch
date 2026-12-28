@@ -14,7 +14,10 @@ Binding for every UI change, by people and by agents. A change that breaks a rul
 - Dark theme only. Do not add colours "for variety".
 
 ### Type
-- One family; sizes from the type tokens only (`--fs-2xs … --fs-h1`, plus `--fs-hero*` and `--fs-glyph*` for titles and big icons). Body text 16 px minimum on inputs (no iOS zoom).
+- One family; sizes from the type tokens only (`--fs-2xs … --fs-h1`, plus `--fs-hero*` and `--fs-glyph*` for titles and big icons).
+- The type tokens are rem: text follows the font size set in the browser. 1rem is 16 px unless the user changed it, so `--fs-2xs … --fs-h1` are 0.6875-1.625rem (11-26 px). Never set the font size of `html`.
+- Text fields use `--fs-field`, `max(16px, 1rem)`: 16 px or more also with a smaller browser font (no iOS zoom).
+- What stands for a number of text lines grows with them: line heights without a unit or in rem, reserved lines and the width a column of text needs in rem with the px value as a minimum (`max(260px, 16.25rem)`). Space, borders, radii, icons, the discs of single digits, touch targets and breakpoints stay px. Letters inside a graphic of fixed size have their own token with an upper limit (`--fs-initials*`, `--fs-mark`).
 - Max. three levels per view: page title, section title, body. Bold marks a label or a name, never a whole sentence.
 - Mono only for technical values (IP, id, code).
 - Line length 45-75 characters; `text-wrap: pretty` on running text. Sentence case, no full stops on labels and buttons.
@@ -91,7 +94,7 @@ Every data view has five states, designed up front: loading, empty, ready, error
 
 - Everything works with keyboard only; visible focus ring (`--focus-ring`, 2 px, 2 px offset); logical tab order.
 - Semantics first: `button`, `label`, `fieldset`, `output`; ARIA only where HTML cannot say it. Live regions for results that appear without a user action.
-- Test 320, 375, 768 and 1024 px, 200 % zoom, and forced-colours mode.
+- Test 320, 375, 768 and 1024 px, 200 % zoom, a browser font size of 12, 20, 24 and 32 px (default 16 px), and forced-colours mode.
 - Text must survive 40 % longer translations (German, Dutch, Swedish): no fixed widths on labels.
 
 ## 9. Review checklist (copy into the PR)
