@@ -754,7 +754,7 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
       }).as("getDevicesDelayed");
 
       cy.visit("/");
-      cy.get('.app-state[role="status"]').should("be.visible");
+      cy.get("output.ui-state").should("be.visible");
       scrFull("05a_app_loading-state__dark");
       injectLightMode();
       scrFull("05a_app_loading-state__light");
@@ -768,7 +768,7 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
       });
       cy.visit("/");
       // The error state only appears after React Query has exhausted its retries
-      cy.get('.app-state[role="alert"]', { timeout: 15000 }).should("be.visible");
+      cy.get('.app-main--center .ui-state[role="alert"]', { timeout: 15000 }).should("be.visible");
       screenshotBoth("05b_app_error-state__device-load-failed");
     });
 

@@ -16,7 +16,10 @@
     "stationNotFound": "ステーションが見つかりません。",
     "or": "または",
     "enabled": "有効",
-    "disabled": "無効"
+    "disabled": "無効",
+    "on": "オン",
+    "off": "オフ",
+    "saved": "保存しました"
   },
   "nav": {
     "devices": "デバイス",

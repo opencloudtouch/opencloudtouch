@@ -11,12 +11,12 @@ export default function NotFound() {
 
   return (
     <div className="nf">
-      <div className="nf-card">
+      <div className="ui-state nf-card">
         <p className="nf-code" aria-hidden="true">
           404
         </p>
         <h1 className="nf-title">{t("errors.pageNotFound")}</h1>
-        <p className="nf-description">{t("errors.pageNotFoundDescription")}</p>
+        <p>{t("errors.pageNotFoundDescription")}</p>
         <button className="btn btn-primary" onClick={() => navigate("/")}>
           {t("errors.backToHome")}
         </button>

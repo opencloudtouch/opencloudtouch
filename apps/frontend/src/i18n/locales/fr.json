@@ -16,7 +16,10 @@
     "stationNotFound": "Station introuvable.",
     "or": "ou",
     "enabled": "Activé",
-    "disabled": "Désactivé"
+    "disabled": "Désactivé",
+    "on": "Oui",
+    "off": "Non",
+    "saved": "Enregistré"
   },
   "nav": {
     "devices": "Appareils",

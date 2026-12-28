@@ -16,7 +16,10 @@
     "stationNotFound": "Emisora no encontrada.",
     "or": "o",
     "enabled": "Activado",
-    "disabled": "Desactivado"
+    "disabled": "Desactivado",
+    "on": "Sí",
+    "off": "No",
+    "saved": "Guardado"
   },
   "nav": {
     "devices": "Dispositivos",

@@ -16,7 +16,10 @@
     "stationNotFound": "Station not found.",
     "or": "or",
     "enabled": "Enabled",
-    "disabled": "Disabled"
+    "disabled": "Disabled",
+    "on": "On",
+    "off": "Off",
+    "saved": "Saved"
   },
   "nav": {
     "devices": "Devices",

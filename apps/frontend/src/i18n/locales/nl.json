@@ -16,7 +16,10 @@
     "stationNotFound": "Station niet gevonden.",
     "or": "of",
     "enabled": "Ingeschakeld",
-    "disabled": "Uitgeschakeld"
+    "disabled": "Uitgeschakeld",
+    "on": "Aan",
+    "off": "Uit",
+    "saved": "Opgeslagen"
   },
   "nav": {
     "devices": "Apparaten",

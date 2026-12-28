@@ -16,7 +16,10 @@
     "stationNotFound": "Sender nicht gefunden.",
     "or": "oder",
     "enabled": "Aktiviert",
-    "disabled": "Deaktiviert"
+    "disabled": "Deaktiviert",
+    "on": "An",
+    "off": "Aus",
+    "saved": "Gespeichert"
   },
   "nav": {
     "devices": "Geräte",

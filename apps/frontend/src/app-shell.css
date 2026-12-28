@@ -51,53 +51,9 @@
   top: 8px;
 }
 
-/* loading / devices-load error: a centred card that can never be cut off (margin:auto) */
-.app-state {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 480px;
+/* loading / devices-load error: the .ui-state card, centred; it can never be cut off (margin:auto) */
+.app-main--center > .ui-state {
   margin: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-md);
-  padding: 40px var(--space-lg);
-  text-align: center;
-  background: var(--color-bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--border-radius-lg);
-}
-.app-state-icon {
-  width: 64px;
-  height: 64px;
-  border-radius: var(--border-radius-lg);
-  background: var(--bg-tertiary);
-  color: var(--color-danger);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.app-state-title {
-  margin: 0;
-  font-size: var(--fs-2xl);
-  line-height: 1.25;
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
-}
-.app-state-message {
-  margin: 0;
-  font-size: var(--fs-h3);
-  line-height: 1.4;
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
-}
-.app-state-hint {
-  margin: 0;
-  max-width: 40ch;
-  font-size: var(--fs-md);
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-  text-wrap: pretty;
 }
 
 /* the header sits outside the scrolling area: give it the scrollbar width of that area, so the menu and the page start on one line */

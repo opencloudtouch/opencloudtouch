@@ -82,7 +82,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
-  touch-action: pan-y; /* Allow vertical scroll, horizontal handled by swipe */
+  touch-action: pan-y pinch-zoom; /* vertical scroll and zoom; horizontal is handled by swipe */
 }
 
 /* Focus Visible (Accessibility) */
@@ -108,8 +108,15 @@ button:disabled {
 button:disabled:not([aria-busy="true"]) {
   color: var(--color-disabled-fg);
 }
+/* Focusable while its action runs (utils/busy.ts). :where() lets the keys and rows that have their own look for it keep it. */
+button:where([aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+button:where([aria-disabled="true"]:not([aria-busy="true"])) {
+  color: var(--color-disabled-fg);
+}
 
-button:active:not(:disabled) {
+button:active:not(:disabled, [aria-disabled="true"]) {
   opacity: 0.7;
 }
 

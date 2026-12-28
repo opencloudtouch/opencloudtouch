@@ -81,7 +81,7 @@
   color: #fff;
   border-color: var(--color-accent);
 }
-.btn-primary:hover:not(:disabled) {
+.btn-primary:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--color-accent-hover);
   border-color: var(--color-accent-hover);
 }
@@ -90,7 +90,7 @@
   color: var(--text-primary);
   border-color: var(--color-disabled);
 }
-.btn-secondary:hover:not(:disabled) {
+.btn-secondary:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--bg-tertiary);
 }
 .btn-outline {
@@ -98,26 +98,27 @@
   color: var(--primary-text);
   border-color: var(--primary-color);
 }
-.btn-outline:hover:not(:disabled) {
+.btn-outline:hover:not(:disabled, [aria-disabled="true"]) {
   background: rgba(var(--primary-rgb), 0.12);
 }
 .btn-ghost {
   background: transparent;
   color: var(--text-secondary);
 }
-.btn-ghost:hover:not(:disabled) {
+.btn-ghost:hover:not(:disabled, [aria-disabled="true"]) {
   color: var(--color-text-primary);
   background: var(--surface-color);
 }
-.btn:disabled {
+.btn:is(:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
   background: transparent;
   color: var(--color-disabled-fg);
 }
-.btn-primary:disabled,
-.btn-secondary:disabled,
-.btn-outline:disabled,
-.btn-danger:disabled,
-.btn-danger-outline:disabled {
+.btn-primary:is(:disabled, [aria-disabled="true"]),
+.btn-secondary:is(:disabled, [aria-disabled="true"]),
+.btn-outline:is(:disabled, [aria-disabled="true"]),
+.btn-danger:is(:disabled, [aria-disabled="true"]),
+.btn-danger-outline:is(:disabled, [aria-disabled="true"]) {
   border-color: var(--color-disabled-fg);
 }
 .btn svg,
@@ -154,7 +155,7 @@
   color: #fff;
   border-color: #c62828;
 } /* solid, destructive confirm: white on #c62828 = 5.6:1 */
-.btn-danger:hover:not(:disabled) {
+.btn-danger:hover:not(:disabled, [aria-disabled="true"]) {
   background: #b71c1c;
   border-color: #b71c1c;
 }
@@ -163,7 +164,7 @@
   color: var(--danger-text);
   border-color: var(--color-danger);
 }
-.btn-danger-outline:hover:not(:disabled) {
+.btn-danger-outline:hover:not(:disabled, [aria-disabled="true"]) {
   background: rgba(244, 67, 54, 0.12);
 }
 .btn-sm {
@@ -186,6 +187,19 @@
 .ui-spin {
   display: inline-flex;
   animation: spin 1s linear infinite;
+}
+
+/* Link in text, in a note or under a list: visible as a link without hover, 44px target */
+.ui-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target-min);
+  color: var(--primary-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ui-link:hover {
+  color: var(--color-text-primary);
 }
 
 /* ---------- Surfaces ---------- */
@@ -455,8 +469,8 @@
   color: #a0a0a0;
   opacity: 1;
 }
-.ui-input:hover:not(:disabled),
-.ui-textarea:hover:not(:disabled) {
+.ui-input:hover:not(:disabled, [aria-disabled="true"]),
+.ui-textarea:hover:not(:disabled, [aria-disabled="true"]) {
   border-color: var(--color-text-secondary);
 }
 .ui-input:disabled,
@@ -521,7 +535,7 @@ fieldset.ui-chips {
     background var(--motion-base),
     border-color var(--motion-base);
 }
-.ui-chip:hover:not(:disabled) {
+.ui-chip:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--bg-tertiary);
 }
 /* selected: tint plus a 2 px primary edge (no check mark), so it is not marked by hue alone */
@@ -641,6 +655,14 @@ fieldset.ui-chips {
   border-radius: var(--border-radius-lg);
   padding: 40px var(--space-lg);
 }
+/* inside a card or a dialog: no second frame */
+.ui-state--plain {
+  max-width: none;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: var(--space-lg) var(--space-md);
+}
 .ui-state-icon {
   width: 64px;
   height: 64px;
@@ -670,6 +692,36 @@ fieldset.ui-chips {
   color: var(--color-text-secondary);
   text-wrap: pretty;
   overflow-wrap: anywhere;
+}
+.ui-state p.ui-small {
+  font-size: var(--fs-small);
+}
+/* one-line loading state (Loading.tsx) */
+.ui-loading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: var(--touch-target-min);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+.ui-loading > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* flat error box with Retry (LoadError variant="inline"): the button wraps below long texts */
+.ui-error-inline {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.ui-error-inline .wz-status-body {
+  flex: 1 1 10rem;
+}
+.ui-error-inline .btn {
+  flex: none;
+  margin-left: auto;
 }
 .inline-link-button {
   min-height: var(--touch-target-min);
@@ -720,8 +772,11 @@ fieldset.ui-chips {
   .ui-textarea,
   .ui-select,
   .wz-status,
-  .ui-state {
+  .ui-state:not(.ui-state--plain) {
     border: 1px solid CanvasText;
+  }
+  .ui-link {
+    color: LinkText;
   }
   .btn-primary,
   .ui-chip[aria-pressed="true"] {
@@ -783,10 +838,10 @@ fieldset.ui-chips {
   background: #fff;
   transform: translateX(20px);
 }
-.ui-switch:hover:not(:disabled) .ui-switch-track {
+.ui-switch:hover:not(:disabled, [aria-disabled="true"]) .ui-switch-track {
   border-color: var(--color-text-secondary);
 }
-.ui-switch[aria-checked="true"]:hover:not(:disabled) .ui-switch-track {
+.ui-switch[aria-checked="true"]:hover:not(:disabled, [aria-disabled="true"]) .ui-switch-track {
   border-color: var(--primary-color);
   filter: brightness(1.12);
 }
@@ -810,6 +865,63 @@ fieldset.ui-chips {
   .ui-switch[aria-checked="true"] .ui-switch-track::after {
     background: HighlightText;
   }
+}
+
+/* ===== 3. Setting row (SettingRow.tsx): label + consequence left, control right; wraps under the text on narrow screens ===== */
+.ui-setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-md);
+  row-gap: var(--space-sm);
+  padding: 12px 0;
+}
+.ui-setting + .ui-setting {
+  border-top: 1px solid var(--border-color);
+}
+.ui-setting-text {
+  flex: 1 1 14rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ui-setting-label {
+  font-size: var(--fs-md);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.ui-setting-hint {
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.ui-setting-control {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  margin-left: auto;
+}
+.ui-setting-error {
+  flex-basis: 100%;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ui-setting-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-small);
+  color: var(--color-success);
 }
 
 /* Checkbox inside a <label> row (the row is the 44px target): custom box instead of the OS widget */

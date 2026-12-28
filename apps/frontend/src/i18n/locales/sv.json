@@ -16,7 +16,10 @@
     "stationNotFound": "Station hittades inte.",
     "or": "eller",
     "enabled": "Aktiverad",
-    "disabled": "Inaktiverad"
+    "disabled": "Inaktiverad",
+    "on": "På",
+    "off": "Av",
+    "saved": "Sparat"
   },
   "nav": {
     "devices": "Enheter",

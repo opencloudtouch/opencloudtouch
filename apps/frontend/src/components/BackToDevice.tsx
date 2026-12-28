@@ -1,7 +1,5 @@
-import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Icon } from "./Icon";
-import "./BackToAbout.css";
+import BackLink from "./BackLink";
 
 /**
  * Back link of the pages opened from a device card's gear menu (settings, restart, setup wizard,
@@ -14,13 +12,10 @@ export default function BackToDevice({
 }: Readonly<{ deviceId: string; name?: string | null }>) {
   const { t } = useTranslation();
   return (
-    <Link
+    <BackLink
       to={`/?device=${encodeURIComponent(deviceId)}`}
-      className="pg-back"
-      data-test="back-to-device"
-    >
-      <span aria-hidden="true">{Icon.ArrowLeft(18)}</span>
-      <span>{name ? t("deviceMenu.back", { name }) : t("deviceMenu.backUnnamed")}</span>
-    </Link>
+      label={name ? t("deviceMenu.back", { name }) : t("deviceMenu.backUnnamed")}
+      dataTest="back-to-device"
+    />
   );
 }

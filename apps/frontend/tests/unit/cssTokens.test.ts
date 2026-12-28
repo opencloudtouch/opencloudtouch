@@ -3,7 +3,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 
 const read = (rel: string) => readFileSync(resolve(__dirname, "../../src", rel), "utf-8");
 
@@ -74,9 +74,7 @@ describe("design tokens in component CSS", () => {
 });
 
 describe("font sizes come from the token scale", () => {
-  it("no component CSS uses a literal px size that has a token (12, 13, 14, 15, 16, 17, 18, 20, 24, 26)", async () => {
-    const { readdirSync, readFileSync, statSync } = await import("node:fs");
-    const { join, relative } = await import("node:path");
+  it("no component CSS uses a literal px size that has a token (12, 13, 14, 15, 16, 17, 18, 20, 24, 26)", () => {
     const root = resolve(__dirname, "../../src");
     const files: string[] = [];
     const walk = (dir: string) => {
@@ -113,5 +111,53 @@ describe("every font-size token that is used is defined", () => {
     };
     walk(resolve(__dirname, "../../src"));
     expect([...used].filter((token) => !defined.has(token))).toEqual([]);
+  });
+});
+
+/** Every stylesheet of src, comments removed. */
+function stylesheets(): { file: string; css: string }[] {
+  const root = resolve(__dirname, "../../src");
+  const out: { file: string; css: string }[] = [];
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) walk(full);
+      else if (name.endsWith(".css"))
+        out.push({
+          file: relative(root, full).replace(/\\/g, "/"),
+          css: readFileSync(full, "utf-8").replace(/\/\*[\s\S]*?\*\//g, ""),
+        });
+    }
+  };
+  walk(root);
+  return out;
+}
+
+/** "file: declaration" of every declaration that matches, except in the named files. */
+function offenders(pattern: RegExp, except: string[] = []): string[] {
+  return stylesheets()
+    .filter(({ file }) => !except.includes(file))
+    .flatMap(({ file, css }) =>
+      [...css.matchAll(new RegExp(pattern.source, "g" + pattern.flags.replace("g", "")))].map(
+        (m) => `${file}: ${m[0].replace(/\s+/g, " ").trim()}`
+      )
+    );
+}
+
+describe("touch and busy controls", () => {
+  it("the page allows pinch zoom next to vertical panning (UA-006)", () => {
+    // DeviceSwiper.css follows with its component (.ds-card)
+    expect(
+      offenders(/touch-action: (?!none)[^;]*;/, ["components/DeviceSwiper.css"]).filter(
+        (hit) => hit.includes("pan-y") && !hit.includes("pinch-zoom")
+      )
+    ).toEqual([]);
+  });
+
+  it("aria-disabled looks like disabled (UA-009)", () => {
+    const css = read("ui-base.css");
+    expect(css).toMatch(/\.btn:is\(:disabled, \[aria-disabled="true"\]\) \{/);
+    expect(css).not.toMatch(/\.btn[\w-]*:hover:not\(:disabled\) /);
+    expect(read("index.css")).toMatch(/button:where\(\[aria-disabled="true"\]/);
   });
 });

@@ -10,7 +10,8 @@ import { MotionConfig } from "framer-motion";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import Navigation from "./components/Navigation";
 import EmptyState from "./components/EmptyState";
-import { Icon } from "./components/Icon";
+import Loading from "./components/Loading";
+import LoadError from "./components/LoadError";
 import Devices from "./pages/Devices";
 import MultiRoom from "./pages/MultiRoom";
 import Settings from "./pages/Settings";
@@ -91,26 +92,19 @@ function AppRouter({
         <PageTitle title={t("common.loading")} />
         <ConnectionBanner />
         <main id="main-content" tabIndex={-1} className="app-main app-main--center">
-          <div
-            className="app-state"
-            role="status"
-            aria-live="polite"
-            aria-label={t("common.loading")}
-          >
-            <div className="spinner" aria-hidden="true" />
-            <p className="app-state-message">{loadingMessage}</p>
+          <Loading variant="page" label={loadingMessage}>
             {loadingSeconds >= 3 && loadingSeconds < 10 && (
-              <p className="app-state-hint">{t("common.loadingHint")}</p>
+              <p className="ui-small">{t("common.loadingHint")}</p>
             )}
             {loadingSeconds >= 8 && (
               <>
-                <button className="btn btn-secondary" onClick={onRetry}>
-                  {Icon.RefreshCw(18)} {t("common.retry")}
+                <button className="btn btn-outline" onClick={onRetry}>
+                  {t("common.retry")}
                 </button>
-                <p className="app-state-hint">{t("common.retryHint")}</p>
+                <p className="ui-small">{t("common.retryHint")}</p>
               </>
             )}
-          </div>
+          </Loading>
         </main>
       </div>
     );
@@ -122,16 +116,12 @@ function AppRouter({
         <PageTitle title={t("errors.devicesLoadTitle")} />
         <ConnectionBanner />
         <main id="main-content" tabIndex={-1} className="app-main app-main--center">
-          <div className="app-state" role="alert">
-            <div className="app-state-icon" aria-hidden="true">
-              {Icon.Alert(32)}
-            </div>
-            <h1 className="app-state-title">{t("errors.devicesLoadTitle")}</h1>
-            <p className="app-state-message">{t("errors.devicesLoadMessage")}</p>
-            <button className="btn btn-primary" onClick={onRetry} aria-label={t("common.retry")}>
-              {Icon.RefreshCw(18)} {t("common.retry")}
-            </button>
-          </div>
+          <LoadError
+            title={t("errors.devicesLoadTitle")}
+            headingLevel={1}
+            message={t("errors.devicesLoadMessage")}
+            onRetry={onRetry}
+          />
         </main>
       </div>
     );

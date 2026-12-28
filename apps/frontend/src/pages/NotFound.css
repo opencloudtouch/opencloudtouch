@@ -1,27 +1,15 @@
-/* nf-: 404 page. Replaces NotFound.css. */
+/* nf-: 404 page. The card is .ui-state (ui-base.css). */
 .nf {
   box-sizing: border-box;
   min-height: 100%;
   display: flex;
   padding: var(--space-lg) var(--space-md);
 }
-.nf-card {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 480px;
+.nf .nf-card {
   margin: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-md);
-  padding: 40px var(--space-lg);
-  text-align: center;
-  background: var(--color-bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--border-radius-lg);
 }
-.nf-code {
-  margin: 0;
+.nf .nf-code {
+  max-width: none;
   font-size: var(--fs-glyphlg);
   line-height: 1;
   font-weight: var(--font-weight-bold);
@@ -29,28 +17,16 @@
   color: var(--primary-text);
   font-variant-numeric: tabular-nums;
 }
-.nf-title {
-  margin: 0;
+.nf .nf-title {
   font-size: var(--fs-h1);
-  line-height: 1.25;
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.nf-description {
-  margin: 0;
-  max-width: 40ch;
-  font-size: var(--fs-body);
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-  text-wrap: pretty;
-}
 @media (max-width: 400px) {
-  .nf-card {
+  .nf .nf-card {
     padding-inline: var(--space-md);
   }
-  .nf-code {
+  .nf .nf-code {
     font-size: var(--fs-glyphsm);
   }
 }

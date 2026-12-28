@@ -51,12 +51,12 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       // Default fallback UI (replaces the whole app, so it brings its own <main> and h1)
       return (
         <main className="eb" id="main-content">
-          <div className="eb-card" role="alert">
-            <div className="eb-icon" aria-hidden="true">
+          <div className="ui-state eb-card" role="alert">
+            <div className="ui-state-icon eb-icon" aria-hidden="true">
               {Icon.Alert(32)}
             </div>
-            <h1 className="eb-title">{i18next.t("errors.errorBoundaryTitle")}</h1>
-            <p className="eb-message">{i18next.t("errors.errorBoundaryMessage")}</p>
+            <h1>{i18next.t("errors.errorBoundaryTitle")}</h1>
+            <p>{i18next.t("errors.errorBoundaryMessage")}</p>
 
             <details className="eb-details">
               <summary>
@@ -89,7 +89,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 {Icon.RefreshCw(18)} {i18next.t("common.reloadPage")}
               </button>
               <button
-                className="btn btn-secondary"
+                className="btn btn-outline"
                 onClick={this.handleReset}
                 aria-label={i18next.t("common.retry")}
               >

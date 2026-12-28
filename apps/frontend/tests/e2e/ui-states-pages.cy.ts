@@ -12,8 +12,8 @@ describe("Page states", () => {
       req.reply({ delay: 15000, statusCode: 200, body: { count: 0, devices: [] } });
     });
     cy.visit("/");
-    cy.get(".app-state-hint", { timeout: 8000 }).should("be.visible");
-    cy.contains(".app-state .btn", /./, { timeout: 12000 }).should("be.visible");
+    cy.get(".app-main--center .ui-small", { timeout: 8000 }).should("be.visible");
+    cy.contains(".app-main--center .btn", /./, { timeout: 12000 }).should("be.visible");
   });
 
   describe("Welcome", () => {
