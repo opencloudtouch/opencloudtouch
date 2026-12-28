@@ -30,7 +30,7 @@ The web interface was checked completely (207 findings, see [UI audit](docs/test
 - A message with a button such as "Retry" stays until you use it, close it or leave the speaker, instead of 5 seconds; it covers nothing for good, the page can be scrolled clear of it
 
 ### Fixed
-- While a restore works on a speaker, OCT refuses every other change and restart of it, saving and deleting presets, and a second restore (409 `restore_already_running`), also after the browser was closed. A restore is refused while another change runs and for two minutes after a restart (409 `speaker_change_running`). The page says that nothing was changed and how long to wait
+- While a restore works on a speaker, OCT refuses every other change and restart of it, saving and deleting presets, and a second restore (409 `restore_already_running`), also after the browser was closed. A restore is refused while another change runs and for three minutes after a restart (409 `speaker_change_running`). The page says that nothing was changed and how long to wait
 - One failed refresh of the speaker list no longer replaces the page you are working on
 - Long labels, large text and narrow, low or zoomed screens: buttons, badges and dialogs wrap instead of overlapping or leaving the screen, in all ten languages
 - Keyboard focus stays on the page when Retry closes its error box in setup steps 3, 5 and 9, when a preset fails to start, and when a step locks the restart key

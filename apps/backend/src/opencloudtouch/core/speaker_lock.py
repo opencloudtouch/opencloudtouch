@@ -32,8 +32,8 @@ logger = logging.getLogger(__name__)
 
 # How long a restore is refused after a restart command. The speaker still answers for some
 # seconds after it, so a restore could start and break off in the middle; it is back after one
-# to two minutes. A fixed time, because OCT cannot rely on seeing the speaker go and come back.
-RESTART_GRACE_SECONDS = 120.0
+# to two minutes, in one hardware run after 129 s, so there is a margin. A fixed time, because OCT cannot rely on seeing the speaker go and come back.
+RESTART_GRACE_SECONDS = 180.0
 
 # OpenAPI answers of the routes that take the lock
 SHARED_RESPONSES: dict[int | str, dict[str, Any]] = {

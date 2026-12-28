@@ -4770,7 +4770,7 @@ Result: ☐ passed ☐ failed — Note: ______________________________
 
 | | |
 |---|---|
-| **What changed** | While a restore runs, OCT refuses every other change and restart of that speaker, also saving and deleting presets: "This speaker is being restored right now. Nothing was changed. Wait about 15 minutes, then try again." While another change runs, and for two minutes after a restart, OCT refuses a restore: "This speaker is being changed or restarted right now. The restore was not started." Playing (also a preset), volume and checks go on as before. |
+| **What changed** | While a restore runs, OCT refuses every other change and restart of that speaker, also saving and deleting presets: "This speaker is being restored right now. Nothing was changed. Wait about 15 minutes, then try again." While another change runs, and for three minutes after a restart, OCT refuses a restore: "This speaker is being changed or restarted right now. The restore was not started." Playing (also a preset), volume and checks go on as before. |
 | **Old behaviour** | A restart or a setup step in a second tab cut into the running restore; a change that ended during a restore could make its files unwritable; a restore right after a restart broke off when the speaker went down. |
 
 **Before you start:** Use a test speaker with a USB stick and a backup you trust (chapter 2), never your only speaker. If OCT does not refuse a restore in part B or C, that restore really runs: then do not unplug the speaker, wait 15 minutes, and note "failed".
@@ -4795,7 +4795,7 @@ Result: ☐ passed ☐ failed — Note: ______________________________
 **Steps, part C: a restore right after a restart**
 1. Open "Backups on the OCT server" in tab 2 and the restart page of the speaker in tab 1.
 2. Restart the speaker in tab 1. At once, within a few seconds, press "Restore" in tab 2 and confirm it.
-3. Wait until the speaker is back and at least two minutes have passed. Press "Restore" in tab 2 again and confirm it. This restore really runs.
+3. Wait until the speaker is back and at least three minutes have passed. Press "Restore" in tab 2 again and confirm it. This restore really runs.
 
 **Expected**
 - A3 to A5: each one is refused at once with the text about the running restore; no page says "restarting", "done" or "sent", and the speaker does not restart early. A6: both are refused with the same text, no "saved" or "deleted" appears, and the old preset stays in the list and on the button. A7: all work (the restore may delete a preset before you play it). A8: the restart is sent and the page waits for the speaker.
