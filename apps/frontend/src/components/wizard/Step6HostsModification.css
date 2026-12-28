@@ -70,11 +70,7 @@
 }
 .hosts-domain-name {
   min-width: 0;
-  font:
-    14px/1.4 ui-monospace,
-    Menlo,
-    Consolas,
-    monospace;
+  font: 14px/1.4 var(--font-mono);
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
@@ -139,11 +135,7 @@
   background: var(--surface-color);
   border: 1px solid var(--border-color);
   border-radius: 4px;
-  font:
-    13px/1.6 ui-monospace,
-    Menlo,
-    Consolas,
-    monospace;
+  font: 13px/1.6 var(--font-mono);
   color: var(--text-primary);
 }
 .hosts-detail-value {

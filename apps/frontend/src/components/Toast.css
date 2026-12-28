@@ -28,7 +28,7 @@
 }
 .toast-warning {
   --c: var(--warning-color);
-  --bd: rgba(255, 193, 7, 0.7);
+  --bd: rgba(var(--warning-rgb), 0.7);
 }
 .toast-error {
   --c: var(--danger-text);
@@ -87,7 +87,7 @@
 }
 .toast-close:hover {
   color: var(--color-text-primary);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--overlay-hover);
 }
 @keyframes toast-in {
   from {

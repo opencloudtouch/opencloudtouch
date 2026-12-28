@@ -16,7 +16,7 @@
   white-space: nowrap;
 }
 .dlb-ctx .dlb-ret {
-  border-color: var(--primary);
+  border-color: var(--primary-color);
   color: var(--primary-text);
 }
 /* A track or a folder of only hi-res FLAC the speaker cannot play keeps its normal look and
@@ -126,7 +126,7 @@ button.dlb-crumb:hover {
   align-items: center;
   gap: var(--space-md);
   padding: var(--space-sm) 0;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--border-color);
 }
 /* Design: the open folder as a preset reuses the row grid, so cover, text and button line up
    with the tracks at every width. Hierarchy instead of a rule: the entry heads the album (no

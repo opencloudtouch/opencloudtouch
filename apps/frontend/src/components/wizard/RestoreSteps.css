@@ -155,11 +155,7 @@
   grid-area: duration;
   min-width: 6ch;
   padding-top: 3px;
-  font:
-    13px/1.4 ui-monospace,
-    Menlo,
-    Consolas,
-    monospace;
+  font: 13px/1.4 var(--font-mono);
   font-variant-numeric: tabular-nums;
   text-align: right;
   color: var(--color-text-secondary);

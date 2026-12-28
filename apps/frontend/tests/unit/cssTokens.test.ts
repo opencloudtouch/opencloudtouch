@@ -95,9 +95,9 @@ describe("font sizes come from the token scale", () => {
 });
 
 describe("every font-size token that is used is defined", () => {
-  it("each var(--fs-*) in a stylesheet has a definition in ui-base.css", () => {
+  it("each var(--fs-*) in a stylesheet has a definition in index.css", () => {
     const defined = new Set(
-      [...read("ui-base.css").matchAll(/(--fs-[a-z0-9]+)\s*:\s*\d+px/g)].map((m) => m[1])
+      [...read("index.css").matchAll(/(--fs-[a-z0-9]+)\s*:\s*\d+px/g)].map((m) => m[1])
     );
     const used = new Set<string>();
     const walk = (dir: string) => {
@@ -182,5 +182,26 @@ describe("one definition per primitive (UA-053)", () => {
     );
     expect(repeated ?? []).toEqual([]);
     expect(own).not.toMatch(/@keyframes (?:spin|wz-indeterminate)\b/);
+  });
+});
+
+describe("tokens (UA-158)", () => {
+  // Set by a component: in its own rule, in an inline style or by a script
+  const LOCAL =
+    /^--(?:c|bg|bd|i|key[\w-]*|np-[\w-]+|sb-[\w-]+|ds-[\w-]+|marquee-distance|rename-\w+|scrollbar-w|toast-offset|wz-frame)$/;
+
+  it("every var() in a stylesheet is defined", () => {
+    const defined = new Set([...read("index.css").matchAll(/^\s+(--[\w-]+):/gm)].map((m) => m[1]));
+    const missing = offenders(/var\((--[\w-]+)/).filter((hit) => {
+      const name = hit.slice(hit.indexOf("--"));
+      return !defined.has(name) && !LOCAL.test(name);
+    });
+    expect(missing).toEqual([]);
+  });
+
+  it("tokens are defined once, in index.css only", () => {
+    const names = [...read("index.css").matchAll(/^\s+(--[\w-]+):/gm)].map((m) => m[1]);
+    expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([]);
+    expect(offenders(/:root\s*\{/, ["index.css"])).toEqual([]);
   });
 });

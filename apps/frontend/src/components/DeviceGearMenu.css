@@ -13,7 +13,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(var(--white-rgb), 0.05);
   border: 1px solid var(--ui-control-border);
   color: var(--color-text-secondary);
   cursor: pointer;
@@ -22,7 +22,7 @@
     color var(--motion-base);
 }
 .gm-gear:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(var(--white-rgb), 0.12);
 }
 .gm-gear[aria-expanded="true"] {
   background: rgba(var(--primary-rgb), 0.12);
@@ -117,7 +117,7 @@
   padding: 10px;
   border-radius: var(--border-radius-sm);
   border: 1px solid var(--ui-control-border);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(var(--white-rgb), 0.06);
 }
 .gm-status--ok {
   background: rgba(76, 175, 80, 0.1);
@@ -127,8 +127,8 @@
   color: var(--color-success);
 }
 .gm-status--warn {
-  background: rgba(255, 193, 7, 0.1);
-  border-color: rgba(255, 193, 7, 0.5);
+  background: rgba(var(--warning-rgb), 0.1);
+  border-color: rgba(var(--warning-rgb), 0.5);
 }
 .gm-status--warn .gm-status-icon {
   color: var(--warning-color);

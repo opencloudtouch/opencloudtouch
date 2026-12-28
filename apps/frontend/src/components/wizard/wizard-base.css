@@ -33,7 +33,7 @@
 .mono,
 .device-ip,
 .wz-mono {
-  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
 }
 @media (min-width: 769px) {
   .setup-wizard-page {
@@ -236,8 +236,8 @@
   gap: 12px;
   margin: 0;
   padding: 14px var(--space-md); /* same box as .wz-status */
-  background: rgba(255, 193, 7, 0.1);
-  border: 1px solid rgba(255, 193, 7, 0.5);
+  background: rgba(var(--warning-rgb), 0.1);
+  border: 1px solid rgba(var(--warning-rgb), 0.5);
   border-radius: var(--border-radius-md);
 }
 .wizard-warning-icon {
@@ -405,7 +405,7 @@
 }
 .verify-group-title {
   margin-top: 6px;
-  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: var(--fs-md);
   color: var(--color-text-secondary);
 }
@@ -429,11 +429,7 @@
   margin: 0;
   min-width: 0;
   overflow-x: auto;
-  font:
-    14px/1.5 ui-monospace,
-    Menlo,
-    Consolas,
-    monospace;
+  font: 14px/1.5 var(--font-mono);
   color: var(--text-primary);
 }
 .ssh-hint-command,
@@ -694,11 +690,7 @@
   color: var(--text-primary);
   border: 1px solid var(--color-disabled);
   border-radius: var(--border-radius-sm);
-  font:
-    16px ui-monospace,
-    Menlo,
-    Consolas,
-    monospace; /* >=16px: no iOS zoom; long values scroll inside */
+  font: 16px var(--font-mono); /* >=16px: no iOS zoom; long values scroll inside */
 }
 .config-input[aria-invalid="true"],
 .hosts-input:focus,
@@ -721,8 +713,8 @@
   max-width: var(--wz-frame);
   margin: 0 auto var(--space-lg);
   padding: var(--space-sm) var(--space-md);
-  background: rgba(255, 193, 7, 0.1);
-  border: 1px solid rgba(255, 193, 7, 0.5);
+  background: rgba(var(--warning-rgb), 0.1);
+  border: 1px solid rgba(var(--warning-rgb), 0.5);
   border-radius: var(--border-radius-md);
   text-align: center;
   font-size: var(--fs-small);
@@ -924,8 +916,8 @@
   color: var(--text-primary);
 }
 .wz-result--warning {
-  background: rgba(255, 193, 7, 0.1);
-  border-color: rgba(255, 193, 7, 0.5);
+  background: rgba(var(--warning-rgb), 0.1);
+  border-color: rgba(var(--warning-rgb), 0.5);
 }
 .wz-result > .failed-icon {
   grid-column: 1;

@@ -128,7 +128,7 @@
   border-radius: var(--border-radius-sm);
 }
 .config-change-from {
-  background: rgba(239, 83, 80, 0.12);
+  background: rgba(var(--danger-rgb), 0.12);
   border: 1px solid var(--color-danger);
 }
 .config-change-to {
@@ -147,11 +147,7 @@
 .config-change-from code,
 .config-change-to code {
   display: block;
-  font:
-    14px/1.5 ui-monospace,
-    Menlo,
-    Consolas,
-    monospace;
+  font: 14px/1.5 var(--font-mono);
   overflow-wrap: anywhere;
 }
 .config-change-from code {
@@ -220,11 +216,7 @@
   background: var(--surface-color);
   border: 1px solid var(--border-color);
   border-radius: 4px;
-  font:
-    13px/1.5 ui-monospace,
-    Menlo,
-    Consolas,
-    monospace;
+  font: 13px/1.5 var(--font-mono);
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
@@ -249,11 +241,7 @@
   background: var(--color-bg-darker);
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius-sm);
-  font:
-    13px/1.6 ui-monospace,
-    Menlo,
-    Consolas,
-    monospace;
+  font: 13px/1.6 var(--font-mono);
   color: var(--color-success);
 }
 .config-diff code {

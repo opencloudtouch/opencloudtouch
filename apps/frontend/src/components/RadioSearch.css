@@ -243,9 +243,9 @@
 }
 
 .rs-scroll {
-  --sb-thumb: rgba(255, 255, 255, 0.38); /* 3.3:1 on --color-bg-card */
-  --sb-thumb-hover: rgba(255, 255, 255, 0.6);
-  --sb-thumb-active: rgba(255, 255, 255, 0.8);
+  --sb-thumb: rgba(var(--white-rgb), 0.38); /* 3.3:1 on --color-bg-card */
+  --sb-thumb-hover: rgba(var(--white-rgb), 0.6);
+  --sb-thumb-active: rgba(var(--white-rgb), 0.8);
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -631,17 +631,17 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(var(--white-rgb), 0.14);
   transition:
     background var(--motion-base),
     color var(--motion-base);
 }
 .ls-clear:hover .ls-clear-dot {
-  background: rgba(255, 255, 255, 0.26);
+  background: rgba(var(--white-rgb), 0.26);
   color: var(--color-text-primary);
 }
 .ls-clear:active .ls-clear-dot {
-  background: rgba(255, 255, 255, 0.36);
+  background: rgba(var(--white-rgb), 0.36);
 }
 .ls-clear:focus-visible {
   outline-offset: -3px;

@@ -159,11 +159,7 @@
   background: var(--surface-color);
   border: 1px solid var(--border-color);
   border-radius: 4px;
-  font:
-    0.9em ui-monospace,
-    Menlo,
-    Consolas,
-    monospace;
+  font: 0.9em var(--font-mono);
 }
 
 /* platform header: title / label / select. Phone = stacked, select full width, never beyond the card. */

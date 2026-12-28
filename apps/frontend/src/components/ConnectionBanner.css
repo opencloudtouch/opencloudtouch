@@ -8,7 +8,7 @@
   padding: var(--space-sm) var(--space-md);
   border: 1px solid var(--warning-color);
   border-radius: var(--border-radius-md);
-  background: rgba(255, 193, 7, 0.1);
+  background: rgba(var(--warning-rgb), 0.1);
   color: var(--color-text-primary);
   font-size: var(--fs-md);
 }

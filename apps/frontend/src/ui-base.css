@@ -1,48 +1,6 @@
 /* OpenCloudTouch app: shared primitives. Import once, after index.css. The only definition of buttons, spinners, status boxes and
    progress bars, also for the wizard.
-   Prefixes: ui- (primitives), wz- (shared with the wizard). No !important. Tokens from index.css + the additions below. */
-
-:root {
-  /* text/ring colours that pass on dark surfaces */
-  --primary-text: #8ab8f0; /* blue text and icons on dark/tinted surfaces (>= 4.5:1) */
-  --danger-text: #ff8a80; /* red text on dark/tinted surfaces (>= 4.5:1); --color-danger stays for fills and icons */
-  --warning-color: #ffc107;
-  --focus-ring: #8ab8f0;
-  --ui-control-border: #7a7a7a; /* input/chip/toggle outlines: >= 3:1 on #1a1a1a and #242424 */
-  --font-mono: ui-monospace, Menlo, Consolas, monospace;
-  /* type scale */
-  --fs-h1: 26px;
-  --fs-2xl: 24px;
-  --fs-h2: 20px;
-  --fs-xl: 18px;
-  --fs-h3: 17px;
-  --fs-lg: 16px;
-  --fs-body: 15px;
-  --fs-md: 14px;
-  --fs-small: 13px;
-  --fs-xs: 12px;
-  --fs-2xs: 11px;
-  --fs-hero: 28px;
-  --fs-herolg: 34px;
-  --fs-glyphsm: 56px;
-  --fs-glyphmd: 60px;
-  --fs-glyphlg: 72px;
-  --fs-glyphxl: 80px;
-  /* extra palette (solid danger fill, gold) */
-  --color-danger-solid: #c62828;
-  --color-gold: #f5c542;
-  --color-gold-deep: #e8a92b;
-  /* elevation */
-  --elev-card: none;
-  --elev-modal: var(--shadow-lg);
-  --elev-toast: var(--shadow-md);
-  /* motion */
-  --motion-base: 0.2s;
-  --motion-slow: 0.3s;
-  /* layout */
-  --header-h: 64px;
-  --page-max: 1200px;
-}
+   Prefixes: ui- (primitives), wz- (shared with the wizard). No !important. Tokens: index.css. */
 
 /* focus: 2px ring, offset 2px, visible on every background (replaces the accent-blue ring of index.css) */
 :focus-visible {
@@ -75,7 +33,7 @@
 }
 .btn-primary {
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-text-primary);
   border-color: var(--color-accent);
 }
 .btn-primary:hover:not(:disabled, [aria-disabled="true"]) {
@@ -100,7 +58,7 @@
 }
 .btn-ghost {
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
 }
 .btn-ghost:hover:not(:disabled, [aria-disabled="true"]) {
   color: var(--color-text-primary);
@@ -130,8 +88,8 @@
   animation: spin 0.8s linear infinite;
   width: 16px;
   height: 16px;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  border-top-color: #fff;
+  border: 2px solid rgba(var(--white-rgb), 0.35);
+  border-top-color: var(--color-text-primary);
 }
 .spinner {
   width: 40px;
@@ -148,13 +106,13 @@
 
 /* ---------- Buttons: new in stage 5 ---------- */
 .btn-danger {
-  background: #c62828;
-  color: #fff;
-  border-color: #c62828;
+  background: var(--color-danger-solid);
+  color: var(--color-text-primary);
+  border-color: var(--color-danger-solid);
 } /* solid, destructive confirm: white on #c62828 = 5.6:1 */
 .btn-danger:hover:not(:disabled, [aria-disabled="true"]) {
-  background: #b71c1c;
-  border-color: #b71c1c;
+  background: var(--danger-solid-hover);
+  border-color: var(--danger-solid-hover);
 }
 .btn-danger-outline {
   background: transparent;
@@ -267,8 +225,8 @@
 }
 .wz-status--warning {
   --c: var(--warning-color);
-  --bg: rgba(255, 193, 7, 0.1);
-  --bd: rgba(255, 193, 7, 0.5);
+  --bg: rgba(var(--warning-rgb), 0.1);
+  --bd: rgba(var(--warning-rgb), 0.5);
 }
 .wz-status--error {
   --c: var(--color-danger);
@@ -358,7 +316,7 @@
 }
 .ui-alert-close:hover {
   color: var(--color-text-primary);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--overlay-hover);
 }
 
 /* ---------- Form controls ---------- */
@@ -463,7 +421,7 @@
 }
 .ui-input::placeholder,
 .ui-textarea::placeholder {
-  color: #a0a0a0;
+  color: var(--placeholder);
   opacity: 1;
 }
 .ui-input:hover:not(:disabled, [aria-disabled="true"]),
@@ -540,13 +498,13 @@ fieldset.ui-chips {
   background: rgba(var(--primary-rgb), 0.2);
   border-color: var(--primary-color);
   box-shadow: inset 0 0 0 1px var(--primary-color);
-  color: #fff;
+  color: var(--color-text-primary);
 }
 
 /* ---------- Badges ---------- */
 .ui-badge {
-  --c: var(--text-secondary);
-  --bg: rgba(255, 255, 255, 0.06);
+  --c: var(--color-text-secondary);
+  --bg: rgba(var(--white-rgb), 0.06);
   --bd: var(--ui-control-border);
   box-sizing: border-box;
   display: inline-flex;
@@ -576,8 +534,8 @@ fieldset.ui-chips {
 }
 .ui-badge--warning {
   --c: var(--warning-color);
-  --bg: rgba(255, 193, 7, 0.1);
-  --bd: rgba(255, 193, 7, 0.5);
+  --bg: rgba(var(--warning-rgb), 0.1);
+  --bd: rgba(var(--warning-rgb), 0.5);
 }
 .ui-badge--danger {
   --c: var(--danger-text);
@@ -625,7 +583,12 @@ fieldset.ui-chips {
 /* ---------- Feedback ---------- */
 .ui-skeleton {
   display: block;
-  background: linear-gradient(90deg, #2c2c2c 25%, #383838 50%, #2c2c2c 75%);
+  background: linear-gradient(
+    90deg,
+    var(--skeleton-1) 25%,
+    var(--skeleton-2) 50%,
+    var(--skeleton-1) 75%
+  );
   background-size: 200% 100%;
   animation: ui-shimmer 1.4s ease-in-out infinite;
 }
@@ -832,7 +795,7 @@ fieldset.ui-chips {
   border-color: var(--primary-color);
 }
 .ui-switch[aria-checked="true"] .ui-switch-track::after {
-  background: #fff;
+  background: var(--color-text-primary);
   transform: translateX(20px);
 }
 .ui-switch:hover:not(:disabled, [aria-disabled="true"]) .ui-switch-track {
