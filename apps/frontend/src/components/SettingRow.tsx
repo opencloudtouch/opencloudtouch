@@ -6,7 +6,7 @@ import { Icon } from "./Icon";
  * One setting: label and consequence on the left, the control (children) on the right, the result
  * under it. On narrow screens the control wraps below the text.
  *
- *   <SettingRow label={t("…")} labelId={id} hint={t("…")} error={failed ? t("…") : null}>
+ *   <SettingRow label={label} labelId={id} hint={consequence} error={failed ? sentence : null}>
  *     <Switch checked={on} labelledBy={id} onToggle={toggle} />
  *   </SettingRow>
  */

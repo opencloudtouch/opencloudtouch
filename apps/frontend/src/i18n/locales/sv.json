@@ -1210,7 +1210,11 @@
     "volume": "Volym",
     "copyCommand": "Kopiera kommando",
     "copyToClipboard": "Kopiera till urklipp",
-    "deviceCounter": "Enhet {{current}} av {{total}}"
+    "deviceCounter": "Enhet {{current}} av {{total}}",
+    "volumeNamed": "Volym: {{name}}",
+    "muteNamed": "Tysta: {{name}}",
+    "unmuteNamed": "Slå på ljud: {{name}}",
+    "volumeMuted": "Tystad, {{volume}}"
   },
   "stationDetail": {
     "codec": "Codec",

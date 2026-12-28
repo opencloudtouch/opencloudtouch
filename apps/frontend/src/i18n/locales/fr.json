@@ -1210,7 +1210,11 @@
     "volume": "Volume",
     "copyCommand": "Copier la commande",
     "copyToClipboard": "Copier dans le presse-papiers",
-    "deviceCounter": "Appareil {{current}} sur {{total}}"
+    "deviceCounter": "Appareil {{current}} sur {{total}}",
+    "volumeNamed": "Volume : {{name}}",
+    "muteNamed": "Couper le son : {{name}}",
+    "unmuteNamed": "Réactiver le son : {{name}}",
+    "volumeMuted": "Son coupé, {{volume}}"
   },
   "stationDetail": {
     "codec": "Codec",

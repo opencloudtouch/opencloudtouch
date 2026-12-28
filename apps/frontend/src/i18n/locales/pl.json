@@ -1210,7 +1210,11 @@
     "volume": "Głośność",
     "copyCommand": "Kopiuj polecenie",
     "copyToClipboard": "Kopiuj do schowka",
-    "deviceCounter": "Urządzenie {{current}} z {{total}}"
+    "deviceCounter": "Urządzenie {{current}} z {{total}}",
+    "volumeNamed": "Głośność: {{name}}",
+    "muteNamed": "Wycisz: {{name}}",
+    "unmuteNamed": "Włącz dźwięk: {{name}}",
+    "volumeMuted": "Wyciszony, {{volume}}"
   },
   "stationDetail": {
     "codec": "Kodek",

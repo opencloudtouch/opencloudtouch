@@ -1210,7 +1210,11 @@
     "volume": "Volume",
     "copyCommand": "Opdracht kopiëren",
     "copyToClipboard": "Naar klembord kopiëren",
-    "deviceCounter": "Apparaat {{current}} van {{total}}"
+    "deviceCounter": "Apparaat {{current}} van {{total}}",
+    "volumeNamed": "Volume: {{name}}",
+    "muteNamed": "Dempen: {{name}}",
+    "unmuteNamed": "Geluid aan: {{name}}",
+    "volumeMuted": "Gedempt, {{volume}}"
   },
   "stationDetail": {
     "codec": "Codec",

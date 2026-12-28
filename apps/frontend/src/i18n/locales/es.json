@@ -1210,7 +1210,11 @@
     "volume": "Volumen",
     "copyCommand": "Copiar comando",
     "copyToClipboard": "Copiar al portapapeles",
-    "deviceCounter": "Dispositivo {{current}} de {{total}}"
+    "deviceCounter": "Dispositivo {{current}} de {{total}}",
+    "volumeNamed": "Volumen: {{name}}",
+    "muteNamed": "Silenciar: {{name}}",
+    "unmuteNamed": "Activar sonido: {{name}}",
+    "volumeMuted": "Silenciado, {{volume}}"
   },
   "stationDetail": {
     "codec": "Códec",

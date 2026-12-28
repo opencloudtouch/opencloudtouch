@@ -1210,7 +1210,11 @@
     "volume": "音量",
     "copyCommand": "コマンドをコピー",
     "copyToClipboard": "クリップボードにコピー",
-    "deviceCounter": "デバイス {{current}} / {{total}}"
+    "deviceCounter": "デバイス {{current}} / {{total}}",
+    "volumeNamed": "音量：{{name}}",
+    "muteNamed": "ミュート：{{name}}",
+    "unmuteNamed": "ミュート解除：{{name}}",
+    "volumeMuted": "ミュート中、{{volume}}"
   },
   "stationDetail": {
     "codec": "コーデック",

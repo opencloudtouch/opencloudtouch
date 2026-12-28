@@ -1210,7 +1210,11 @@
     "volume": "Lautstärke",
     "copyCommand": "Befehl kopieren",
     "copyToClipboard": "In Zwischenablage kopieren",
-    "deviceCounter": "Gerät {{current}} von {{total}}"
+    "deviceCounter": "Gerät {{current}} von {{total}}",
+    "volumeNamed": "Lautstärke: {{name}}",
+    "muteNamed": "Stumm: {{name}}",
+    "unmuteNamed": "Ton an: {{name}}",
+    "volumeMuted": "Stumm, {{volume}}"
   },
   "stationDetail": {
     "codec": "Codec",
