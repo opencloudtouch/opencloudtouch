@@ -2,19 +2,21 @@
  * Step 4: Backup Creation (tracker step 3)
  * Creates the backup via the API (Back and Next are locked while it runs). The action button always stays visible:
  * after a failure it turns into "Retry", after a success into the secondary "Back up again".
+ * A backup is recommended, not required: without one Next is the second choice and says what it does.
  * The result lives in the wizard memory, so going back shows it as it was left.
- * While `error` is set a warning hint is shown above the action bar (key setup.wizard.step4.nextWarning).
- * The failed state also recolours Next via `.wizard-step:has(.backup-error)` in Step4Backup.css.
  */
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createBackup, BackupResponse, BackupVolume } from "../../api/wizard";
 import WizardStep from "./WizardStep";
+import StepNotice from "./StepNotice";
 import { Icon } from "./Icon";
 import "./wizard-base.css";
 import "./Step4Backup.css";
 import { userErrorMessage } from "../../utils/errorMessages";
 import { useWizardState } from "../../hooks/useWizardState";
+import { busyProps } from "../../utils/busy";
+import { formatBytes } from "../../utils/formatBytes";
 import RepeatPanel from "./RepeatPanel";
 
 /** Format seconds into human-readable "Xm Ys" / "Xs" using i18n */
@@ -48,13 +50,15 @@ export default function Step4Backup({
   onPrevious,
   onBackupComplete,
 }: Readonly<Step4Props>) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const size = (megabytes: number) => formatBytes(megabytes * 1024 * 1024, i18n.language);
   const [creating, setCreating] = useState(false);
   const [backupData, setBackupData] = useWizardState<BackupResponse | null>("backup:data", null);
   const [error, setError] = useWizardState("backup:error", "");
   const done = Boolean(backupData?.success);
 
   const handleCreateBackup = async () => {
+    if (creating) return;
     setCreating(true);
     setError("");
 
@@ -89,8 +93,10 @@ export default function Step4Backup({
       warning={t("setup.wizard.step4.warning")}
       onNext={onNext}
       onPrevious={onPrevious}
-      isPreviousDisabled={creating}
-      isNextDisabled={creating}
+      busy={creating}
+      nextLabel={done ? undefined : t("setup.wizard.step4.btnNextWithout")}
+      actionPending={!done}
+      status={done ? t("setup.wizard.step4.successTitle") : ""}
     >
       <div className="backup">
         {/* Backup Action: always shown, so a failed attempt can be retried and a finished one repeated
@@ -103,10 +109,13 @@ export default function Step4Backup({
             <button
               className={`btn ${done ? "btn-outline" : "btn-primary"} backup-create-btn`}
               onClick={handleCreateBackup}
-              disabled={creating}
+              {...busyProps(creating)}
             >
               {creating ? (
-                t("setup.wizard.step4.btnCreating")
+                <>
+                  <span className="spinner-small" aria-hidden="true" />
+                  {t("setup.wizard.step4.btnCreating")}
+                </>
               ) : (
                 <>
                   {error ? Icon.Rotate() : Icon.Save()} {backupButtonLabel}
@@ -116,58 +125,46 @@ export default function Step4Backup({
           </RepeatPanel>
         </div>
 
-        {/* Backup Progress/Error */}
         {creating && (
-          <div className="backup-progress wz-status" role="status" aria-live="polite">
-            <div className="progress-icon">
-              <div className="spinner-large" />
+          <output className="backup-progress wz-status">
+            <div className="wz-status-body">
+              <strong className="wz-status-title">
+                {t("setup.wizard.step4.progressMessage", { device: deviceName })}
+              </strong>
+              <p>{t("setup.wizard.step4.progressNote")}</p>
             </div>
-            <p className="progress-message">
-              {t("setup.wizard.step4.progressMessage", { device: deviceName })}
-            </p>
-            <small className="progress-note">{t("setup.wizard.step4.progressNote")}</small>
-          </div>
+          </output>
         )}
 
         {error && (
-          <div className="backup-error wz-status wz-status--error" role="alert">
-            <div className="error-icon" role="img" aria-label={t("setup.wizard.step4.errorTitle")}>
-              {Icon.CircleX(28)}
-            </div>
-            <div className="error-content">
-              <strong>{t("setup.wizard.step4.errorTitle")}</strong>
-              <p>{error}</p>
-            </div>
-          </div>
+          <StepNotice
+            tone="error"
+            className="backup-error"
+            title={t("setup.wizard.step4.errorTitle")}
+            text={error}
+          />
         )}
 
-        {/* Backup Success */}
         {backupData?.success && (
           <div className="backup-success wz-result">
-            <div
-              className="success-icon"
-              role="img"
-              aria-label={t("setup.wizard.step4.successTitle")}
-            >
+            <span className="success-icon" aria-hidden="true">
               {Icon.CircleCheck(28)}
-            </div>
+            </span>
             <h3 className="success-title">{t("setup.wizard.step4.successTitle")}</h3>
-            <div className="backup-location-hint">
-              <span className="backup-location-icon">{Icon.Plug(20)}</span>
-              <span>{t("setup.wizard.step4.successHint")}</span>
-            </div>
+            <p className="success-message">{t("setup.wizard.step4.successHint")}</p>
 
-            <div className="backup-files">
-              <h4 className="backup-files-title">{t("setup.wizard.step4.filesTitle")}</h4>
+            <h4 className="backup-files-title">{t("setup.wizard.step4.filesTitle")}</h4>
+            <ul className="backup-files">
               {(backupData.volumes as unknown as BackupVolume[] | undefined)?.map(
                 (vol: BackupVolume) => (
-                  <div key={vol.volume} className="backup-file-item">
-                    <span className="backup-file-icon">{Icon.Folder()}</span>
+                  <li key={vol.volume} className="backup-file-item">
+                    <span className="backup-file-icon" aria-hidden="true">
+                      {Icon.Folder()}
+                    </span>
                     <div className="backup-file-details">
                       <strong>{vol.volume}</strong>
                       <small>
-                        {vol.size_mb.toFixed(2)} MB &middot;{" "}
-                        {formatDuration(vol.duration_seconds, t)}
+                        {size(vol.size_mb)} &middot; {formatDuration(vol.duration_seconds, t)}
                       </small>
                     </div>
                     <code
@@ -176,25 +173,26 @@ export default function Step4Backup({
                     >
                       {vol.path}
                     </code>
-                  </div>
+                  </li>
                 )
               )}
-            </div>
+            </ul>
 
-            <div className="backup-summary">
-              <strong>{t("setup.wizard.step4.totalLabel")}</strong>{" "}
-              {backupData.total_size_mb.toFixed(2)} MB in{" "}
-              {formatDuration(backupData.total_duration_seconds, t)}
-            </div>
+            <p className="success-message">
+              {t("setup.wizard.step4.total", {
+                size: size(backupData.total_size_mb),
+                duration: formatDuration(backupData.total_duration_seconds, t),
+              })}
+            </p>
           </div>
         )}
 
-        {/* Failed backup, Next still enabled: make the risk explicit right above the action bar */}
-        {error && !creating && (
-          <div className="backup-next-warning" role="alert">
+        {/* What going on without a backup means, right above the button that does it */}
+        {!done && !creating && (
+          <p className="backup-next-warning">
             {Icon.Alert(20)}
             <span>{t("setup.wizard.step4.nextWarning")}</span>
-          </div>
+          </p>
         )}
       </div>
     </WizardStep>

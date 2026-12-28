@@ -102,7 +102,10 @@ test("a clean restore removes the redirect and is confirmed after the reboot", a
     // The gear menu opens the restore wizard directly (no choice screen)
     await page.goto(`/setup-wizard?deviceId=${encodeURIComponent(deviceId)}&mode=restore`);
     await page.getByRole("radio", { name: /Saubere Wiederherstellung/ }).check();
-    await page.getByRole("button", { name: "Weiter" }).click();
+    await page.getByRole("button", { name: "Wiederherstellen" }).click();
+    const question = page.getByRole("alertdialog");
+    await expect(question).toContainText("Alle Presets auf dem Lautsprecher werden gelöscht");
+    await question.getByRole("button", { name: "Wiederherstellen" }).click();
     // The restore starts with the execution step
     await expect(page.getByText("Wiederherstellung abgeschlossen")).toBeVisible({
       timeout: 180000,

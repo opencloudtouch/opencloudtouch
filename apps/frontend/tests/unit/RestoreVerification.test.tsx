@@ -83,8 +83,9 @@ describe("RestoreVerification", () => {
     await emit("connected");
 
     expect(await screen.findByText(/Restore confirmed/)).toBeInTheDocument();
+    // The focus that no button holds any more goes to the next action (UA-019)
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    expect(props.onVerified).toHaveBeenCalled();
+    expect(props.onVerified).toHaveBeenCalledWith(true);
     const events = auditLog.mock.calls.map((c) => c[1]);
     expect(events).toEqual(["wait_online", "verify", "succeeded"]);
   });
@@ -124,7 +125,7 @@ describe("RestoreVerification", () => {
     expect(screen.getByRole("alert")).toHaveAttribute("data-phase", "outcome_unknown");
     // never green on its own: no way on except the manual confirmation, which is the second choice
     expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
-    expect(screen.getByRole("button", { name: /I can see it/ })).toHaveClass("btn-outline");
+    expect(screen.getByRole("button", { name: "Speaker is back" })).toHaveClass("btn-outline");
 
     diagnose.mockClear();
     await act(async () => {
@@ -133,9 +134,10 @@ describe("RestoreVerification", () => {
     expect(diagnose).toHaveBeenCalledOnce();
   });
 
-  it("waits with an indeterminate bar and no remaining time", () => {
+  it("waits with an indeterminate bar as the only indicator and no remaining time (UA-092)", () => {
     const { container } = render(<RestoreVerification {...props} restoreType="clean" />);
     expect(container.querySelector(".wz-progress--indeterminate")).not.toBeNull();
+    expect(container.querySelector(".wz-spinner")).toBeNull();
     expect(container.querySelector(".wz-progress-bar")).not.toHaveAttribute("style");
   });
 
@@ -160,8 +162,32 @@ describe("RestoreVerification", () => {
 
     expect(screen.getByText(/outcome is unknown/)).toBeInTheDocument();
     // the user can still go on after checking the speaker themselves
-    fireEvent.click(screen.getByRole("button", { name: /I can see it/ }));
-    expect(props.onVerified).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Speaker is back" }));
+    expect(props.onVerified).toHaveBeenCalledWith(false);
+  });
+
+  it("the focus follows the phases instead of falling to the page (UA-019)", async () => {
+    let answer: (report: DeviceDiagnosticReport) => void = () => undefined;
+    diagnose.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    render(<RestoreVerification {...props} restoreType="clean" />);
+    const check = screen.getByRole("button", { name: "Check now" });
+    check.focus();
+    await act(async () => fireEvent.click(check));
+    const state = document.querySelector('[data-phase="verifying"]');
+    expect(state).toHaveFocus();
+    await act(async () => answer(report(...HEALTHY, "marge.bose_cloud")));
+    expect(screen.getByRole("button", { name: "Continue" })).toHaveFocus();
+  });
+
+  it("does not take the focus from where the user put it", async () => {
+    diagnose.mockResolvedValue(report(...HEALTHY, "marge.bose_cloud"));
+    render(<RestoreVerification {...props} restoreType="clean" />);
+    const back = screen.getByRole("button", { name: "Back" });
+    back.focus();
+    await emit("reconnecting");
+    await emit("connected");
+    expect(await screen.findByText(/Restore confirmed/)).toBeInTheDocument();
+    expect(back).toHaveFocus();
   });
 
   // Plan W7: the restart often happens before "Continue"; the execution step records what it saw

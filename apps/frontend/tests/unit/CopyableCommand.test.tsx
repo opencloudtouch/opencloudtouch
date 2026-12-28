@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
+import { AnnouncerProvider } from "../../src/contexts/AnnouncerContext";
 import CopyableCommand from "../../src/components/wizard/CopyableCommand";
 
 const CHECK_PATH = 'path[d="M20 6 9 17l-5-5"]';
@@ -97,5 +98,26 @@ describe("CopyableCommand", () => {
     // isSecureContext=false short-circuits the clipboard-API branch entirely.
     expect(writeText).not.toHaveBeenCalled();
     expect(execCommand).toHaveBeenCalledWith("copy");
+  });
+
+  it("keeps the focus on the button and reads the result, also when it fails (UA-088)", () => {
+    Object.defineProperty(window, "isSecureContext", { value: false, configurable: true });
+    render(
+      <AnnouncerProvider>
+        <CopyableCommand command="ssh user@host" />
+      </AnnouncerProvider>
+    );
+    const button = screen.getByRole("button", { name: "Copy command" });
+    button.focus();
+    document.execCommand = vi.fn().mockReturnValue(true);
+    fireEvent.click(button);
+    expect(button).toHaveFocus();
+    expect(screen.getByTestId("announcer-polite")).toHaveTextContent("Copied");
+
+    document.execCommand = vi.fn().mockReturnValue(false);
+    fireEvent.click(button);
+    expect(button).toHaveFocus();
+    expect(screen.getByTestId("announcer-polite")).toHaveTextContent(/Copying failed/);
+    expect(document.querySelector(".ui-field-error")).toHaveTextContent(/Select the text/);
   });
 });

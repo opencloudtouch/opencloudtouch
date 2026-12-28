@@ -11,109 +11,15 @@
   line-height: 1.3;
   color: var(--color-text-primary);
 }
-
-/* instructions */
 .power-cycle-steps {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-}
-.power-cycle-step {
-  display: flex;
-  gap: 12px;
-  min-width: 0;
-  padding: var(--space-md);
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
-  border-radius: var(--border-radius-md);
-}
-.power-cycle-step-number {
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(var(--primary-rgb), 0.15);
-  color: var(--primary-text);
-  font-weight: var(--font-weight-bold);
-}
-.power-cycle-step-content {
-  flex: 1;
-  min-width: 0;
-}
-.power-cycle-step-content strong {
-  display: block;
-  margin-bottom: 2px;
-  font-size: var(--fs-body);
-  color: var(--color-text-primary);
-}
-.power-cycle-step-content p {
-  margin: 0;
-  font-size: var(--fs-md);
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-  overflow-wrap: anywhere;
+  gap: var(--space-xs);
 }
 
-/* status + risk container */
-.power-cycle-check {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-  padding: var(--space-md);
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
-  border-radius: var(--border-radius-md);
-  min-width: 0;
-}
-.power-cycle-status {
-  align-items: center;
-}
-.power-cycle-status.checking {
-  --c: var(--primary-color);
-}
-.status-icon {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.status-icon .spinner {
-  width: 22px;
-  height: 22px;
-  border-width: 3px;
-  border-color: rgba(var(--primary-rgb), 0.3);
-  border-top-color: var(--primary-color);
-}
-.status-content {
-  flex: 1;
-  min-width: 0;
-}
-.status-content p {
-  margin: 0;
-  font-size: var(--fs-body);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-primary);
-  overflow-wrap: anywhere;
-}
-.status-content small {
-  display: block;
-  margin-top: 2px;
-  font-size: var(--fs-md);
-  line-height: 1.5;
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
-}
-.power-cycle-check-btn {
-  width: 100%;
-}
-
-/* risk assessment: a section of the status card (divider, not a card in a card) */
-.ssh-risk-assessment {
+/* check of the SSH access and the decision about it: sections, no card in the card */
+.power-cycle-check,
+.ssh-decision {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
@@ -121,7 +27,10 @@
   border-top: 1px solid var(--border-color);
   min-width: 0;
 }
-.risk-title {
+.power-cycle-check-btn {
+  width: 100%;
+}
+.ssh-decision-title {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
@@ -130,48 +39,9 @@
   line-height: 1.3;
   color: var(--color-text-primary);
 }
-.risk-title svg {
+.ssh-decision-title svg {
   flex: none;
   color: var(--primary-text);
-}
-/* decision cards: two distinct icons (open padlock / open door) */
-.risk-decision-buttons {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: var(--space-md);
-}
-.risk-card {
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
-  min-height: 60px;
-  padding: 12px var(--space-md);
-  font-size: var(--fs-body);
-  font-weight: var(--font-weight-medium);
-}
-.risk-card:hover {
-  border-color: var(--primary-color);
-  background: rgba(var(--primary-rgb), 0.06);
-}
-.risk-card-icon {
-  flex: none;
-  display: flex;
-  color: var(--color-text-secondary);
-}
-.risk-card-label {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.risk-card--permanent.selected .risk-card-icon {
-  color: var(--primary-text);
-}
-.risk-card--temporary.selected {
-  border-color: var(--color-success);
-  background: rgba(var(--success-rgb), 0.1);
-}
-.risk-card--temporary.selected .risk-card-icon {
-  color: var(--color-success);
 }
 
 /* manual SSH test (native <details>): reserves its own space, nothing overlaps Back/Next */
@@ -184,9 +54,9 @@
   list-style: none;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-sm);
   min-height: var(--touch-target-min);
-  padding: 10px var(--space-md);
+  padding: var(--space-sm) var(--space-md);
   border-radius: var(--border-radius-md);
   font-size: var(--fs-body);
   font-weight: var(--font-weight-medium);
@@ -203,7 +73,6 @@
 .ssh-manual-test-summary span {
   flex: 1;
   min-width: 0;
-  overflow-wrap: anywhere;
 }
 .ssh-manual-test-summary::after {
   content: "";
@@ -228,89 +97,27 @@
   color: var(--color-text-primary);
   background: rgba(var(--white-rgb), 0.04);
 }
+@media (prefers-reduced-motion: reduce) {
+  .ssh-manual-test-summary::after {
+    transition: none;
+  }
+}
 .power-cycle-ssh-hint {
-  max-width: 100%;
-  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: var(--space-md);
   min-width: 0;
 }
-.ssh-manual-test-hint {
-  margin: 0;
-  padding: 12px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--border-radius-sm);
-  background: var(--color-bg-darker);
-  font-size: var(--fs-md);
-  line-height: 1.6;
-  color: var(--color-text-secondary);
-}
-.ssh-manual-test-hint strong {
-  color: var(--color-text-primary);
-}
+.ssh-manual-test-hint,
 .ssh-hint-description {
   margin: 0;
   font-size: var(--fs-md);
   line-height: 1.5;
   color: var(--color-text-secondary);
 }
-.ssh-client-tabs {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  gap: var(--space-sm);
-}
-.ssh-client-tab {
-  min-height: var(--touch-target-min);
-  padding: var(--space-sm) 12px;
-  border: 1px solid var(--ui-control-border);
-  border-radius: var(--border-radius-sm);
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-size: var(--fs-md);
-  line-height: 1.3;
-}
-.ssh-client-tab:hover {
+.ssh-manual-test-hint strong {
   color: var(--color-text-primary);
-  background: var(--bg-tertiary);
-}
-.ssh-client-tab.active {
-  background: rgba(var(--primary-rgb), 0.2);
-  border-color: var(--primary-color);
-  color: var(--color-text-primary);
-  font-weight: var(--font-weight-bold);
-}
-.putty-instructions {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.putty-step {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  font-size: var(--fs-md);
-  line-height: 1.5;
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
-}
-.putty-step > span:last-child {
-  min-width: 0;
-  padding-top: 2px;
-}
-.putty-step-num {
-  flex: none;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(var(--primary-rgb), 0.18);
-  color: var(--primary-text);
-  font-size: var(--fs-small);
-  font-weight: var(--font-weight-bold);
 }
 .ssh-hint-note {
   font-size: var(--fs-small);
@@ -318,36 +125,19 @@
 }
 
 /* troubleshooting (status box variant: warning) */
-.power-cycle-troubleshooting {
-  align-items: flex-start;
-}
 .troubleshooting-title {
-  margin: 0 0 var(--space-sm);
+  margin: 0 0 var(--space-xs);
   font-size: var(--fs-body);
   color: var(--color-text-primary);
 }
 .troubleshooting-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-xs);
   margin: 0;
-  padding: 0;
-}
-.troubleshooting-list li {
-  position: relative;
-  padding-left: var(--space-md);
+  padding: 0 0 0 var(--space-md);
+  list-style: disc;
   font-size: var(--fs-md);
   line-height: 1.5;
   color: var(--text-primary);
-  overflow-wrap: anywhere;
-}
-.troubleshooting-list li::before {
-  content: "";
-  position: absolute;
-  left: 2px;
-  top: 0.6em;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--warning-color);
 }

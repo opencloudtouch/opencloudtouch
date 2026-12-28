@@ -7,7 +7,7 @@
  * Opens the wizard at step 8 for the device, clicks "Geräte-Setup abschließen" and expects the
  * household line with that account (finalize writes nothing account-related: GAP-03). With
  * CYPRESS_HW_REBOOT=1 it also clicks the restart button (sync + the firmware's sys reboot), then
- * "Vollständige Überprüfung starten", which pairs the speaker through its own setMargeAccount
+ * "Prüfung starten", which pairs the speaker through its own setMargeAccount
  * before verifying, and waits until the speaker's own /info (port 8090) reports the household
  * account with the same number of presets as before. Writes to the speaker: Sources.xml only on
  * a factory-new speaker; with CYPRESS_HW_REBOOT=1 a reboot and the pairing call. The speaker
@@ -51,10 +51,10 @@ test("wizard step 8 puts the speaker into the household account", async ({ page,
   ).toBeVisible({ timeout: 60000 });
   if (!reboot) return;
 
-  await page.getByRole("button", { name: "Gerät jetzt neu starten" }).click();
-  await expect(page.getByText("Neustart abgeschlossen")).toBeVisible({ timeout: BOOT_MS });
+  await page.getByRole("button", { name: "Lautsprecher neu starten" }).click();
+  await expect(page.getByText(/ist abgeschlossen\.$/)).toBeVisible({ timeout: BOOT_MS });
   // GAP-03: the account is paired only now, with the OCT override active after the reboot
-  await page.getByRole("button", { name: "Vollständige Überprüfung starten" }).click();
+  await page.getByRole("button", { name: "Prüfung starten" }).click();
   await expect
     .poll(
       async () => {

@@ -3,7 +3,7 @@
  * Address, detection and result live in the wizard memory; the change can be applied again, Back is locked while it runs.
  * Additive attributes on #oct-url: inputMode, autoCapitalize, spellCheck, aria-invalid.
  */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   modifyConfig,
@@ -15,12 +15,14 @@ import {
   ValidateHostnameResponse,
 } from "../../api/wizard";
 import WizardStep from "./WizardStep";
+import StepNotice from "./StepNotice";
 import { Icon } from "./Icon";
 import "./wizard-base.css";
 import "./Step5ConfigModification.css";
 import { userErrorMessage } from "../../utils/errorMessages";
 import { isApiErrorInstance } from "../../api/types";
 import { useWizardState } from "../../hooks/useWizardState";
+import { busyProps } from "../../utils/busy";
 import RepeatPanel from "./RepeatPanel";
 
 interface Step5Props {
@@ -83,33 +85,46 @@ export default function Step5ConfigModification({
   const [dnsWarning, setDnsWarning] = useState<ValidateHostnameResponse | null>(null);
   const [serverIp, setServerIp] = useWizardState<string | null>("config:serverIp", null);
   const [bypassDnsCheck, setBypassDnsCheck] = useState(false);
+  // The address the speaker got: the field may be edited afterwards without applying it
+  const [appliedUrl, setAppliedUrl] = useWizardState<string | null>("config:applied", null);
+  const [detectionFailed, setDetectionFailed] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const applyRef = useRef<HTMLButtonElement>(null);
+  const applied = Boolean(modifyData?.success) && appliedUrl === customUrl.trim();
+
+  const detect = async () => {
+    setDetectionFailed(false);
+    setDetecting(true);
+    try {
+      const [info, detected] = await Promise.all([getServerInfo(), detectStrategy()]);
+      setCustomUrl(info.server_url);
+      setServerIp(info.server_ip);
+      setStrategy(detected);
+      onStrategyDetected?.(detected);
+    } catch (err) {
+      console.error("strategy detection failed:", err);
+      setDetectionFailed(true);
+    } finally {
+      setDetecting(false);
+    }
+  };
+
+  /** The user goes on without a detected strategy: no proxy, and the address of this page. */
+  const chooseDefault = () => {
+    const fallback: DetectStrategyResponse = {
+      proxy_available: false,
+      strategy: "bmx_and_hosts",
+      message: "",
+    };
+    setCustomUrl(octUrl);
+    setDetectionFailed(false);
+    setStrategy(fallback);
+    onStrategyDetected?.(fallback);
+  };
 
   // Auto-detect strategy and fill server URL on the first visit (a later visit keeps what the user typed)
   useEffect(() => {
-    if (strategy) return;
-    const init = async () => {
-      setDetecting(true);
-      try {
-        const [info, detected] = await Promise.all([getServerInfo(), detectStrategy()]);
-        setCustomUrl(info.server_url);
-        setServerIp(info.server_ip);
-        setStrategy(detected);
-        onStrategyDetected?.(detected);
-      } catch {
-        // Fallback: assume bmx_and_hosts
-        setCustomUrl(octUrl);
-        const fallback: DetectStrategyResponse = {
-          proxy_available: false,
-          strategy: "bmx_and_hosts",
-          message: t("setup.wizard.step5.detecting"),
-        };
-        setStrategy(fallback);
-        onStrategyDetected?.(fallback);
-      } finally {
-        setDetecting(false);
-      }
-    };
-    void init();
+    if (!strategy) void detect();
   }, []); // eslint-disable-line @eslint-react/exhaustive-deps
 
   const handleInputChange = (value: string) => {
@@ -199,11 +214,11 @@ export default function Step5ConfigModification({
     } catch {
       // Validation failed — show warning
       setDnsWarning({
-        resolvable: false,
+        resolvable: true,
         resolved_ip: null,
         matches_expected: null,
         oct_reachable: false,
-        error: t("setup.wizard.step5.dnsCheckFailed"),
+        error: null,
         oct_error: null,
       });
       return false;
@@ -215,6 +230,7 @@ export default function Step5ConfigModification({
    * Validates input, checks reachability, and submits to backend.
    */
   const handleModifyConfig = async (options?: { bypassDns?: boolean }) => {
+    if (modifying) return;
     const targetUrl = customUrl;
     const shouldBypassDns = options?.bypassDns ?? bypassDnsCheck;
 
@@ -222,6 +238,7 @@ export default function Step5ConfigModification({
     const validation = validateTargetAddr(targetUrl, t);
     if (!validation.valid) {
       setValidationError(validation.error || t("errors.badRequest"));
+      inputRef.current?.focus();
       return;
     }
 
@@ -243,6 +260,7 @@ export default function Step5ConfigModification({
       });
 
       setModifyData(result);
+      if (result.success) setAppliedUrl(targetUrl.trim());
       onConfigModified(result);
       setBypassDnsCheck(false); // Reset bypass after successful submit
 
@@ -255,6 +273,7 @@ export default function Step5ConfigModification({
         isApiErrorInstance(err) && (err.status === 422 || err.fieldErrors.length > 0);
       if (rejected) {
         setValidationError(t("setup.wizard.step5.validationInvalid"));
+        inputRef.current?.focus();
       } else {
         setError(userErrorMessage(err));
       }
@@ -262,6 +281,22 @@ export default function Step5ConfigModification({
       setModifying(false);
     }
   };
+
+  /** The sentence for the case; the server's own text is English and technical. */
+  const dnsText = (warning: ValidateHostnameResponse) => {
+    if (!warning.resolvable) return t("setup.wizard.step5.dnsUnresolvable");
+    if (warning.matches_expected === false)
+      return t("setup.wizard.step5.dnsMismatch", {
+        resolved: warning.resolved_ip,
+        expected: serverIp,
+      });
+    return t("setup.wizard.step5.octUnreachable");
+  };
+
+  let nextDisabledReason = t("setup.wizard.step5.nextDisabledApply");
+  if (detecting) nextDisabledReason = t("setup.wizard.step5.nextDisabledDetecting");
+  else if (!strategy) nextDisabledReason = t("setup.wizard.step5.nextDisabledChoose");
+  const notApplied = Boolean(modifyData?.success) && !applied;
 
   return (
     <WizardStep
@@ -278,37 +313,46 @@ export default function Step5ConfigModification({
       warning={strategy?.proxy_available ? undefined : t("setup.wizard.step5.warningNoProxy")}
       onNext={onNext}
       onPrevious={onPrevious}
-      isPreviousDisabled={modifying}
-      isNextDisabled={
-        detecting || modifying || (!strategy?.proxy_available && !modifyData?.success)
-      }
-      nextDisabledReason={
-        detecting
-          ? t("setup.wizard.step5.nextDisabledDetecting")
-          : t("setup.wizard.step5.nextDisabledApply")
-      }
+      busy={modifying}
+      isNextDisabled={!strategy || (!strategy.proxy_available && !applied)}
+      nextDisabledReason={nextDisabledReason}
+      actionPending={!strategy?.proxy_available && !applied}
+      status={modifyData?.success ? t("setup.wizard.step5.successTitle") : ""}
     >
       <div className="config-modification">
-        {/* Detection spinner */}
         {detecting && (
-          <div className="config-detecting wz-status" role="status" aria-live="polite">
-            <span className="spinner-small" />
-            <p>{t("setup.wizard.step5.detecting")}</p>
-          </div>
+          <output className="config-detecting wz-status">
+            <span className="wz-spinner" aria-hidden="true" />
+            <div className="wz-status-body">
+              <p>{t("setup.wizard.step5.detecting")}</p>
+            </div>
+          </output>
+        )}
+
+        {detectionFailed && (
+          <StepNotice
+            tone="warning"
+            className="config-detection-failed"
+            title={t("setup.wizard.step5.detectionFailed")}
+            text={t("setup.wizard.step5.detectionFailedHint")}
+          >
+            <button className="btn btn-primary" onClick={() => void detect()}>
+              {t("common.retry")}
+            </button>
+            <button className="btn btn-secondary" onClick={chooseDefault}>
+              {t("setup.wizard.step5.btnUseDefault")}
+            </button>
+          </StepNotice>
         )}
 
         {/* Proxy detected → hosts-only strategy */}
         {!detecting && strategy?.proxy_available && (
           <div className="config-success wz-result">
-            <div className="success-icon">{Icon.Lock(28)}</div>
+            <span className="success-icon" aria-hidden="true">
+              {Icon.Lock(28)}
+            </span>
             <h3 className="success-title">{t("setup.wizard.step5.proxySuccessTitle")}</h3>
-            <p className="success-message">
-              {t(
-                strategy.proxy_available
-                  ? "setup.wizard.step5.strategyMessageProxy"
-                  : "setup.wizard.step5.strategyMessageBmx"
-              )}
-            </p>
+            <p className="success-message">{t("setup.wizard.step5.strategyMessageProxy")}</p>
             <div className="config-details">
               <div className="config-detail-item">
                 <strong>{t("setup.wizard.step5.strategyLabel")}</strong>
@@ -328,7 +372,7 @@ export default function Step5ConfigModification({
         )}
 
         {/* No proxy → need BMX URL modification */}
-        {!detecting && !strategy?.proxy_available && (
+        {strategy && !strategy.proxy_available && (
           <div className="config-input-section">
             <h3 className="config-title">{t("setup.wizard.step5.configTitle")}</h3>
             <p className="config-description">{t("setup.wizard.step5.configDesc")}</p>
@@ -339,80 +383,63 @@ export default function Step5ConfigModification({
               </label>
               <input
                 id="oct-url"
+                ref={inputRef}
                 type="text"
-                className="config-input"
+                className="ui-input config-input"
                 value={customUrl}
                 onChange={(e) => handleInputChange(e.target.value)}
+                readOnly={modifying}
                 placeholder="http://192.168.1.100:7777"
                 inputMode="url"
                 autoCapitalize="none"
                 spellCheck={false}
                 aria-invalid={Boolean(validationError)}
+                aria-describedby={validationError ? "oct-url-error oct-url-hint" : "oct-url-hint"}
               />
-              <small className="config-hint">{t("setup.wizard.step5.urlHint")}</small>
+              {validationError && (
+                <p
+                  id="oct-url-error"
+                  className="config-validation-error ui-field-error"
+                  role="alert"
+                >
+                  {Icon.CircleX(16)}
+                  <span>{validationError}</span>
+                </p>
+              )}
+              {notApplied && (
+                <p className="config-not-applied">{t("setup.wizard.step5.notApplied")}</p>
+              )}
+              <small id="oct-url-hint" className="wz-hint">
+                {t("setup.wizard.step5.urlHint")}
+              </small>
             </div>
 
-            {/* Validation Error */}
-            {validationError && (
-              <div className="config-validation-error wz-status wz-status--warning" role="alert">
-                <div className="error-icon">{Icon.Alert()}</div>
-                <div className="error-content">
-                  <strong>{t("setup.wizard.step5.validationErrorTitle")}</strong>
-                  <pre
-                    className="error-details"
-                    tabIndex={0} // NOSONAR(S6845): keyboard-focusable so scrollable content can be scrolled
-                  >
-                    {validationError}
-                  </pre>
-                </div>
-              </div>
-            )}
-            {/* Reachability Warning (DNS or OCT) */}
             {dnsWarning && (
-              <div
-                className="config-dns-warning wz-status wz-status--warning"
-                data-test="dns-warning"
-                role="alert"
+              <StepNotice
+                tone="warning"
+                className="config-dns-warning"
+                dataTest="dns-warning"
+                title={
+                  dnsWarning.oct_reachable
+                    ? t("setup.wizard.step5.dnsWarningTitle")
+                    : t("setup.wizard.step5.octUnreachableTitle")
+                }
+                text={dnsText(dnsWarning)}
               >
-                <div className="warning-icon">{Icon.Alert()}</div>
-                <div className="warning-content">
-                  <strong>
-                    {dnsWarning.oct_reachable
-                      ? t("setup.wizard.step5.dnsWarningTitle")
-                      : t("setup.wizard.step5.octUnreachableTitle")}
-                  </strong>
-                  {/* DNS resolution failed (hostnames only) */}
-                  {!dnsWarning.resolvable && (
-                    <p>{dnsWarning.error || t("setup.wizard.step5.dnsUnresolvable")}</p>
-                  )}
-                  {/* DNS resolved but IP mismatch (hostnames only) */}
-                  {dnsWarning.resolvable && dnsWarning.matches_expected === false && (
-                    <p>
-                      {t("setup.wizard.step5.dnsMismatch", {
-                        resolved: dnsWarning.resolved_ip,
-                        expected: serverIp,
-                      })}
-                    </p>
-                  )}
-                  {/* OCT not reachable (hostnames and IPs) */}
-                  {!dnsWarning.oct_reachable && dnsWarning.oct_error && (
-                    <p>{dnsWarning.oct_error}</p>
-                  )}
-                  <div className="dns-warning-actions">
-                    <button
-                      className="btn btn-secondary"
-                      onClick={() => {
-                        setDnsWarning(null);
-                        setBypassDnsCheck(true);
-                        void handleModifyConfig({ bypassDns: true });
-                      }}
-                      data-test="dns-proceed"
-                    >
-                      {t("setup.wizard.step5.dnsProceed")}
-                    </button>
-                  </div>
-                </div>
-              </div>
+                <button
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    // This button goes away with its box; the action it starts shows in the button below
+                    applyRef.current?.focus();
+                    setDnsWarning(null);
+                    setBypassDnsCheck(true);
+                    void handleModifyConfig({ bypassDns: true });
+                  }}
+                  data-test="dns-proceed"
+                >
+                  {t("setup.wizard.step5.dnsProceed")}
+                </button>
+              </StepNotice>
             )}
             <div className="config-change-preview">
               <h4 className="config-preview-title">{t("setup.wizard.step5.changePreviewTitle")}</h4>
@@ -434,12 +461,14 @@ export default function Step5ConfigModification({
             <RepeatPanel finished={Boolean(modifyData?.success)} cost={t("setup.repeatCost")}>
               <button
                 className={`btn ${modifyData?.success ? "btn-outline" : "btn-primary"} config-modify-btn`}
-                onClick={() => handleModifyConfig()}
-                disabled={modifying || !customUrl}
+                ref={applyRef}
+                onClick={() => void handleModifyConfig()}
+                disabled={!customUrl}
+                {...busyProps(modifying)}
               >
                 {modifying ? (
                   <>
-                    <span className="spinner-small" />
+                    <span className="spinner-small" aria-hidden="true" />
                     {t("setup.wizard.step5.btnApplying")}
                   </>
                 ) : (
@@ -455,28 +484,28 @@ export default function Step5ConfigModification({
           </div>
         )}
 
-        {/* Error */}
         {error && (
-          <div className="config-error wz-status wz-status--error" role="alert">
-            <div className="error-icon">{Icon.CircleX()}</div>
-            <div className="error-content">
-              <strong>{t("setup.wizard.step5.errorTitle")}</strong>
-              <p>{error}</p>
-            </div>
-          </div>
+          <StepNotice
+            tone="error"
+            className="config-error"
+            title={t("setup.wizard.step5.errorTitle")}
+            text={error}
+          />
         )}
 
         {/* Success */}
         {modifyData?.success && (
           <div className="config-success wz-result">
-            <div className="success-icon">{Icon.CircleCheck(28)}</div>
+            <span className="success-icon" aria-hidden="true">
+              {Icon.CircleCheck(28)}
+            </span>
             <h3 className="success-title">{t("setup.wizard.step5.successTitle")}</h3>
             <p className="success-message">{t("setup.wizard.step5.configApplied")}</p>
 
             <div className="config-details">
               <div className="config-detail-item">
                 <strong>{t("setup.wizard.step5.oldUrl")}</strong>
-                <code>{modifyData.old_url || "N/A"}</code>
+                <code>{modifyData.old_url || "—"}</code>
               </div>
               <div className="config-detail-item">
                 <strong>{t("setup.wizard.step5.newUrl")}</strong>
@@ -503,9 +532,8 @@ export default function Step5ConfigModification({
                   aria-expanded={showDiff}
                   aria-controls="config-diff-content"
                 >
-                  {showDiff
-                    ? t("setup.wizard.step5.btnHideChanges")
-                    : t("setup.wizard.step5.btnShowChanges")}
+                  {showDiff ? Icon.ChevronDown() : Icon.ChevronRight(18)}
+                  {showDiff ? t("setup.hideChanges") : t("setup.showChanges")}
                 </button>
 
                 {showDiff && (

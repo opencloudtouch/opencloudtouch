@@ -9,7 +9,7 @@ import "./RestoreSteps.css";
 import { translateValidationMessage } from "../../utils/restoreMessages";
 import { useScanBackups } from "../../hooks/useRestore";
 import type { ScanBackupsResponse, BackupSetResponse } from "../../api/restore";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { userErrorMessage } from "../../utils/errorMessages";
 
@@ -80,7 +80,8 @@ export default function BackupScan({
       tag = { text: t("restore.backup_scan.dateOnly"), tone: "mute" };
     return {
       id: set.backup_date ?? "",
-      title: formatBackupDate(set.backup_date, i18n.language),
+      title:
+        formatBackupDate(set.backup_date, i18n.language) || t("restore.backup_scan.singleTitle"),
       tag,
       sub: facts.join(" · "),
       disabled: Boolean(broken),
@@ -93,124 +94,121 @@ export default function BackupScan({
     };
   };
   const onlyOne = sets.length === 1 && usable.length === 1;
-  let title = t("restore.backup_scan.title", "Scanning for Backups");
-  if (sets.length > 0) {
+  const noUsb = Boolean(scanResult && !scanResult.usb_mounted);
+  const nothing = Boolean(scanResult?.usb_mounted) && sets.length === 0;
+
+  let title = t("restore.backup_scan.singleTitle");
+  if (isPending) title = t("restore.backup_scan.title");
+  else if (sets.length > 0)
     title = t(onlyOne ? "restore.backup_scan.singleTitle" : "restore.backup_scan.pickTitle");
+  else if (nothing) title = t("restore.backup_scan.noneTitle");
+
+  // The server's own sentence is English and names a path: it goes to the console only
+  const serverText = scanResult?.error;
+  useEffect(() => {
+    if (serverText) console.warn("[BackupScan]", serverText);
+  }, [serverText]);
+
+  const areaRef = useRef<HTMLDivElement>(null);
+  const scanAgain = () => {
+    areaRef.current?.focus(); // the button goes away with its box
+    scan({ device_ip: deviceIp, device_id: deviceId });
+  };
+
+  let problem: { text: string; next?: string } | null = null;
+  if (error) {
+    problem = { text: t("restore.backup_scan.error", { message: userErrorMessage(error) }) };
+  } else if (noUsb) problem = { text: t("restore.backup_scan.no_usb") };
+  else if (nothing) {
+    const otherSpeakers = (scanResult?.all_sets ?? []).length > 0;
+    problem = {
+      text: t(otherSpeakers ? "restore.backup_scan.noneOfDevice" : "restore.backup_scan.noneOnUsb"),
+      next: t("restore.backup_scan.noneNext"),
+    };
   }
 
   return (
     <WizardStep
       title={title}
-      description={
-        sets.length > 0
-          ? undefined
-          : t("restore.backup_scan.description", "Searching USB stick for backup files...")
-      }
       onPrevious={onPrevious}
       onNext={() => chosen && onBackupSelected(chosen)}
+      nextLabel={t("restore.confirm.action")}
       isNextDisabled={!chosen}
-      isLoading={isPending}
+      nextDisabledReason={t("restore.backup_scan.nextDisabled")}
+      busy={isPending}
     >
-      {isPending && (
-        <div className="backup-scan__loading wz-status" role="status" aria-live="polite">
-          <span className="wz-spinner" aria-hidden="true" />
-          <p>{t("restore.backup_scan.scanning", "Scanning USB stick...")}</p>
-        </div>
-      )}
-
-      {error && (
-        <div className="backup-scan__error wz-status wz-status--error" role="alert">
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.CircleX()}
-          </span>
-          <div className="wz-status-body">
-            <p>
-              {t("restore.backup_scan.error", "Scan failed: {{message}}", {
-                message: userErrorMessage(error),
-              })}
-            </p>
-            <button
-              className="btn btn-secondary"
-              onClick={() => scan({ device_ip: deviceIp, device_id: deviceId })}
-            >
-              {Icon.Rotate(16)} {t("common.retry", "Retry")}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {scanResult && !scanResult.usb_mounted && (
-        <div className="backup-scan__warning wz-status wz-status--warning" role="alert">
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.Alert()}
-          </span>
-          <div className="wz-status-body">
-            <p>
-              {t(
-                "restore.backup_scan.no_usb",
-                "No USB stick detected. Please insert USB stick and retry."
-              )}
-            </p>
-            <button
-              className="btn btn-secondary"
-              onClick={() => scan({ device_ip: deviceIp, device_id: deviceId })}
-            >
-              {Icon.Rotate(16)} {t("common.retry", "Retry")}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {scanResult?.error && scanResult.usb_mounted && (
-        <div className="backup-scan__warning wz-status wz-status--warning" role="alert">
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.Alert()}
-          </span>
-          <div className="wz-status-body">
-            <p>{scanResult.error}</p>
-          </div>
-        </div>
-      )}
-
-      {sets.length > 0 && (
-        <div className="backup-scan__result">
-          {onlyOne ? (
-            <div className="wz-radio wz-radio--static">
-              <span className="wz-icon" aria-hidden="true">
-                {Icon.ArchiveRestore(20)}
-              </span>
-              <span className="wz-radio-text">
-                <span className="wz-radio-title">{rowOf(sets[0]!).title}</span>
-                <span className="wz-radio-sub">
-                  {[rowOf(sets[0]!).sub, t("restore.backup_scan.usedAsIs")]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-              </span>
+      <div ref={areaRef} tabIndex={-1} className="backup-scan">
+        {isPending && (
+          <output className="backup-scan__loading wz-status">
+            <span className="wz-spinner" aria-hidden="true" />
+            <div className="wz-status-body">
+              <p>{t("restore.backup_scan.scanning")}</p>
             </div>
-          ) : (
-            <RadioRows
-              label={t("restore.backup_scan.groupLabel")}
-              rows={sets.map(rowOf)}
-              value={chosen?.backup_date ?? ""}
-              onChange={setChosenDate}
-            />
-          )}
-          {usable.length === 0 && (
-            <output className="wz-status wz-status--warning">
-              <span className="wz-icon" aria-hidden="true">
-                {Icon.Alert()}
-              </span>
-              <div className="wz-status-body">
-                <strong className="wz-status-title">
-                  {t("restore.backup_scan.noneUsableTitle")}
-                </strong>
-                <p>{t("restore.backup_scan.noneUsable")}</p>
+          </output>
+        )}
+
+        {problem && !isPending && (
+          <div
+            className={
+              error
+                ? "backup-scan__error wz-status wz-status--error"
+                : "backup-scan__warning wz-status wz-status--warning"
+            }
+            role="alert"
+          >
+            <span className="wz-icon" aria-hidden="true">
+              {error ? Icon.CircleX() : Icon.Alert()}
+            </span>
+            <div className="wz-status-body">
+              <p>{problem.text}</p>
+              {problem.next && <p>{problem.next}</p>}
+              <button className="btn btn-outline" onClick={scanAgain}>
+                {Icon.Rotate(16)} {t("common.retry")}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {sets.length > 0 && !isPending && (
+          <div className="backup-scan__result">
+            {onlyOne ? (
+              <div className="wz-radio wz-radio--static">
+                <span className="wz-icon" aria-hidden="true">
+                  {Icon.ArchiveRestore(20)}
+                </span>
+                <span className="wz-radio-text">
+                  <span className="wz-radio-title">{rowOf(sets[0]!).title}</span>
+                  <span className="wz-radio-sub">
+                    {[rowOf(sets[0]!).sub, t("restore.backup_scan.usedAsIs")]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </span>
               </div>
-            </output>
-          )}
-        </div>
-      )}
+            ) : (
+              <RadioRows
+                label={t("restore.backup_scan.groupLabel")}
+                rows={sets.map(rowOf)}
+                value={chosen?.backup_date ?? ""}
+                onChange={setChosenDate}
+              />
+            )}
+            {usable.length === 0 && (
+              <output className="wz-status wz-status--warning">
+                <span className="wz-icon" aria-hidden="true">
+                  {Icon.Alert()}
+                </span>
+                <div className="wz-status-body">
+                  <strong className="wz-status-title">
+                    {t("restore.backup_scan.noneUsableTitle")}
+                  </strong>
+                  <p>{t("restore.backup_scan.noneUsable")}</p>
+                </div>
+              </output>
+            )}
+          </div>
+        )}
+      </div>
     </WizardStep>
   );
 }

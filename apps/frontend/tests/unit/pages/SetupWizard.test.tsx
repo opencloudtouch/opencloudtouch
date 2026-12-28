@@ -42,12 +42,16 @@ vi.mock("react-router", async () => {
 vi.mock("framer-motion", () => ({
   motion: {
     /* eslint-disable @typescript-eslint/no-unused-vars */
-    div: ({ children, initial, animate, exit, transition, ...props }: Record<string, unknown>) => (
-      <div {...props}>{children as React.ReactNode}</div>
-    ),
+    div: ({
+      children,
+      initial,
+      animate,
+      transition,
+      onAnimationComplete,
+      ...props
+    }: Record<string, unknown>) => <div {...props}>{children as React.ReactNode}</div>,
     /* eslint-enable @typescript-eslint/no-unused-vars */
   },
-  AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
 // Mock wizard sub-components
@@ -319,18 +323,21 @@ describe("SetupWizard (pages/SetupWizard)", () => {
   describe("Empty State", () => {
     it("shows empty state message when no devices provided", () => {
       renderWizard(<SetupWizard devices={[]} />);
-      expect(screen.getByText("No devices found")).toBeInTheDocument();
+      expect(screen.getByText(/No devices found/)).toBeInTheDocument();
     });
 
     it("shows loading spinner when isLoading is true", () => {
       renderWizard(<SetupWizard devices={[]} isLoading={true} />);
       expect(screen.getByRole("status")).toBeInTheDocument();
-      expect(screen.queryByText("No devices found")).not.toBeInTheDocument();
+      expect(screen.queryByText(/No devices found/)).not.toBeInTheDocument();
     });
 
-    it("shows back-to-home button in empty state", () => {
+    it("leads to the search for speakers in the empty state", () => {
       renderWizard(<SetupWizard devices={[]} />);
-      expect(screen.getByRole("button", { name: /back to home page/i })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Search for speakers" })).toHaveAttribute(
+        "href",
+        "/welcome"
+      );
     });
   });
 

@@ -17,52 +17,47 @@
   flex-direction: column;
   gap: var(--space-lg);
 }
-.setup-wizard-page > .device-info-header {
+/* title, back link to the speaker (gear menu pages) and speaker header: one column with the step card */
+.setup-wizard-page > .wz-page-title,
+.setup-wizard-page > .wz-back,
+.setup-wizard-page > .device-info-header,
+.setup-wizard-page > .global-demo-banner {
+  box-sizing: border-box;
+  width: calc(100% - 2 * var(--space-md));
   max-width: var(--wz-frame);
-  margin: 0 var(--space-md) var(--space-lg);
+  margin: 0 auto var(--space-md);
 }
-/* back link to the speaker (gear menu pages): aligned with the speaker header below it */
 .setup-wizard-page > .wz-back {
   display: flex;
-  max-width: var(--wz-frame);
-  margin: 0 var(--space-md) var(--space-md);
+}
+.setup-wizard-page > .wz-back span:last-child {
+  min-width: 0; /* a long speaker name wraps instead of leaving the screen */
+}
+/* a word that is wider than its column (200 % text, long names) breaks instead of leaving the card */
+.setup-wizard-page > .wz-page-title,
+.setup-wizard-page > .wz-back,
+.setup-wizard-page > .device-info-header,
+.setup-wizard-page > .wizard-content-v2 {
+  overflow-wrap: anywhere;
+}
+.setup-wizard-page > .device-info-header {
+  margin-bottom: var(--space-lg);
 }
 .wizard-content-v2 > * {
   min-width: 0;
 }
-.mono,
 .device-ip,
 .wz-mono {
   font-family: var(--font-mono);
 }
 @media (min-width: 769px) {
+  /* the title sits 24 px below the app header, like on every other page */
   .setup-wizard-page {
-    padding-top: var(
-      --space-lg
-    ); /* the title sits 24 px below the header, like on every other page */
+    padding-top: var(--space-lg);
   }
-  .wizard-content-v2 {
-    padding-inline: var(--space-lg);
+  .setup-wizard-page > .wz-page-title {
+    margin-bottom: var(--space-lg);
   }
-  .setup-wizard-page > .device-info-header,
-  .setup-wizard-page > .wz-back {
-    margin-inline: auto;
-  }
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: var(--color-accent-hover);
-  border-color: var(--color-accent-hover);
-}
-.btn-secondary:hover:not(:disabled) {
-  background: var(--bg-tertiary);
-}
-.btn-outline:hover:not(:disabled) {
-  background: rgba(var(--primary-rgb), 0.12);
-}
-.btn-ghost:hover:not(:disabled) {
-  color: var(--color-text-primary);
-  background: var(--surface-color);
 }
 
 /* ---------- 4.2 Device header ---------- */
@@ -123,37 +118,17 @@
 .device-ip {
   overflow-wrap: anywhere;
 }
-.device-reboot-btn {
+/* the restart: full width on phones; its lock reason and its result take a line of their own */
+.device-info-header > .device-reboot {
   flex: 1 1 100%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-sm);
-  padding: 0 var(--space-md);
-  border-radius: var(--border-radius-sm);
-  border: 1px solid var(--ui-control-border);
-  background: transparent;
-  color: var(--text-primary);
-  font-size: var(--fs-body);
-  font-weight: var(--font-weight-medium);
-  text-align: center;
 }
-.device-reboot-btn:hover:not(:disabled) {
-  background: var(--bg-tertiary);
-}
-.device-reboot-btn--sent {
-  border-color: var(--color-success);
-  background: rgba(var(--success-rgb), 0.12);
-  color: var(--color-success);
-  cursor: default;
-}
-.device-reboot-btn--error {
-  border-color: var(--color-danger);
-  background: rgba(var(--danger-rgb), 0.12);
-  color: var(--danger-text);
+.device-info-header > .wizard-back-locked,
+.device-info-header > .wz-status {
+  flex: 1 1 100%;
+  margin: 0;
 }
 @media (min-width: 601px) {
-  .device-reboot-btn {
+  .device-info-header > .device-reboot {
     flex: 0 0 auto;
   }
   .device-name {
@@ -196,6 +171,7 @@
 
 /* ---------- 4.4 Step frame ---------- */
 .wizard-step {
+  position: relative; /* holds the visually hidden result: without it the page scrolls past its end */
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -287,43 +263,39 @@
   margin-top: 2px;
 }
 
-/* action bar. DOM: Back, then .wizard-actions-right (Skip, hint, Next). Phone: Next on top, Back below. */
-.wizard-step-actions {
+/* action bar: the reason why Next is locked on its own line, below it Back on the left, Skip and Next on the right.
+   The buttons keep their text on one line and wrap below each other when they do not fit; the order never changes,
+   so the tab order is the visible order. */
+.wizard-step-actions,
+.wizard-actions-right {
   display: flex;
-  flex-direction: column-reverse;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 12px;
+  min-width: 0;
+}
+.wizard-step-actions {
   padding-top: var(--space-md);
   border-top: 1px solid var(--border-color);
 }
 .wizard-actions-right {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  margin: 0;
+  flex: 1 1 auto;
+  justify-content: flex-end;
 }
-.wizard-actions-right .wizard-next-hint {
-  order: -1;
+.wizard-actions-right:empty {
+  display: none; /* only Back: it takes the whole width on phones */
 }
-.wizard-actions-right .wizard-btn-skip {
-  order: 1;
-}
-.wizard-btn-previous,
-.wizard-btn-next,
-.wizard-btn-skip {
-  width: 100%;
-  padding-inline: 20px;
-}
-.wizard-btn-next {
-  min-width: 140px;
+.wizard-step-actions .btn {
+  flex: 1 0 auto;
+  max-width: 100%;
 }
 .wizard-next-hint {
+  flex: 1 1 100%;
   display: flex;
   gap: var(--space-sm);
   align-items: flex-start;
   font-size: var(--fs-small);
   line-height: 1.5;
-  font-style: normal;
   color: var(--color-text-secondary);
 }
 .wizard-next-hint svg {
@@ -337,50 +309,26 @@
   .wizard-step-title {
     font-size: var(--fs-2xl);
   }
-  .wizard-step-actions {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
+  .wizard-step-actions .btn {
+    flex-grow: 0;
   }
-  .wizard-actions-right {
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-end;
-    margin-left: auto;
-  }
-  .wizard-actions-right .wizard-next-hint,
-  .wizard-actions-right .wizard-btn-skip {
-    order: 0;
-  }
-  .wizard-next-hint {
-    max-width: 260px;
-    text-align: right;
-  }
-  .wizard-btn-previous,
-  .wizard-btn-next,
-  .wizard-btn-skip {
-    width: auto;
+  .wizard-step-actions .wizard-btn-next {
+    min-width: 140px;
   }
 }
 
-/* ---------- 4.5 Cards, status boxes ---------- */
-.wz-card {
-  min-width: 0;
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
-  border-radius: var(--border-radius-md);
-  padding: var(--space-md);
-}
-@media (min-width: 601px) {
-  .wz-card {
-    padding: 20px;
-  }
-}
-
+/* ---------- 4.5 Lists of checks ---------- */
 .verify-checklist {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.verify-check-item .check-message {
+  min-width: 0;
+  padding-top: 2px;
 }
 .verify-check-item {
   display: flex;
@@ -403,18 +351,15 @@
   color: var(--warning-color);
 }
 .verify-group-title {
-  margin-top: var(--space-sm);
+  margin: 0;
   font-family: var(--font-mono);
   font-size: var(--fs-md);
   color: var(--color-text-secondary);
-}
-.verify-group .verify-check-item {
-  padding-left: 20px;
+  overflow-wrap: anywhere;
 }
 
 /* code, diff, chips: scroll inside the block only */
-.ssh-command-wrapper,
-.wz-code {
+.ssh-command-wrapper {
   display: flex;
   align-items: stretch;
   min-width: 0;
@@ -423,7 +368,6 @@
   border-radius: var(--border-radius-sm);
 }
 .ssh-hint-command,
-.wz-code pre,
 .wz-diff {
   margin: 0;
   min-width: 0;
@@ -431,25 +375,26 @@
   font: var(--fs-md)/1.5 var(--font-mono);
   color: var(--text-primary);
 }
-.ssh-hint-command,
-.wz-code pre {
+.ssh-hint-command {
   flex: 1 1 0;
   padding: 12px var(--space-md);
 }
-.ssh-copy-btn {
-  flex: none;
-  width: var(--touch-target-min);
-  border-left: 1px solid var(--border-color);
-  border-radius: 0 var(--border-radius-sm) var(--border-radius-sm) 0;
-  color: var(--color-text-secondary);
+.ssh-command {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
 }
-.ssh-copy-btn:hover,
+.ssh-command .ui-field-error {
+  margin: 0;
+}
+.ssh-command-wrapper .ssh-copy-btn {
+  min-height: 0;
+  border-left-color: var(--border-color);
+  border-radius: 0 var(--border-radius-sm) var(--border-radius-sm) 0;
+}
 .ssh-copy-btn.copied {
-  color: var(--color-text-primary);
-  background: var(--color-bg-dark);
+  color: var(--color-success);
 }
 .wz-diff {
   padding: 12px var(--space-md);
@@ -459,10 +404,6 @@
   font-size: var(--fs-small);
   line-height: 1.6;
 }
-.wz-diff .add {
-  color: var(--color-success);
-}
-
 /* risk cards (option cards with a selected state) */
 .risk-card {
   box-sizing: border-box;
@@ -679,28 +620,75 @@
   font-weight: var(--font-weight-medium);
   color: var(--text-primary);
 }
+/* addresses in the technical voice; the rest of the field is .ui-input (long values scroll inside) */
 .config-input,
 .hosts-input,
 .ntp-input {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  min-height: var(--touch-target-min);
-  padding: 0 12px;
-  background: var(--color-bg-dark);
-  color: var(--text-primary);
-  border: 1px solid var(--ui-control-border);
-  border-radius: var(--border-radius-sm);
-  font: var(--fs-lg) var(--font-mono); /* >=16px: no iOS zoom; long values scroll inside */
+  font-family: var(--font-mono);
 }
-.config-input[aria-invalid="true"],
+.config-input:focus,
 .hosts-input:focus,
 .ntp-input:focus {
-  border-color: var(--primary-color); /* same as the config input */
+  border-color: var(--primary-color);
 }
-.hosts-input[aria-invalid="true"],
-.ntp-input[aria-invalid="true"] {
-  border-color: var(--color-danger);
+
+/* background to a decision, on demand */
+.wz-details {
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+.wz-details > summary {
+  display: list-item;
+  padding: 12px 0;
+  cursor: pointer;
+  color: var(--primary-text);
+}
+.wz-details > p {
+  margin: 0;
+}
+
+/* numbered instructions: rows with a divider */
+.wz-steps {
+  counter-reset: wz-step;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wz-steps > li {
+  counter-increment: wz-step;
+  position: relative;
+  min-width: 0;
+  min-height: 24px;
+  padding: 12px 0 12px 40px;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--text-primary);
+  overflow-wrap: break-word;
+}
+.wz-steps > li + li {
+  border-top: 1px solid var(--border-color);
+}
+.wz-steps > li::before {
+  content: counter(wz-step);
+  position: absolute;
+  left: 0;
+  top: 10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(var(--primary-rgb), 0.18);
+  color: var(--primary-text);
+  font-size: var(--fs-small);
+  font-weight: var(--font-weight-bold);
+}
+.wz-steps p {
+  margin: 0;
+  font-size: var(--fs-md);
+  color: var(--color-text-secondary);
 }
 .wz-hint {
   font-size: var(--fs-small);
@@ -711,8 +699,6 @@
 
 /* notice on top of the page in development builds only */
 .global-demo-banner {
-  max-width: var(--wz-frame);
-  margin: 0 auto var(--space-lg);
   padding: var(--space-sm) var(--space-md);
   background: rgba(var(--warning-rgb), 0.1);
   border: 1px solid rgba(var(--warning-rgb), 0.5);
@@ -722,120 +708,20 @@
   color: var(--color-text-primary);
 }
 
-/* ---------- Page states ---------- */
-.wizard-loading,
-.wizard-empty-state {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 600px;
-  min-height: 0;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-md);
-  text-align: center;
-  background: var(--color-bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--border-radius-lg);
-  padding: 40px var(--space-lg);
-}
-.setup-wizard-page > .wizard-loading,
-.setup-wizard-page > .wizard-empty-state {
-  width: calc(100% - 2 * var(--space-md));
-}
-.loading-message {
-  margin: 0;
-  font-size: var(--fs-h3);
-  color: var(--text-primary);
-}
-.wizard-empty-state .empty-icon {
-  width: 64px;
-  height: 64px;
-  margin: 0;
-  opacity: 1;
-  border-radius: var(--border-radius-lg);
-  background: var(--bg-tertiary);
-  color: var(--color-text-secondary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.wizard-empty-state h2 {
-  margin: 0;
-  font-size: var(--fs-2xl);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
-}
-.wizard-empty-state p {
-  margin: 0;
-  max-width: 44ch;
-  font-size: var(--fs-body);
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-  text-wrap: pretty;
-}
-.wizard-empty-hint {
-  margin: 0;
-}
-.wizard-empty-state .btn-primary {
-  width: 100%;
-  max-width: 320px;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .risk-card {
     transition: none;
   }
 }
 
-/* ===================================================================
-   Stage 2 additions: shared status/result idioms (moved out of the step CSS files).
-   Replaces the duplicated .error-icon, .error-content, .success-icon, .success-title,
-   .success-message, .spinner(-large) and .btn-* rules in Step2-Step5 CSS.
-   =================================================================== */
-.error-icon,
-.warning-icon,
+/* ---------- Result card: icon and title in one row, everything else over the full width ---------- */
 .success-icon {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  margin: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: inherit;
-  line-height: 1;
-}
-.error-icon {
-  color: var(--color-danger);
-}
-.warning-icon {
-  color: var(--warning-color);
-}
-.success-icon {
+  width: 32px;
+  height: 32px;
   color: var(--color-success);
-}
-.error-content,
-.warning-content {
-  flex: 1;
-  min-width: 0;
-}
-.error-content strong,
-.warning-content strong {
-  display: block;
-  margin-bottom: var(--space-xs);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
-}
-.error-content p,
-.warning-content p {
-  margin: 0;
-  font-size: var(--fs-md);
-  line-height: 1.5;
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
 }
 .success-title {
   margin: 0;
@@ -851,8 +737,6 @@
   line-height: 1.5;
   color: var(--text-primary);
 }
-
-/* result card: icon + title on one row, all other children full width */
 .wz-result {
   display: grid;
   grid-template-columns: 32px minmax(0, 1fr);
@@ -869,8 +753,6 @@
 }
 .wz-result > .success-icon {
   grid-column: 1;
-  width: 32px;
-  height: 32px;
 }
 .wz-result > .success-title {
   grid-column: 2;
@@ -881,80 +763,35 @@
   }
 }
 
-/* ===================================================================
-   Stage 3 additions
-   =================================================================== */
-/* WizardStep always renders the action bar; without any button (completion step) it must not leave a divider and padding behind. */
+/* The step without any button (none left) shows no divider and no padding */
 .wizard-step-actions:not(:has(button)) {
   display: none;
 }
 
-/* warning variant of the shared result card (verification failed) and its icon/title/message */
-.failed-icon {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  margin: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--warning-color);
-  line-height: 1;
-}
-.failed-title {
-  margin: 0;
-  align-self: center;
-  font-size: var(--fs-xl);
-  line-height: 1.3;
-  font-weight: var(--font-weight-bold);
-  color: var(--warning-color);
-}
-.failed-message {
-  margin: 0;
-  font-size: var(--fs-body);
-  line-height: 1.5;
-  color: var(--text-primary);
-}
-.wz-result--warning {
-  background: rgba(var(--warning-rgb), 0.1);
-  border-color: rgba(var(--warning-rgb), 0.5);
-}
-.wz-result > .failed-icon {
-  grid-column: 1;
-  width: 32px;
-  height: 32px;
-}
-.wz-result > .failed-title {
-  grid-column: 2;
-}
-
-/* ===================================================================
-   Stage 4 additions (restore wizard)
-   =================================================================== */
-
 /* text and action rows inside a status box */
 .wz-status-actions {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 12px;
   margin-top: 12px;
 }
 .wz-status-actions .btn,
 .wz-status-body > .btn {
   width: 100%;
-}
-@media (min-width: 601px) {
-  .wz-status-actions {
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
-  .wz-status-actions .btn,
-  .wz-status-body > .btn {
-    width: auto;
-  }
+  padding-inline: var(--space-sm); /* full width: the text needs the room, not the padding */
 }
 .wz-status-body > .btn {
   margin-top: 12px;
+}
+@media (min-width: 601px) {
+  .wz-status-actions .btn,
+  .wz-status-body > .btn {
+    align-self: flex-start;
+    width: auto;
+    max-width: 100%;
+    padding-inline: 20px;
+  }
 }
 
 a.device-icon {
@@ -965,41 +802,6 @@ a.device-icon:hover {
   background: var(--border-color);
 }
 
-/* Wizard frame: one card, 560 px wide on desktop */
-.setup-wizard-page > .device-info-header {
-  max-width: var(--wz-frame);
-}
-@media (min-width: 769px) {
-  .setup-wizard-page {
-    padding-top: var(--space-lg);
-  }
-  .setup-wizard-page > .device-info-header,
-  .setup-wizard-page > .wz-page-title {
-    box-sizing: border-box;
-    width: calc(100% - 2 * var(--space-lg));
-    max-width: var(--wz-frame);
-    margin-inline: auto;
-  }
-  .wizard-content-v2 {
-    max-width: calc(var(--wz-frame) + 2 * var(--space-lg));
-  }
-  /* page header like Devices and Zones */
-  .setup-wizard-page > .wz-page-title {
-    position: static;
-    height: auto;
-    padding: 0;
-    margin-top: 0;
-    margin-bottom: var(--space-lg);
-    overflow: visible;
-    clip: auto;
-    white-space: normal;
-    font-size: var(--fs-h1);
-    line-height: 1.2;
-    font-weight: var(--font-weight-bold);
-    color: var(--color-text-primary);
-    text-wrap: balance;
-  }
-}
 /* readable line length for long text only */
 .wizard-step-description,
 .backup-info,

@@ -131,7 +131,14 @@ describe("Restore Wizard — Clean Restore Happy Path (T059)", () => {
 
     // Step 2: Choose Clean Restore
     cy.contains(".wz-radio", "Saubere Wiederherstellung").click();
-    cy.contains("button", "Weiter").click();
+    cy.contains("button", "Wiederherstellen").click();
+
+    // The question names the speaker and the lost presets; nothing was sent yet
+    cy.get('[role="alertdialog"]')
+      .should("contain", MOCK_DEVICE.name)
+      .and("contain", "Alle Presets auf dem Lautsprecher werden gelöscht");
+    cy.get("@executeRestore.all").should("have.length", 0);
+    cy.get('[data-testid="confirm-dialog-confirm"]').click();
 
     // Step 3: Execution starts automatically
     cy.wait("@executeRestore");
@@ -257,7 +264,9 @@ describe("Restore Wizard — Backup Restore Happy Path (T060)", () => {
     cy.contains(".wz-radio-sub", "Diese Sicherung wird verwendet").should("be.visible");
 
     // Go on with that backup
-    cy.contains("button", "Weiter").click();
+    cy.contains("button", "Wiederherstellen").click();
+    cy.get('[role="alertdialog"]').should("contain", "durch die gewählte Sicherung ersetzt");
+    cy.get('[data-testid="confirm-dialog-confirm"]').click();
 
     // Step 4: Execution runs
     cy.wait("@executeRestore");
@@ -273,9 +282,9 @@ describe("Restore Wizard — Backup Restore Happy Path (T060)", () => {
     cy.contains("button", "Jetzt prüfen").click();
     cy.wait("@diagnosis");
     cy.contains(/Ergebnis ist daher unbekannt/i, { timeout: 10000 }).should("be.visible");
-    cy.contains("button", /ich kann es sehen/i).click();
+    cy.contains("button", "Lautsprecher ist zurück").click();
 
-    // Completion screen
-    cy.contains(/Wiederherstellung abgeschlossen/i).should("be.visible");
+    // Completion screen: nobody confirmed the restore, so it does not claim success
+    cy.contains("h2", "Ergebnis nicht bestätigt").should("be.visible");
   });
 });

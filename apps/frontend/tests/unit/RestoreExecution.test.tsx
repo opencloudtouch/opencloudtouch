@@ -4,6 +4,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent, act } from "@testing-library/react";
 import React from "react";
+import { ApiError } from "../../src/api/types";
 import { expectNoRawText } from "./helpers/translatedError";
 
 const mockRestore = vi.fn();
@@ -47,6 +48,7 @@ describe("RestoreExecution", () => {
     backupSet: null,
     onComplete: vi.fn(),
     onPrevious: vi.fn(),
+    onRetry: vi.fn(),
   };
 
   beforeEach(() => {
@@ -81,12 +83,14 @@ describe("RestoreExecution", () => {
   });
 
   it("shows error when restore fails", async () => {
-    mockError = new Error("SSH timeout");
+    mockError = new ApiError("SSH timeout", { status: 503, code: "device_unreachable" });
     const { default: RestoreExecution } =
       await import("../../src/components/wizard/RestoreExecution");
     render(<RestoreExecution {...defaultProps} />);
     expectNoRawText(document, "SSH timeout");
-    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/Restore failed/);
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(defaultProps.onRetry).toHaveBeenCalledTimes(1);
   });
 
   it("shows step results when restore completes", async () => {
@@ -214,18 +218,21 @@ describe("RestoreExecution", () => {
     });
   });
 
-  it("reports the running state and shows the do-not-restart warning", async () => {
+  it("reports the running state to the wizard and shows the do-not-restart warning", async () => {
     mockIsPending = true;
-    const onRunningChange = vi.fn();
+    const reportBusy = vi.fn();
+    const { WizardBusyContext } = await import("../../src/hooks/useWizardState");
     const { default: RestoreExecution } =
       await import("../../src/components/wizard/RestoreExecution");
     const { unmount } = render(
-      <RestoreExecution {...defaultProps} onRunningChange={onRunningChange} />
+      <WizardBusyContext value={reportBusy}>
+        <RestoreExecution {...defaultProps} />
+      </WizardBusyContext>
     );
-    expect(onRunningChange).toHaveBeenLastCalledWith(true);
-    expect(screen.getByText(/do not restart the device/i)).toBeInTheDocument();
+    expect(reportBusy).toHaveBeenLastCalledWith(true);
+    expect(screen.getByText(/do not restart the speaker/i)).toBeInTheDocument();
     unmount();
-    expect(onRunningChange).toHaveBeenLastCalledWith(false);
+    expect(reportBusy).toHaveBeenLastCalledWith(false);
   });
 
   it("going back from the check shows the finished restore and does not start it again (plan W8)", async () => {

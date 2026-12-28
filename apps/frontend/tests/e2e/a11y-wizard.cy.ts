@@ -117,6 +117,7 @@ describe("Accessibility: wizard dynamic states", { retries: 0 }, () => {
       assertNoAxeViolations(`restore-scan@${width}`);
 
       cy.get(".wizard-btn-next:not([disabled])").click();
+      cy.get('[data-testid="confirm-dialog-confirm"]').click();
       cy.get(".restore-execution__steps").should("be.visible");
       assertNoAxeViolations(`restore-execution (with a failed step)@${width}`);
 
@@ -143,6 +144,7 @@ describe("Accessibility: wizard dynamic states", { retries: 0 }, () => {
       visitDe(`/setup-wizard?deviceId=${DEVICE.device_id}&mode=restore`);
       cy.get(".wz-radio").eq(0).click();
       cy.get(".wizard-btn-next").click();
+      cy.get('[data-testid="confirm-dialog-confirm"]').click();
       cy.get(".restore-execution__progress").should("be.visible");
       assertNoAxeViolations(`restore-running@${width}`);
       cy.get(".restore-execution__failed", { timeout: 15000 }).should("be.visible");
@@ -160,6 +162,7 @@ describe("Accessibility: wizard dynamic states", { retries: 0 }, () => {
       visitDe(`/setup-wizard?deviceId=${DEVICE.device_id}&mode=restore`);
       cy.get(".wz-radio").eq(0).click();
       cy.get(".wizard-btn-next").click();
+      cy.get('[data-testid="confirm-dialog-confirm"]').click();
       cy.get(".restore-execution__steps").should("be.visible");
       cy.get(".wizard-btn-next:not([disabled])").click();
       cy.get('.restore-verification__state[data-phase="waiting_offline"]').should("be.visible");

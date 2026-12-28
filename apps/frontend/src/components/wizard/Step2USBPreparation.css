@@ -6,7 +6,7 @@
   min-width: 0;
 }
 
-/* device info */
+/* what the speaker needs: icon and facts, the hints below them over the full width */
 .usb-device-info {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr);
@@ -31,21 +31,17 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-xs);
   font-size: var(--fs-body);
   line-height: 1.5;
   color: var(--text-primary);
 }
-.usb-device-needs {
-  overflow-wrap: anywhere;
-}
 .usb-device-line {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--space-xs);
   font-size: var(--fs-md);
   color: var(--color-text-secondary);
-  overflow-wrap: anywhere;
 }
 .usb-device-line svg {
   flex: none;
@@ -53,16 +49,16 @@
 }
 .usb-dual-hint,
 .usb-adapter-hint {
-  margin-top: 6px;
-  padding: 12px;
-  border-radius: var(--border-radius-sm);
-  background: var(--color-bg-darker);
-  border: 1px solid var(--border-color);
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding-top: 12px;
+  border-top: 1px solid rgba(var(--primary-rgb), 0.45);
   font-size: var(--fs-md);
   line-height: 1.5;
   color: var(--text-primary);
 }
-.usb-dual-hint {
+.usb-dual-hint,
+.usb-adapter-text {
   display: flex;
   gap: var(--space-sm);
   align-items: flex-start;
@@ -74,16 +70,15 @@
   color: var(--primary-text);
 }
 .usb-adapter-text {
-  display: flex;
-  gap: var(--space-sm);
-  align-items: flex-start;
   margin: 0 0 var(--space-xs);
 }
 .usb-adapter-links {
   display: flex;
   flex-direction: column;
+  gap: var(--space-sm);
   margin: 0;
   padding: 0;
+  list-style: none;
 }
 .usb-adapter-links li {
   display: flex;
@@ -94,12 +89,14 @@
 .usb-adapter-links a {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-xs);
   min-height: var(--touch-target-min);
   color: var(--primary-text);
   text-decoration: underline;
   text-underline-offset: 2px;
-  overflow-wrap: anywhere;
+}
+.usb-adapter-links svg {
+  flex: none;
 }
 .usb-adapter-links a:hover {
   color: var(--color-text-primary);
@@ -128,7 +125,6 @@
 .usb-section-title-text {
   min-width: 0;
   padding-top: var(--space-xs);
-  overflow-wrap: anywhere;
 }
 .usb-section-number {
   flex: none;
@@ -146,104 +142,63 @@
 .usb-section-description {
   margin: 0;
   font-size: var(--fs-body);
-  line-height: 1.6;
+  line-height: 1.5;
   color: var(--color-text-secondary);
-  overflow-wrap: anywhere;
 }
 .usb-section-description code,
 .usb-section-description strong {
   color: var(--text-primary);
 }
 .usb-section-description code {
-  padding: 2px 6px;
+  padding: 2px var(--space-xs);
   background: var(--surface-color);
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius-sm);
   font: var(--fs-md) var(--font-mono);
 }
 
-/* platform header: title / label / select. Phone = stacked, select full width, never beyond the card. */
+/* title over the full width, below it the question and its select: side by side where both fit */
 .usb-section-header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-sm) 12px;
   align-items: center;
+}
+.usb-section-header .usb-section-title {
+  flex: 1 1 100%;
 }
 .usb-platform-label {
   font-size: var(--fs-md);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-secondary);
 }
-.usb-platform-select:hover {
-  border-color: var(--primary-color);
-}
-@media (min-width: 601px) {
-  .usb-section-header {
-    grid-template-columns: minmax(0, 1fr) auto minmax(150px, 190px);
-  }
-}
-
-/* instruction list */
-.usb-instruction-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-  counter-reset: usb-step;
-  margin: 0;
-  padding: 0;
-}
-.usb-instruction-item {
-  counter-increment: usb-step;
-  position: relative;
-  min-height: var(--touch-target-min);
-  display: flex;
-  align-items: center;
-  padding: 10px 12px 10px 52px;
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
-  border-radius: var(--border-radius-sm);
-  font-size: var(--fs-body);
-  line-height: 1.5;
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
-}
-.usb-instruction-item::before {
-  content: counter(usb-step);
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(var(--primary-rgb), 0.18);
-  color: var(--primary-text);
-  font-size: var(--fs-small);
-  font-weight: var(--font-weight-bold);
+.usb-platform-select {
+  flex: 1 1 190px;
+  width: auto;
 }
 
 /* verify checklist */
 .usb-checklist {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-sm);
 }
 .usb-checklist-item {
   display: flex;
   align-items: center;
   gap: 12px;
   min-height: var(--touch-target-min);
-  padding: 10px 12px;
+  padding: var(--space-sm) 12px;
   background: var(--surface-color);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--ui-control-border);
   border-radius: var(--border-radius-sm);
   font-size: var(--fs-body);
   line-height: 1.4;
   cursor: pointer;
-  overflow-wrap: anywhere;
+}
+.usb-checklist-item > span,
+.usb-checklist-item > strong {
+  min-width: 0;
 }
 .usb-checklist-item:hover {
   border-color: var(--primary-color);

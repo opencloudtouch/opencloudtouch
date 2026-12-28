@@ -35,10 +35,10 @@ test("the backup step keeps its result on Back and offers a repeat as second cho
   await expect(back).toBeDisabled();
   await expect(page.getByText("Zurück ist möglich, sobald der Schritt fertig ist.")).toBeVisible();
 
-  await expect(page.getByText("Backup erstellt", { exact: true })).toBeVisible({
+  await expect(page.getByRole("heading", { name: "Backup erstellt" })).toBeVisible({
     timeout: 5 * 60000,
   });
-  const again = page.getByRole("button", { name: "Weiteres Backup erstellen" });
+  const again = page.getByRole("button", { name: "Erneut sichern" });
   await expect(again).toBeVisible();
   await expect(page.locator(".wz-repeat").filter({ has: again })).toBeVisible();
   await expect(back).toBeEnabled();
@@ -48,8 +48,8 @@ test("the backup step keeps its result on Back and offers a repeat as second cho
   // The SSH step asks again because the test entered the wizard behind it
   await page.getByRole("button", { name: "Jetzt prüfen" }).click();
   await expect(page.getByText("SSH verfügbar", { exact: true })).toBeVisible({ timeout: 60000 });
-  await page.getByRole("button", { name: "Nicht dauerhaft halten" }).click();
+  await page.getByRole("radio", { name: /Nicht dauerhaft halten/ }).check();
   await page.getByRole("button", { name: "Weiter", exact: true }).click();
-  await expect(page.getByText("Backup erstellt", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Weiteres Backup erstellen" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Backup erstellt" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Erneut sichern" })).toBeVisible();
 });
