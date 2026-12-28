@@ -94,11 +94,16 @@
   .nav-link {
     padding-inline: var(--space-sm);
   }
-  /* the active entry is never squeezed below its label */
+  /* the active entry is never squeezed below its label. Only when a very large font leaves no room
+     next to the four icons the label ends in "…" (tooltip and screen readers keep it) */
   .nav-link[aria-current="page"] {
     flex-shrink: 0;
+    max-width: calc(100% - 4 * (var(--touch-target-min) + var(--space-xs)));
   }
   .nav-link[aria-current="page"] .nav-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
   .nav-link[aria-current="page"]::after {

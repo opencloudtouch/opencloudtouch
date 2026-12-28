@@ -20,7 +20,10 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-sm);
-  padding: 0 20px;
+  max-width: 100%;
+  padding: var(--space-xs) 20px; /* vertical only felt by a label of several lines */
+  text-align: center;
+  overflow-wrap: break-word;
   border-radius: var(--border-radius-sm);
   border: 1px solid transparent;
   font-size: var(--fs-lg);
@@ -123,7 +126,7 @@
   background: rgba(var(--danger-rgb), 0.12);
 }
 .btn-sm {
-  padding: 0 var(--space-md);
+  padding: var(--space-xs) var(--space-md);
   font-size: var(--fs-md);
 } /* height stays >= 44px */
 .btn-icon {
@@ -178,6 +181,11 @@
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
   text-wrap: balance;
+}
+.ui-h1,
+.ui-h2,
+.ui-h3 {
+  overflow-wrap: break-word; /* a word wider than the page breaks instead of leaving it */
 }
 .ui-h2 {
   margin: 0;
@@ -650,6 +658,8 @@ fieldset.ui-chips {
 .ui-state h1,
 .ui-state h2 {
   margin: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
   font-size: var(--fs-h2);
   line-height: 1.25;
   font-weight: var(--font-weight-bold);
