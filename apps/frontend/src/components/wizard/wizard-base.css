@@ -30,6 +30,16 @@
 .setup-wizard-page > .wz-back {
   display: flex;
 }
+.setup-wizard-page > .wz-back span:last-child {
+  min-width: 0; /* a long speaker name wraps instead of leaving the screen */
+}
+/* a word that is wider than its column (200 % text, long names) breaks instead of leaving the card */
+.setup-wizard-page > .wz-page-title,
+.setup-wizard-page > .wz-back,
+.setup-wizard-page > .device-info-header,
+.setup-wizard-page > .wizard-content-v2 {
+  overflow-wrap: anywhere;
+}
 .setup-wizard-page > .device-info-header {
   margin-bottom: var(--space-lg);
 }
@@ -161,6 +171,7 @@
 
 /* ---------- 4.4 Step frame ---------- */
 .wizard-step {
+  position: relative; /* holds the visually hidden result: without it the page scrolls past its end */
   display: flex;
   flex-direction: column;
   gap: 20px;
