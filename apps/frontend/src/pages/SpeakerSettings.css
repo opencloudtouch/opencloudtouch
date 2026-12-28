@@ -47,6 +47,10 @@
   align-items: center;
   gap: var(--space-sm);
 }
+/* The text beside the icon may get narrower than its longest word: not every browser has a hyphen for it */
+.ui-h2.ss-card-title {
+  overflow-wrap: anywhere;
+}
 .ss-card-icon {
   display: flex;
   flex: none;

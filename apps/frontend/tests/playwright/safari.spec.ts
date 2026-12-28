@@ -229,3 +229,21 @@ test("a failed request is explained in words, not in those of the browser", asyn
   await expect(page.locator(".rs-dock [role=alert]")).toBeVisible();
   expect(await page.locator("body").innerText()).not.toMatch(/load failed|failed to fetch/i);
 });
+
+test("a long card title stays in its card without hyphenation", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await open(page, "/about");
+  await expect(page.locator("h1")).toBeVisible();
+  const over = await page.locator("main").evaluate((main) => {
+    main.innerHTML = `<div class="ss" lang="de"><section class="ui-card ss-card">
+      <h2 class="ui-h2 ss-card-title" style="font-size: 40px; hyphens: none">
+        <span class="ss-card-icon"><svg width="22" height="22"></svg></span>Lautsprecher</h2>
+      </section></div>`;
+    const range = document.createRange();
+    range.selectNodeContents(main.querySelector("h2")!);
+    return (
+      range.getBoundingClientRect().right - main.querySelector("h2")!.getBoundingClientRect().right
+    );
+  });
+  expect(over).toBeLessThanOrEqual(1);
+});
