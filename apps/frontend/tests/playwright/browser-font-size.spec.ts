@@ -1,5 +1,5 @@
 /**
- * Text follows the font size set in the browser (UA-147, re-test guide T206): it grows and shrinks,
+ * Text follows the font size set in the browser (UA-147, re-test guide T208): it grows and shrinks,
  * nothing is cut off or leaves the screen, text fields never go below 16 px (iOS would zoom the page
  * on focus). The setting is emulated by the root font size, which rem starts from in the same way.
  * All pages and languages: profiles text75 to text200 of the UI audit.

@@ -1,7 +1,7 @@
 /** Merges the scenario files into issues.json, groups.json and summary.md, and prints the summary. */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { OUT, RESULTS } from "./paths";
+import { BROWSER, OUT, RESULTS } from "./paths";
 import { notReachable } from "./scenarios/notReachable";
 import type { Issue, ScenarioResult } from "./types";
 
@@ -78,7 +78,7 @@ export default function report() {
   const failed = results.filter((r) => r.status !== "audited");
   const unmocked = [...new Set(results.flatMap((r) => r.unmockedRequests))];
   const summary = [
-    "# UI audit",
+    `# UI audit (${BROWSER})`,
     `${results.length} scenarios, ${results.reduce((n, r) => n + r.cells, 0)} cells, ` +
       `${issues.length} issues (${groups.length} distinct elements), ` +
       `${Math.round(results.reduce((n, r) => n + r.seconds, 0) / 60)} worker minutes.`,
@@ -90,6 +90,9 @@ export default function report() {
     failed.map((r) => `- ${r.id}: ${(r.error ?? "").split("\n")[0]}`).join("\n") || "none",
     "## States the audit cannot reach",
     notReachable.map((n) => `- ${n.state}: ${n.why}`).join("\n"),
+    ...(BROWSER === "webkit"
+      ? ["## Not measurable in WebKit", "- Forced colours: the profiles forced and axe-forced."]
+      : []),
     ...(unmocked.length
       ? ["## Requests without a mock", unmocked.map((u) => `- ${u}`).join("\n")]
       : []),

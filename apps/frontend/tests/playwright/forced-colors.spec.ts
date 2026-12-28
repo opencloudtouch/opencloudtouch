@@ -37,6 +37,11 @@ async function mockApi(page: Page) {
   });
 }
 
+test.skip(
+  ({ browserName }) => browserName !== "chromium",
+  "WebKit answers the media query but does not replace the author's colours"
+);
+
 test("shuffle and repeat show their on-state with system colours in forced-colors mode", async ({
   page,
 }) => {

@@ -6,7 +6,9 @@
  *   AUDIT_SCENARIO=dlna-play npm run audit:ui           scenarios whose id contains the text
  *   AUDIT_PROFILE=widths,axe npm run audit:ui           some profiles (see matrix.ts)
  *   AUDIT_PROFILE=screens ...                           only reach the states and take screenshots
+ *   AUDIT_BROWSER=webkit npm run audit:ui               WebKit as an iPhone, in .out/ui-audit-webkit/
  *   PW_CHROMIUM_PATH=/usr/bin/google-chrome             a browser other than Playwright's own
+ *   AUDIT_DPR=3                                         WebKit with the pixel ratio of the iPhone (1)
  *   AUDIT_WORKERS, AUDIT_PORT                           parallel pages (2), preview port (4183)
  *
  * A run of some scenarios or areas updates their results and keeps the others; a run of some
@@ -33,7 +35,7 @@ import {
   SCREEN_WIDTHS,
   TEXT_SIZES,
 } from "./matrix";
-import { CHECKS_BUNDLE, RESULTS, SCREENS } from "./paths";
+import { BROWSER, CHECKS_BUNDLE, RESULTS, SCREENS } from "./paths";
 import type { FocusStop, Phrase } from "./pageChecks";
 import { scenarios } from "./scenarios";
 import type { Cell, Issue, RawIssue, Scenario, ScenarioResult } from "./types";
@@ -56,6 +58,9 @@ const selected = scenarios.filter(
     (!wantedIds.length || wantedIds.some((id) => s.id.includes(id))) &&
     (!wantedAreas.length || wantedAreas.includes(s.area))
 );
+
+/** WebKit answers the media query of forced colours but keeps the author's colours. */
+const hasForcedColors = BROWSER === "chromium";
 
 const MAX_TAB_STOPS = 90;
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
@@ -142,6 +147,7 @@ async function measure(page: Page, cell: Cell, findings: Findings, overlay: stri
 async function layout(page: Page, scenario: Scenario, findings: Findings) {
   for (const cell of layoutCells(scenario.matrix ?? "full").filter((c) => wants(c.profile))) {
     const { profile } = cell;
+    if (profile === "forced" && !hasForcedColors) continue;
     if (profile === "motion") await page.emulateMedia({ reducedMotion: "reduce" });
     if (profile === "forced") await page.emulateMedia({ forcedColors: "active" });
     await measure(page, cell, findings, overlayOf(scenario));
@@ -234,7 +240,7 @@ async function axe(page: Page, scenario: Scenario, findings: Findings) {
       height: heightFor(width),
       locale: BASE_LOCALE,
     };
-    if (scenario.matrix === "compact" && forced) continue;
+    if (forced && (scenario.matrix === "compact" || !hasForcedColors)) continue;
     await page.setViewportSize({ width, height: cell.height });
     if (forced) await page.emulateMedia({ forcedColors: "active" });
     await page.evaluate(() => window.__checks.settle());
@@ -423,10 +429,12 @@ async function rootFontSize(page: Page): Promise<[Cell, RawIssue[]]> {
 
 async function screenshots(page: Page, scenario: Scenario) {
   await page.setViewportSize({ width: 375, height: heightFor(375) });
-  await page.emulateMedia({ forcedColors: "active" });
-  await page.evaluate(() => window.__checks.settle());
-  await page.screenshot({ path: join(SCREENS, `${scenario.id}-375-forced.png`) });
-  await page.emulateMedia({ forcedColors: null });
+  if (hasForcedColors) {
+    await page.emulateMedia({ forcedColors: "active" });
+    await page.evaluate(() => window.__checks.settle());
+    await page.screenshot({ path: join(SCREENS, `${scenario.id}-375-forced.png`) });
+    await page.emulateMedia({ forcedColors: null });
+  }
   for (const width of SCREEN_WIDTHS) {
     await page.setViewportSize({ width, height: heightFor(width) });
     await page.evaluate(() => window.__checks.settle());
@@ -483,6 +491,9 @@ for (const scenario of selected) {
       const { page } = open;
       const loaded = open;
       await injectChecks(page);
+      // first of all: a screenshot makes WebKit apply all styles afresh
+      const start: Cell = { profile: "open", ...viewport, locale: BASE_LOCALE };
+      findings.add(start, await page.evaluate(() => window.__checks.staleStyles()));
       if (wants("screens"))
         await phase("screens", async () => {
           await screenshots(page, scenario);

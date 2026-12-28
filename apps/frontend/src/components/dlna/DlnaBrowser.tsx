@@ -731,8 +731,10 @@ function useStickyClearance(filterRef: RefObject<HTMLDivElement | null>) {
     if (!scroller) return;
     const update = () => {
       const { position, top } = getComputedStyle(filter);
+      // the sticky offset counts from below the padding of the scroll area
+      const padding = Number.parseFloat(getComputedStyle(scroller).paddingTop) || 0;
       const covered =
-        position === "sticky" ? filter.offsetHeight + (Number.parseFloat(top) || 0) : 0;
+        position === "sticky" ? filter.offsetHeight + (Number.parseFloat(top) || 0) + padding : 0;
       scroller.style.scrollPaddingTop = `${covered + 8}px`;
     };
     const observer = new ResizeObserver(update);

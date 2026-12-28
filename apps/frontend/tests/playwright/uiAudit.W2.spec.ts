@@ -82,6 +82,21 @@ test.describe("F-01: the retry button of a failed start", () => {
 });
 
 const SERVER = { server_id: "n", name: "Nas", state: "ready", discovered: true, host: null };
+const BROWSE_PAGE = {
+  server_id: "n",
+  object_id: "0",
+  items: Array.from({ length: 40 }, (_, i) => ({
+    id: `t${i}`,
+    parent_id: "0",
+    title: `Track ${i}`,
+    is_container: false,
+  })),
+  starting_index: 0,
+  number_returned: 40,
+  total_matches: 40,
+  next_index: 40,
+  has_more: false,
+};
 const DLNA: Answers = {
   "/api/dlna/native": {
     json: {
@@ -93,23 +108,7 @@ const DLNA: Answers = {
   "/api/dlna/search-settings": {
     json: [{ server_id: "h", name: "TV", hidden: true, state: "ok", enabled: true }],
   },
-  "/browse": {
-    json: {
-      server_id: "n",
-      object_id: "0",
-      items: Array.from({ length: 40 }, (_, i) => ({
-        id: `t${i}`,
-        parent_id: "0",
-        title: `Track ${i}`,
-        is_container: false,
-      })),
-      starting_index: 0,
-      number_returned: 40,
-      total_matches: 40,
-      next_index: 40,
-      has_more: false,
-    },
-  },
+  "/browse": { json: BROWSE_PAGE },
 };
 const STATIONS: Answers = {
   "/api/radio/search": {
@@ -145,6 +144,62 @@ test("the sticky filter never covers the focused row (UA-020)", async ({ page })
     );
     expect(gap, `stop ${i}`).toBeGreaterThanOrEqual(0);
   }
+});
+
+test("nothing of the list shows above the sticky filter (F-02)", async ({ page }) => {
+  await page.setViewportSize({ width: 402, height: 740 });
+  const folder = { id: "f", parent_id: "0", title: "Mixed", is_container: true };
+  await open(page, "en", {
+    ...DLNA,
+    "/browse": {
+      json: { ...BROWSE_PAGE, items: [folder, ...BROWSE_PAGE.items], total_matches: 41 },
+    },
+    "/first-child-audio": {
+      json: { first_child_is_audio: false, first_child_is_container: true },
+    },
+  });
+  await openMediaServers(page);
+  await page.getByRole("button", { name: "Open Nas" }).click();
+  const scroller = page.locator(".rs-dlna");
+  /** From the divider to the search field: its distance, and what is on top in each pixel row. */
+  const head = (scrollTop: number) =>
+    scroller.evaluate((el, top) => {
+      el.scrollTop = top;
+      const edge = el.getBoundingClientRect().top + el.clientTop;
+      const field = el.querySelector(".dlb-filter input")!.getBoundingClientRect();
+      const foreign: number[] = [];
+      for (let y = Math.ceil(edge); y < field.top; y++)
+        if (!document.elementFromPoint(field.left + 60, y)?.closest(".dlb-filter"))
+          foreign.push(y - edge);
+      return { distance: field.top - edge, foreign };
+    }, scrollTop);
+  const check = async (state: string) => {
+    await expect(page.locator(".dlb-filter")).toHaveCSS("position", "sticky");
+    for (const shift of [0, 0.25, 0.5, 0.75])
+      for (const top of [120, 333.5, 700]) {
+        await page.locator(".rs-bar").evaluate((el, px) => (el.style.marginTop = `${px}px`), shift);
+        const { distance, foreign } = await head(top);
+        expect(foreign, `${state}, ${shift}/${top}: rows above the field`).toEqual([]);
+        expect(distance, `${state}, ${shift}/${top}: field under the divider`).toBeCloseTo(8, 0);
+      }
+    return (await head(0)).distance;
+  };
+  const before = await check("folder");
+  // A warning above the list comes and goes. With a :has() rule for the top space WebKit kept the
+  // state without the warning, which then stuck to the divider.
+  await head(0);
+  await page.getByRole("button", { name: /Mixed/ }).nth(1).click();
+  const warning = page.locator(".dlp > .wz-status");
+  await expect(warning).toBeVisible();
+  await head(0);
+  const space = await warning.evaluate((el) => {
+    const pane = el.closest(".rs-dlna")!;
+    return el.getBoundingClientRect().top - pane.getBoundingClientRect().top - pane.clientTop;
+  });
+  expect(space, "space above the warning").toBeCloseTo(16, 0);
+  await page.getByRole("button", { name: "Choose something else" }).click();
+  await expect(warning).toHaveCount(0);
+  expect(await check("after the warning")).toBe(before);
 });
 
 test("hidden labels do not lengthen the scroll area of the dialog", async ({ page }) => {

@@ -224,7 +224,9 @@ test.describe("on a phone", () => {
 
   test("scrolling that starts on the volume slider scrolls the page and changes nothing (UA-008)", async ({
     page,
+    browserName,
   }) => {
+    test.skip(browserName !== "chromium", "only Chromium lets a test send a real finger move");
     const volumes = await mockApi(page);
     await page.goto(`/?device=${DEVICE.device_id}`);
     const track = page.locator(".vs-track");

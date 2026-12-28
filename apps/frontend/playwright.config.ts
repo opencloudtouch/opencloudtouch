@@ -5,10 +5,10 @@
  *
  * Run: npm run test:pw
  * PW_CHROMIUM_PATH=/usr/bin/google-chrome uses that browser instead of Playwright's own.
+ * PW_BROWSER=webkit runs the same tests in WebKit (npx playwright install webkit).
  */
-import { defineConfig, devices } from "@playwright/test";
-
-const executablePath = process.env.PW_CHROMIUM_PATH;
+import { defineConfig } from "@playwright/test";
+import { browserUse } from "./tests/playwright/browser";
 
 export default defineConfig({
   testDir: "tests/playwright",
@@ -16,8 +16,7 @@ export default defineConfig({
   reporter: "list",
   use: {
     baseURL: "http://localhost:4173",
-    ...devices["Desktop Chrome"],
-    launchOptions: executablePath ? { executablePath } : {},
+    ...browserUse(process.env.PW_BROWSER),
   },
   webServer: {
     command: "npx vite preview --port 4173 --strictPort",

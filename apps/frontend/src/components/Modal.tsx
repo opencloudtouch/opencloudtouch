@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { DialogAnnouncer } from "../contexts/AnnouncerContext";
+import { controlInUse } from "../utils/focus";
 import "./Modal.css";
 
 /**
@@ -67,9 +68,7 @@ export default function Modal({
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!open || !dialog) return;
-    const active = document.activeElement;
-    // <body> is what is "focused" when nothing is (e.g. the opener was disabled): that is no opener
-    const opener = active instanceof HTMLElement && active !== document.body ? active : null;
+    const opener = controlInUse();
     // jsdom has no showModal(): fall back to the open attribute
     if (typeof dialog.showModal === "function") {
       if (!dialog.open) dialog.showModal();

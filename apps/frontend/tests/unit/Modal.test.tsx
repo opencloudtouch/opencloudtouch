@@ -75,6 +75,39 @@ describe("focus after closing (UA-012)", () => {
     expect(screen.getByRole("button", { name: "opener" })).toHaveFocus();
   });
 
+  it("goes back to a clicked opener that Safari gave no focus", () => {
+    const { rerender } = render(page(false));
+    screen.getByRole("button", { name: "opener" }).click(); // like Safari: no focus with it
+    expect(document.body).toHaveFocus();
+    rerender(page(true));
+    rerender(page(false));
+    expect(screen.getByRole("button", { name: "opener" })).toHaveFocus();
+  });
+
+  it("goes back to the focused control, not to one that was clicked before", () => {
+    const { rerender } = render(
+      <>
+        <button>earlier</button>
+        {page(false)}
+      </>
+    );
+    screen.getByRole("button", { name: "earlier" }).click();
+    screen.getByRole("button", { name: "opener" }).focus();
+    rerender(
+      <>
+        <button>earlier</button>
+        {page(true)}
+      </>
+    );
+    rerender(
+      <>
+        <button>earlier</button>
+        {page(false)}
+      </>
+    );
+    expect(screen.getByRole("button", { name: "opener" })).toHaveFocus();
+  });
+
   it("goes to the page when the opener was disabled in the meantime", () => {
     const { rerender } = render(page(false));
     screen.getByRole("button", { name: "opener" }).focus();
