@@ -122,6 +122,7 @@ body,
 
 body {
   font-family: var(--font-sans);
+  font-size: var(--fs-lg);
   font-weight: var(--font-weight-normal);
   background-color: var(--color-bg-dark);
   color: var(--color-text-primary);

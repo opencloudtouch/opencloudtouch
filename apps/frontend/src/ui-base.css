@@ -901,7 +901,8 @@ fieldset.ui-chips {
 }
 /* alone in its row a label may break inside a word before it leaves the button (very large font) */
 .ui-setting-control > .btn,
-.ui-state > .btn {
+.ui-state > .btn,
+.wz-status-body > .btn {
   overflow-wrap: anywhere;
 }
 .ui-setting-error {

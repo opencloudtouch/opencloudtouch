@@ -285,6 +285,10 @@
 .wizard-actions-right:empty {
   display: none; /* only Back: it takes the whole width on phones */
 }
+/* Every row of buttons in a step wraps: a button breaks inside a word only when it is alone in its row and still too narrow */
+.wizard-step .btn {
+  overflow-wrap: anywhere;
+}
 .wizard-step-actions .btn {
   flex: 1 0 auto;
   max-width: 100%;

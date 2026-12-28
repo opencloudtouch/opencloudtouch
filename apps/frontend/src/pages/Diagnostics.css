@@ -43,7 +43,7 @@
   align-items: flex-start;
   gap: 12px;
 }
-.dg-download-btn,
+.btn.dg-download-btn,
 .dg-finding-body > .btn {
   overflow-wrap: anywhere;
 }

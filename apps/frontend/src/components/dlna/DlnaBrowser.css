@@ -11,6 +11,7 @@
   gap: var(--space-sm);
 }
 .dlb-ctx .btn {
+  overflow-wrap: anywhere;
   flex: 1 1 auto;
 }
 .dlb-ctx .dlb-ret {

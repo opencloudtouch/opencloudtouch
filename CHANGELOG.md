@@ -19,7 +19,7 @@ The web interface was checked completely (207 findings, see [UI audit](docs/test
 
 ### Changed
 - OCT asks before it changes something you may lose: a restore names the presets it deletes, "Load" names the speaker whose presets are replaced, repairing a stereo pair names both speakers, and deleting a preset names its station
-- Results are stated, not assumed: a restore, a stereo pair or a backup whose answer was lost says "result unknown" instead of "failed" or "successful"
+- Results are stated, not assumed: a restore or a new stereo pair whose answer was lost says "result unknown" instead of "failed" or "successful"
 - Errors name what failed, what stays unchanged and the next step, in the chosen language, and offer "Retry"; server texts are no longer shown
 - Settings share one row with switch, consequence, "Saved" and error; the result stays next to its control
 - The volume slider lets the page scroll, sets the volume on release and moves by 1 with the arrow keys (was 5)
