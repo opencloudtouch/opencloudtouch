@@ -1,14 +1,7 @@
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type KeyboardEvent,
-} from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { getDeviceActionError } from "../utils/apiErrors";
+import { marqueeProps } from "../utils/marquee";
 import { Icon } from "./Icon";
 import "./InlineRename.css";
 
@@ -210,16 +203,9 @@ export default function InlineRename({
         <span ref={wrapRef} className="dne-text-wrap">
           <span
             ref={textRef}
-            className={`dne-text${scrolling ? " dne-text--scrolling" : ""}`}
-            onAnimationEnd={() => setRunning(false)}
-            style={
-              scrolling
-                ? ({
-                    "--marquee-distance": `-${overflowPx}px`,
-                    animationDuration: `${Math.max(6, overflowPx / 10)}s`,
-                  } as CSSProperties)
-                : undefined
-            }
+            {...(scrolling
+              ? marqueeProps(overflowPx, "dne-text", () => setRunning(false))
+              : { className: "dne-text" })}
           >
             {shownName}
           </span>

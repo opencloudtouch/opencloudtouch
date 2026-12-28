@@ -292,7 +292,7 @@ describe("DeviceNameEditor", () => {
   describe("centred name with marquee for overlong names", () => {
     it("keeps a name that fits static (no marquee)", () => {
       render(<DeviceNameEditor deviceId="ABC123" name="Wohnzimmer" />);
-      expect(screen.getByText("Wohnzimmer")).not.toHaveClass("dne-text--scrolling");
+      expect(screen.getByText("Wohnzimmer")).not.toHaveClass("marquee");
     });
 
     it("scrolls a name that is wider than the available space", () => {
@@ -305,7 +305,7 @@ describe("DeviceNameEditor", () => {
           <DeviceNameEditor deviceId="ABC123" name="A very long device name that does not fit" />
         );
         const text = screen.getByText("A very long device name that does not fit");
-        expect(text).toHaveClass("dne-text--scrolling");
+        expect(text).toHaveClass("marquee");
         expect(text.style.getPropertyValue("--marquee-distance")).toBe("-120px");
       } finally {
         delete (HTMLElement.prototype as unknown as Record<string, unknown>).scrollWidth;

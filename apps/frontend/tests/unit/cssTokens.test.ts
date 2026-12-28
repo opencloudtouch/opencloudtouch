@@ -169,10 +169,14 @@ describe("movement ends (UA-016)", () => {
   });
 
   // The browser tests wait for every finite animation except a marquee (tests/e2e/support/animations.ts)
-  it("a finite animation of a second or more is a marquee", () => {
+  it("a finite animation of a second or more is a marquee, and there is one marquee", () => {
     const long = /animation: (?=[^;]*(?<![\d.])(?:[1-9]\d*(?:\.\d+)?s|\d{4,}ms))[^;]*;/;
-    expect(offenders(long).filter((hit) => !/infinite|[\w-]*marquee /.test(hit))).toEqual([]);
-    expect(offenders(long).filter((hit) => /[\w-]*marquee /.test(hit))).toHaveLength(2);
+    expect(offenders(long).filter((hit) => !hit.includes("infinite"))).toEqual([]);
+    // utils/marquee.ts sets its duration, so it is known by the names animations.ts looks for
+    expect(offenders(/@keyframes [\w-]*marquee[\w-]*/)).toEqual([
+      "utils/marquee.css: @keyframes marquee-out",
+      "utils/marquee.css: @keyframes marquee-back",
+    ]);
   });
 });
 

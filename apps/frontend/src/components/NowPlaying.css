@@ -98,22 +98,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.np-marquee-inner--scrolling {
-  display: inline-block;
-  overflow: visible;
-  text-overflow: clip;
-  animation: np-marquee 8s linear 2 alternate; /* out and back */
-}
-@keyframes np-marquee {
-  0%,
-  12% {
-    transform: translateX(0);
-  }
-  88%,
-  100% {
-    transform: translateX(var(--marquee-distance));
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .np-info {
     grid-template-rows: minmax(var(--np-track-h), auto) minmax(var(--np-artist-h), auto);
@@ -121,10 +105,6 @@
   .np-marquee {
     white-space: normal;
     overflow-wrap: anywhere;
-  }
-  .np-marquee-inner--scrolling {
-    display: block;
-    animation: none;
   }
 }
 

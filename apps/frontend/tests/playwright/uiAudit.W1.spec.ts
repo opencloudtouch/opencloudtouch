@@ -196,3 +196,48 @@ test("the chosen timer chip stands out in forced colours (UA-112)", async ({ pag
     page.getByTestId(id).evaluate((el) => getComputedStyle(el).backgroundColor);
   await expect.poll(() => background("tm-sleep-30")).not.toBe(await background("tm-sleep-60"));
 });
+
+test("a long title scrolls once, 60 px/s out and 120 px/s back, and shows its end (UA-016)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await open(page, "de", {
+    track: "Ein Titel mit einem langen Namen, der nicht in die Zeile passt",
+  });
+  const text = page.locator(".np-track > span");
+  await expect(text).toHaveClass(/marquee/);
+  const run = await text.evaluate((el) => {
+    const right = () =>
+      el.getBoundingClientRect().right - el.parentElement!.getBoundingClientRect().right;
+    const animations = el.getAnimations();
+    const at = (ms: number) => {
+      animations.forEach((a) => {
+        a.pause();
+        a.currentTime = ms;
+      });
+      return Math.round(right());
+    };
+    const total = Math.max(...animations.map((a) => Number(a.effect!.getComputedTiming().endTime)));
+    const far = at(0);
+    const out = (far / 60) * 1000;
+    const seen = {
+      rest: at(900),
+      half: at(1000 + out / 2),
+      end: at(1000 + out + 500),
+      back: at(total - 1),
+    };
+    animations.forEach((a) => a.play());
+    return { far, out, total, ...seen };
+  });
+  expect(run.far).toBeGreaterThan(20);
+  expect(run.rest).toBe(run.far);
+  expect(Math.abs(run.half - run.far / 2)).toBeLessThanOrEqual(2);
+  expect(Math.abs(run.end)).toBeLessThanOrEqual(1); // the last letter is in sight and rests there
+  expect(Math.abs(run.back - run.far)).toBeLessThanOrEqual(1);
+  expect(run.total).toBeGreaterThan(2000 + run.out * 1.4);
+  expect(run.total).toBeLessThan(2000 + run.out * 1.6);
+
+  await expect(text).not.toHaveClass(/marquee/, { timeout: 15_000 });
+  await text.hover();
+  await expect(text).toHaveClass(/marquee/); // pointing at it runs it again
+});

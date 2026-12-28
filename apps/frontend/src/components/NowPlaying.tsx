@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { HAS_TUNEIN_SUPPORT } from "../config/capabilities";
+import { marqueeProps } from "../utils/marquee";
 import { Icon } from "./Icon";
 import "./NowPlaying.css";
 
@@ -231,22 +232,14 @@ function MarqueeText({
   }, [text]);
 
   const animate = overflows && active;
-  const duration = Math.max(6, distance / 10);
 
   return (
     <div ref={wrapRef} className={`np-marquee ${className}`} title={text}>
       <span
         ref={spanRef}
-        className={`np-marquee-inner${animate ? " np-marquee-inner--scrolling" : ""}`}
-        style={
-          animate
-            ? ({
-                "--marquee-distance": `-${distance}px`,
-                animationDuration: `${duration}s`,
-              } as React.CSSProperties)
-            : undefined
-        }
-        onAnimationEnd={onCycleEnd}
+        {...(animate
+          ? marqueeProps(distance, "np-marquee-inner", onCycleEnd)
+          : { className: "np-marquee-inner" })}
       >
         {text}
       </span>
