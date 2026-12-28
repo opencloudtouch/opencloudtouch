@@ -5,7 +5,7 @@
  * Local only (playwright.hardware.config.ts, npm run test:hw:pw). Opt-in: skips without
  * CYPRESS_OCT_URL, CYPRESS_HW_DEVICE_ID and CYPRESS_HW_RESTORE=1, and when the stick holds no
  * backup. The scan only reads the stick (the speaker is asked over SSH, nothing is written);
- * "Weiter" is never pressed, so no restore starts.
+ * "Wiederherstellen" is never pressed, so no restore starts.
  */
 import { expect, test } from "@playwright/test";
 
@@ -47,5 +47,5 @@ test("the backups on the stick are rows with date and time, the newest is presel
     await expect(result).toContainText("Diese Sicherung wird verwendet");
   }
   // nothing started: still on the choice
-  await expect(page.getByRole("button", { name: "Weiter" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Wiederherstellen" })).toBeVisible();
 });
