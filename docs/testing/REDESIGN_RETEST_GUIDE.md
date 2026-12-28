@@ -3387,7 +3387,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
-### T139–T207 — UI-Audit Dezember 2026
+### T139–T207 und T209 — UI-Audit Dezember 2026
 
 Die folgenden Testfälle gehören zum UI-Audit ([UI_AUDIT_2026-12.md](UI_AUDIT_2026-12.md)). Sie sind auf Englisch
 geschrieben (Sprachregel in `CLAUDE.md`). Ältere Testfälle, deren Ablauf sich dadurch ändert, tragen die Zeile „Geändert durch“.
@@ -4711,7 +4711,7 @@ Result: ☐ passed ☐ failed — Note: ______________________________
 
 | | |
 |---|---|
-| **What changed** | While a restore runs, OCT refuses another one for the same speaker, also when the first browser tab was closed. The page says "Restore already running", that nothing new was started, and to wait 15 minutes. Other speakers can be restored at the same time. |
+| **What changed** | While a restore runs, OCT refuses another one for the same speaker, also when the first browser tab was closed. The page says "Restore already running", that nothing was changed, and to wait about 15 minutes. Other speakers can be restored at the same time. T209 covers the other changes. |
 | **Old behaviour** | The second restore started as well, and both wrote to the speaker at the same time. |
 
 **Steps**
@@ -4763,6 +4763,39 @@ Result: ☐ passed ☐ failed — Note: ______________________________
 - 1: VoiceOver is on "Browse". 2: it is on "Remove" of that server, the dialog behind is still open.
 
 **Automatic:** `tests/playwright/safari.spec.ts` with Safari's rule imitated. No hardware spec, the speaker is not involved.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T209 — A restore and other changes of the same speaker exclude each other (UA-039)
+
+| | |
+|---|---|
+| **What changed** | While a restore runs, OCT refuses every other change and restart of that speaker: "This speaker is being restored right now. Nothing was changed. Wait about 15 minutes, then try again." While another change runs, OCT refuses a restore: "Another change to this speaker is running right now. The restore was not started." Playing, volume and checks go on as before. |
+| **Old behaviour** | A restart or a setup step in a second tab cut into the running restore; a change that ended during a restore could make its files unwritable. |
+
+**Before you start:** Use a test speaker with a USB stick and a backup you trust (chapter 2), never your only speaker. If OCT does not refuse a restore in part B, that restore really runs: then do not unplug the speaker, wait 15 minutes, and note "failed".
+
+**Steps, part A: a restore runs (8 to 9 minutes)**
+1. Open the setup wizard for the test speaker in tab 1, do the steps up to "Backup", and leave the tab open. Do not start the backup.
+2. Open OCT in tab 2 and start a restore of the same speaker in the restore wizard. Go on at once.
+3. In tab 1 start the backup of the wizard.
+4. In tab 1 press "Reboot device" in the header and confirm it.
+5. Open tab 3: gear menu of the speaker > "Restart", confirm it. Then Info > Diagnostics > "Backups on the OCT server" > "Back up now".
+6. In tab 3 change the volume of the speaker. If you have a second speaker, restart that one.
+7. Wait until the speaker has restarted by itself and is connected again. Press "Retry" on the restart page.
+
+**Steps, part B: another change runs**
+1. Set the speaker up again with the setup wizard and create a server backup of it.
+2. In tab 1 start the backup in the setup wizard again. It runs for a few minutes; do the next two steps while it says so.
+3. In tab 2 open "Backups on the OCT server", press "Restore" at the backup and confirm it.
+4. In tab 2 open the restore wizard, choose the clean restore and confirm it.
+5. Wait until the backup in tab 1 is finished. In tab 2 press "Retry", then "Cancel" in the question.
+
+**Expected**
+- A3 to A5: each one is refused at once with the text about the running restore; no page says "restarting", "done" or "sent", and the speaker does not restart early. A6: both work. A7: the restart is sent and the page waits for the speaker.
+- B3 and B4: refused at once with the text about the other change; the wizard says "Restore not started" and not "failed"; the speaker does not restart, and the backup in tab 1 ends normally. B5: the question opens again, "Cancel" sends nothing.
+
+**Automatic:** `tests/integration/test_speaker_lock_api.py` (every route in both directions), `tests/unit/speakerInUse.test.tsx` (every page). None on a speaker yet.
 
 Result: ☐ passed ☐ failed — Note: ______________________________
 
