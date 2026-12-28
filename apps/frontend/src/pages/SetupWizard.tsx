@@ -562,9 +562,7 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
 
   // Page title for assistive technology
   const pageTitle =
-    wizardMode === "restore"
-      ? t("restore.choice.restore_title", "Restore Wizard")
-      : t("restore.choice.setup_title", "Setup Wizard");
+    wizardMode === "restore" ? t("restore.choice.restore_title") : t("restore.choice.setup_title");
 
   return (
     <div className="page setup-wizard-page">

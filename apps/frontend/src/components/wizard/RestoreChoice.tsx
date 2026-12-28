@@ -59,11 +59,8 @@ export default function RestoreChoice({
 
   return (
     <WizardStep
-      title={t("restore.restore_choice.title", "Choose Restore Type")}
-      description={t(
-        "restore.restore_choice.description",
-        "Select how you want to restore the device."
-      )}
+      title={t("restore.restore_choice.title")}
+      description={t("restore.restore_choice.description")}
       onPrevious={onPrevious}
       onNext={choice === "clean" ? onCleanRestore : onBackupRestore}
       nextLabel={choice === "clean" ? t("restore.confirm.action") : undefined}
@@ -77,25 +74,19 @@ export default function RestoreChoice({
         </p>
       )}
       <RadioRows
-        label={t("restore.restore_choice.title", "Choose Restore Type")}
+        label={t("restore.restore_choice.title")}
         value={choice}
         onChange={(id) => setChoice(id === "backup" ? "backup" : "clean")}
         rows={[
           {
             id: "clean",
-            title: t("restore.restore_choice.clean_title", "Clean Restore"),
-            sub: t(
-              "restore.restore_choice.clean_desc",
-              "Remove all OCT modifications. No backup needed."
-            ),
+            title: t("restore.restore_choice.clean_title"),
+            sub: t("restore.restore_choice.clean_desc"),
           },
           {
             id: "backup",
-            title: t("restore.restore_choice.backup_title", "Restore from Backup"),
-            sub: t(
-              "restore.restore_choice.backup_desc",
-              "Restore original config files from USB backup."
-            ),
+            title: t("restore.restore_choice.backup_title"),
+            sub: t("restore.restore_choice.backup_desc"),
           },
         ]}
       />

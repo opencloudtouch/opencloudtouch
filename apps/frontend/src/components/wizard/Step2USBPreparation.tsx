@@ -138,7 +138,7 @@ export default function Step2USBPreparation({
             <div className="usb-device-needs">
               <strong>{t("setup.wizard.step2.deviceNeeds")}</strong>{" "}
               {hasBothTypes
-                ? usbTypes.map((u) => u.toUpperCase()).join(` ${t("common.or", "oder")} `)
+                ? usbTypes.map((u) => u.toUpperCase()).join(` ${t("common.or")} `)
                 : usbTypes[0]?.toUpperCase()}
             </div>
             {portLocation && (
@@ -154,62 +154,40 @@ export default function Step2USBPreparation({
             {hasBothTypes && (
               <div className="usb-dual-hint">
                 {Icon.Info(18)}
-                <span>
-                  {t(
-                    "setup.wizard.step2.dualUsbHint",
-                    "Dein Gerät hat je nach Baujahr Micro-USB oder USB-A. Schau auf die Rückseite welcher Port vorhanden ist."
-                  )}
-                </span>
+                <span>{t("setup.wizard.step2.dualUsbHint")}</span>
               </div>
             )}
             {needsMicroUsbAdapter && (
               <div className="usb-adapter-hint">
                 <p className="usb-adapter-text">
                   {Icon.Plug(18)}
-                  <span>
-                    {t(
-                      "setup.wizard.step2.adapterNeeded",
-                      "Dein Gerät hat einen Micro-USB Port. Du brauchst einen OTG-Adapter:"
-                    )}
-                  </span>
+                  <span>{t("setup.wizard.step2.adapterNeeded")}</span>
                 </p>
                 <ul className="usb-adapter-links">
                   <li>
                     <a
-                      href={getAmazonSearchUrl(
-                        t(
-                          "setup.wizard.step2.adapterSearchUsba",
-                          "USB-A auf Micro-USB OTG Adapter"
-                        ),
-                        lang
-                      )}
+                      href={getAmazonSearchUrl(t("setup.wizard.step2.adapterSearchUsba"), lang)}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      {t("setup.wizard.step2.adapterUsba", "USB-A → Micro-USB OTG Adapter")}
+                      {t("setup.wizard.step2.adapterUsba")}
                       {Icon.ExternalLink()}
                     </a>
                     <span className="usb-adapter-price">
-                      (~{t("setup.wizard.step2.adapterUsbaPriceHint", "6 €")})
+                      (~{t("setup.wizard.step2.adapterUsbaPriceHint")})
                     </span>
                   </li>
                   <li>
                     <a
-                      href={getAmazonSearchUrl(
-                        t(
-                          "setup.wizard.step2.adapterSearchUsbc",
-                          "USB-C auf Micro-USB OTG Adapter"
-                        ),
-                        lang
-                      )}
+                      href={getAmazonSearchUrl(t("setup.wizard.step2.adapterSearchUsbc"), lang)}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      {t("setup.wizard.step2.adapterUsbc", "USB-C → Micro-USB OTG Adapter")}
+                      {t("setup.wizard.step2.adapterUsbc")}
                       {Icon.ExternalLink()}
                     </a>
                     <span className="usb-adapter-price">
-                      (~{t("setup.wizard.step2.adapterUsbcPriceHint", "10 €")})
+                      (~{t("setup.wizard.step2.adapterUsbcPriceHint")})
                     </span>
                   </li>
                 </ul>

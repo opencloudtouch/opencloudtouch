@@ -28,16 +28,16 @@ export default function RestoreCompletion({
 
   return (
     <WizardStep
-      title={t("restore.completion.title", "Restore Complete")}
-      description={t("restore.completion.description", "Device has been restored successfully.")}
+      title={t("restore.completion.title")}
+      description={t("restore.completion.description")}
       onNext={onFinish}
-      nextLabel={t("restore.completion.done", "Done")}
+      nextLabel={t("restore.completion.done")}
     >
       <div className="restore-completion">
         <h3>
           {restoreType === "clean"
-            ? t("restore.completion.clean_summary", "Clean Restore Summary")
-            : t("restore.completion.backup_summary", "Backup Restore Summary")}
+            ? t("restore.completion.clean_summary")
+            : t("restore.completion.backup_summary")}
         </h3>
 
         {succeeded.length > 0 && (
@@ -46,7 +46,7 @@ export default function RestoreCompletion({
               <span className="wz-icon" aria-hidden="true">
                 {Icon.CircleCheck(20)}
               </span>
-              {t("restore.completion.restored", "Restored")}
+              {t("restore.completion.restored")}
             </h4>
             <ul>
               {succeeded.map((s) => (
@@ -67,7 +67,7 @@ export default function RestoreCompletion({
               <span className="wz-icon" aria-hidden="true">
                 {Icon.SkipForward(20)}
               </span>
-              {t("restore.completion.skipped", "Skipped")}
+              {t("restore.completion.skipped")}
             </h4>
             <ul>
               {skipped.map((s) => (
@@ -88,7 +88,7 @@ export default function RestoreCompletion({
               <span className="wz-icon" aria-hidden="true">
                 {Icon.CircleX(20)}
               </span>
-              {t("restore.completion.failed", "Failed")}
+              {t("restore.completion.failed")}
             </h4>
             <ul>
               {failed.map((s) => (
@@ -110,12 +110,7 @@ export default function RestoreCompletion({
           <span className="wz-icon" aria-hidden="true">
             {Icon.Info(20)}
           </span>
-          <span>
-            {t(
-              "restore.completion.note",
-              "The device is now in its original state. You can safely disconnect it."
-            )}
-          </span>
+          <span>{t("restore.completion.note")}</span>
         </p>
       </div>
     </WizardStep>

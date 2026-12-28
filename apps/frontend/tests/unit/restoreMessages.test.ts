@@ -101,10 +101,9 @@ describe("restore message translation", () => {
     expect(translateStepMessage(t, { message: "Plain text" })).toBe("Plain text");
   });
 
-  it("translates step labels and falls back to the given fallback / the raw name", async () => {
+  it("translates step labels and falls back to the raw name", async () => {
     await i18next.changeLanguage("de");
     expect(translateStepLabel(t, "remote_services")).toBe("SSH-Dauerhaftigkeit");
-    expect(translateStepLabel(t, "unknown_step", "Fallback")).toBe("Fallback");
     expect(translateStepLabel(t, "unknown_step")).toBe("unknown_step");
   });
 

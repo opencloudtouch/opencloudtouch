@@ -93,7 +93,7 @@ export default function BackupScan({
     };
   };
   const onlyOne = sets.length === 1 && usable.length === 1;
-  let title = t("restore.backup_scan.title", "Scanning for Backups");
+  let title = t("restore.backup_scan.title");
   if (sets.length > 0) {
     title = t(onlyOne ? "restore.backup_scan.singleTitle" : "restore.backup_scan.pickTitle");
   }
@@ -101,11 +101,7 @@ export default function BackupScan({
   return (
     <WizardStep
       title={title}
-      description={
-        sets.length > 0
-          ? undefined
-          : t("restore.backup_scan.description", "Searching USB stick for backup files...")
-      }
+      description={sets.length > 0 ? undefined : t("restore.backup_scan.description")}
       onPrevious={onPrevious}
       onNext={() => chosen && onBackupSelected(chosen)}
       nextLabel={t("restore.confirm.action")}
@@ -115,7 +111,7 @@ export default function BackupScan({
       {isPending && (
         <div className="backup-scan__loading wz-status" role="status" aria-live="polite">
           <span className="wz-spinner" aria-hidden="true" />
-          <p>{t("restore.backup_scan.scanning", "Scanning USB stick...")}</p>
+          <p>{t("restore.backup_scan.scanning")}</p>
         </div>
       )}
 
@@ -126,7 +122,7 @@ export default function BackupScan({
           </span>
           <div className="wz-status-body">
             <p>
-              {t("restore.backup_scan.error", "Scan failed: {{message}}", {
+              {t("restore.backup_scan.error", {
                 message: userErrorMessage(error),
               })}
             </p>
@@ -134,7 +130,7 @@ export default function BackupScan({
               className="btn btn-secondary"
               onClick={() => scan({ device_ip: deviceIp, device_id: deviceId })}
             >
-              {Icon.Rotate(16)} {t("common.retry", "Retry")}
+              {Icon.Rotate(16)} {t("common.retry")}
             </button>
           </div>
         </div>
@@ -146,17 +142,12 @@ export default function BackupScan({
             {Icon.Alert()}
           </span>
           <div className="wz-status-body">
-            <p>
-              {t(
-                "restore.backup_scan.no_usb",
-                "No USB stick detected. Please insert USB stick and retry."
-              )}
-            </p>
+            <p>{t("restore.backup_scan.no_usb")}</p>
             <button
               className="btn btn-secondary"
               onClick={() => scan({ device_ip: deviceIp, device_id: deviceId })}
             >
-              {Icon.Rotate(16)} {t("common.retry", "Retry")}
+              {Icon.Rotate(16)} {t("common.retry")}
             </button>
           </div>
         </div>

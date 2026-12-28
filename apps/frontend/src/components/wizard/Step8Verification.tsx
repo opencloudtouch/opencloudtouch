@@ -74,9 +74,9 @@ const CHECK_GROUPS = [
 const GROUPED_CHECKS = new Set(CHECK_GROUPS.flatMap((g) => g.checks));
 
 const PHASES = [
-  { n: 1, key: "setup.wizard.step8.phaseFinalize", fallback: "Setup" },
-  { n: 2, key: "setup.wizard.step8.phaseReboot", fallback: "Restart" },
-  { n: 3, key: "setup.wizard.step8.phaseVerify", fallback: "Verify" },
+  { n: 1, key: "setup.wizard.step8.phaseFinalize" },
+  { n: 2, key: "setup.wizard.step8.phaseReboot" },
+  { n: 3, key: "setup.wizard.step8.phaseVerify" },
 ];
 
 interface TestResult {
@@ -248,7 +248,7 @@ function PhaseOverview({
                 {Icon.CircleHelp(18)}
               </span>
               <span className="check-message">
-                {t("setup.wizard.step8.notChecked", { name: t(p.key, p.fallback) })}
+                {t("setup.wizard.step8.notChecked", { name: t(p.key) })}
               </span>
             </li>
           ))}
@@ -269,7 +269,7 @@ function PhaseOverview({
             <span className="verify-phase-num" aria-hidden="true">
               {state === "done" ? Icon.Check(14) : p.n}
             </span>
-            <span className="verify-phase-label">{t(p.key, p.fallback)}</span>
+            <span className="verify-phase-label">{t(p.key)}</span>
           </li>
         );
       })}
@@ -475,7 +475,7 @@ export default function Step8Verification({
             <button className="btn btn-primary" onClick={handleFinalizeAndVerify}>
               {restarted
                 ? t("setup.wizard.step8.btnStartVerify")
-                : t("setup.wizard.step8.btnFinalize", "Finalize Device Setup")}
+                : t("setup.wizard.step8.btnFinalize")}
             </button>
           </div>
         )}
@@ -483,7 +483,7 @@ export default function Step8Verification({
         {setupPhase === "finalizing" && (
           <div className="finalize-status wz-status" role="status" aria-live="polite">
             <span className="spinner-small" />
-            {t("setup.wizard.step8.finalizing", "Setting up device...")}
+            {t("setup.wizard.step8.finalizing")}
           </div>
         )}
 
@@ -492,7 +492,7 @@ export default function Step8Verification({
             <div className="failed-icon">{Icon.Alert()}</div>
             <p>{setupError}</p>
             <button className="btn btn-secondary" onClick={handleFinalizeAndVerify}>
-              {t("setup.wizard.step8.btnRetryFinalize", "Retry")}
+              {t("setup.wizard.step8.btnRetryFinalize")}
             </button>
           </div>
         )}
@@ -544,12 +544,7 @@ export default function Step8Verification({
               </span>
               <div>
                 <strong>{t("setup.wizard.step8.rebootHeader")}</strong>
-                <p className="reboot-hint">
-                  {t(
-                    "setup.wizard.step8.rebootMandatoryHint",
-                    "A reboot is required for the configuration changes to take effect. The device must restart before verification."
-                  )}
-                </p>
+                <p className="reboot-hint">{t("setup.wizard.step8.rebootMandatoryHint")}</p>
               </div>
             </div>
 
@@ -643,36 +638,13 @@ export default function Step8Verification({
                 {Icon.Search(22)}
               </div>
               <div className="info-content">
-                <h3>{t("setup.wizard.step8.fullVerifyTitle", "Full System Verification")}</h3>
+                <h3>{t("setup.wizard.step8.fullVerifyTitle")}</h3>
                 <ul>
-                  <li>
-                    {t("setup.wizard.step8.fullVerifyItem1", "Account UUID visible in device info")}
-                  </li>
-                  <li>
-                    {t(
-                      "setup.wizard.step8.fullVerifyItem2",
-                      "All music sources registered (AUX, TuneIn, Bluetooth, ...)"
-                    )}
-                  </li>
-                  <li>
-                    {t(
-                      "setup.wizard.step8.fullVerifyItem3",
-                      "Configuration files intact after reboot"
-                    )}
-                  </li>
-                  {hostsExpected && (
-                    <li>
-                      {t(
-                        "setup.wizard.step8.fullVerifyItem4",
-                        "DNS redirects resolve to OpenCloudTouch server"
-                      )}
-                    </li>
-                  )}
-                  {ntpServer && (
-                    <li>
-                      {t("setup.wizard.step8.fullVerifyItem5", "NTP server configured on device")}
-                    </li>
-                  )}
+                  <li>{t("setup.wizard.step8.fullVerifyItem1")}</li>
+                  <li>{t("setup.wizard.step8.fullVerifyItem2")}</li>
+                  <li>{t("setup.wizard.step8.fullVerifyItem3")}</li>
+                  {hostsExpected && <li>{t("setup.wizard.step8.fullVerifyItem4")}</li>}
+                  {ntpServer && <li>{t("setup.wizard.step8.fullVerifyItem5")}</li>}
                 </ul>
               </div>
             </div>
@@ -681,7 +653,7 @@ export default function Step8Verification({
               className="btn btn-primary verification-test-btn"
               onClick={handleFullVerification}
             >
-              {Icon.Rocket(20)} {t("setup.wizard.step8.btnRunFullVerify", "Run Full Verification")}
+              {Icon.Rocket(20)} {t("setup.wizard.step8.btnRunFullVerify")}
             </button>
           </div>
         )}
@@ -697,9 +669,7 @@ export default function Step8Verification({
               ) : (
                 <>
                   <StatusLine state="done">{t("setup.wizard.step8.paired")}</StatusLine>
-                  <StatusLine state="run">
-                    {t("setup.wizard.step8.fullVerifying", "Running full system verification...")}
-                  </StatusLine>
+                  <StatusLine state="run">{t("setup.wizard.step8.fullVerifying")}</StatusLine>
                 </>
               )}
             </ul>
@@ -729,7 +699,7 @@ export default function Step8Verification({
             {/* Grouped Verify Checks */}
             {verifyChecks.length > 0 && (
               <div className="verify-checklist">
-                <h3>{t("setup.wizard.step8.verifyTitle", "Setup Verification")}</h3>
+                <h3>{t("setup.wizard.step8.verifyTitle")}</h3>
                 {/* Ungrouped checks (not hidden, not in any group) */}
                 {verifyChecks
                   .filter((c) => !HIDDEN_CHECKS.has(c.name) && !GROUPED_CHECKS.has(c.name))
@@ -816,8 +786,7 @@ export default function Step8Verification({
                   className="btn btn-secondary verification-retry-btn"
                   onClick={handleFullVerification}
                 >
-                  {Icon.Rotate()}{" "}
-                  {t("setup.wizard.step8.btnRetryFullVerify", "Run Verification Again")}
+                  {Icon.Rotate()} {t("setup.wizard.step8.btnRetryFullVerify")}
                 </button>
               </output>
             ) : (
@@ -829,8 +798,7 @@ export default function Step8Verification({
                   className="btn btn-secondary verification-retry-btn"
                   onClick={handleFullVerification}
                 >
-                  {Icon.Rotate()}{" "}
-                  {t("setup.wizard.step8.btnRetryFullVerify", "Run Verification Again")}
+                  {Icon.Rotate()} {t("setup.wizard.step8.btnRetryFullVerify")}
                 </button>
                 {onSkip && (
                   <button className="btn btn-ghost verification-skip-btn" onClick={onSkip}>
