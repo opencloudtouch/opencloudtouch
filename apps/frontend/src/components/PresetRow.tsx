@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { getAvatarColor, getStationInitials } from "../utils/stationAvatar";
 import { Icon } from "./Icon";
@@ -32,6 +32,8 @@ interface PresetRowProps {
   number: number;
   preset?: Preset | null;
   state: PresetRowState;
+  /** Why the start failed, one translated sentence; shown under the row while it is "failed". */
+  failReason?: string | null;
   /** Zone member: the large button is announced as unavailable and does nothing. Changing the station stays possible (database only). */
   disabled?: boolean;
   /** Large area: starts, pauses or resumes the preset (a toggle). */
@@ -45,6 +47,7 @@ export default function PresetRow({
   number,
   preset,
   state,
+  failReason,
   disabled = false,
   onToggle,
   onChange,
@@ -52,6 +55,9 @@ export default function PresetRow({
   const { t } = useTranslation();
   // Keyed by URL: a new logo URL is tried again without a remount.
   const [failedLogo, setFailedLogo] = useState<string | null>(null);
+  const stateId = useId();
+  const reasonId = useId();
+  const reason = state === "failed" ? failReason : null;
   const saving = state === "saving";
   const savingLine = saving && (
     <>
@@ -69,7 +75,8 @@ export default function PresetRow({
           onClick={saving ? undefined : onChange}
           aria-disabled={saving || undefined}
           aria-busy={saving || undefined}
-          aria-label={`${t("presets.assignPreset")} ${number}`}
+          aria-label={t("presets.assignPresetNumber", { number })}
+          aria-describedby={saving ? stateId : undefined}
           data-testid={`preset-empty-${number}`}
         >
           <span className="pr-num" aria-hidden="true">
@@ -82,7 +89,7 @@ export default function PresetRow({
               </span>
               {t("presets.assignPreset")}
             </span>
-            <span className="pr-state" aria-hidden="true">
+            <span className="pr-state" id={stateId}>
               {savingLine}
             </span>
           </span>
@@ -123,7 +130,7 @@ export default function PresetRow({
     .filter(Boolean)
     .join(" ");
 
-  return (
+  const row = (
     <div className={rowClass} data-testid={`preset-${number}`}>
       <button
         type="button"
@@ -132,6 +139,7 @@ export default function PresetRow({
         aria-disabled={disabled || busy || undefined}
         aria-busy={busy || undefined}
         aria-label={label}
+        aria-describedby={reason ? `${stateId} ${reasonId}` : stateId}
         title={name}
         data-testid={`preset-play-${number}`}
       >
@@ -144,12 +152,12 @@ export default function PresetRow({
         <span className="pr-txt">
           <span className="pr-name">{name}</span>
           {/* Line 2 is always rendered with a fixed height: rows never change height. */}
-          <span className="pr-state" aria-hidden="true">
+          <span className="pr-state" id={stateId}>
             {preset.station_artist && (
               <span className="pr-artist" title={preset.station_artist}>
                 {preset.station_artist}
               </span>
-            )}
+            )}{" "}
             {state === "playing" && (
               <>
                 {Icon.Volume2(16)}
@@ -194,6 +202,15 @@ export default function PresetRow({
       >
         <span aria-hidden="true">{Icon.Pencil(20)}</span>
       </button>
+    </div>
+  );
+  if (!reason) return row;
+  return (
+    <div className="pr-wrap">
+      {row}
+      <p className="pr-reason ui-field-error" id={reasonId}>
+        {reason}
+      </p>
     </div>
   );
 }

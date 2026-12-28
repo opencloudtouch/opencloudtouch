@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { PresetRowState } from "../components/PresetRow";
 
 /** A restart (repeat, next track) passes STOP/BUFFERING for about 1-2 s: "playing" holds this long. */
@@ -39,7 +39,9 @@ export function useSettledPresetState(
   /** The preset the speaker plays, null when none matches. */
   matched: number | null,
   playState: string | undefined,
-  sourceError: unknown
+  sourceError: unknown,
+  /** The preset was still not running when the start timed out. */
+  onStartTimeout?: (num: number) => void
 ) {
   const [stored, setStored] = useState<Settle>(() => fresh(deviceId));
   const current = stored.id === deviceId ? stored : fresh(deviceId);
@@ -63,9 +65,18 @@ export function useSettledPresetState(
   }, [pausing]);
 
   const starting = next.starting;
+  // What the speaker reports for this preset when the time is up: playing or buffering is no failure
+  const timedOutRef = useRef<() => void>(() => {});
+  timedOutRef.current = () => {
+    const runs = playState === "PLAY_STATE" || playState === "BUFFERING_STATE";
+    if (starting !== null && !(starting === matched && runs)) onStartTimeout?.(starting);
+  };
   useEffect(() => {
     if (starting === null) return;
-    const timer = setTimeout(() => setStored((s) => ({ ...s, starting: null })), START_TIMEOUT_MS);
+    const timer = setTimeout(() => {
+      setStored((s) => ({ ...s, starting: null }));
+      timedOutRef.current();
+    }, START_TIMEOUT_MS);
     return () => clearTimeout(timer);
   }, [starting]);
 

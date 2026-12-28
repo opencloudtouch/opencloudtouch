@@ -5,9 +5,10 @@
  * Every control writes at once (the name with its own Save button) and shows the value the speaker
  * reports back. Nothing opens on top of the page: the "clear list" confirmation is an inline row.
  */
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useParams } from "react-router";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Device } from "../api/devices";
 import { renameDevice } from "../api/devices";
@@ -29,6 +30,11 @@ import {
 import { useSettingWrite, useSpeakerSettings } from "../hooks/useSpeakerSettings";
 import { Icon } from "../components/Icon";
 import LoadError from "../components/LoadError";
+import Loading from "../components/Loading";
+import SettingRow from "../components/SettingRow";
+import Switch from "../components/Switch";
+import { busyProps } from "../utils/busy";
+import { focusSurroundings } from "../utils/focus";
 import BackToDevice from "../components/BackToDevice";
 import "./SpeakerSettings.css";
 
@@ -83,88 +89,27 @@ function formatLevel(value: number | null | undefined): string {
   return "0";
 }
 
-/** One setting: label and consequence on the left, the control on the right, result under it. */
-function Row({
-  label,
-  hint,
-  labelId,
-  children,
-  error,
-  onRetry,
-  saved,
-}: Readonly<{
-  label: string;
-  hint?: ReactNode;
-  labelId?: string;
-  children: ReactNode;
-  error?: unknown;
-  onRetry?: () => void;
-  saved?: boolean;
-}>) {
-  const { t } = useTranslation();
-  return (
-    <div className="ss-row">
-      <div className="ss-row-text">
-        <span className="ss-label" id={labelId}>
-          {label}
-        </span>
-        {hint && <span className="ss-hint">{hint}</span>}
-      </div>
-      <div className="ss-row-control">
-        {saved && (
-          <output className="ss-saved">
-            <span aria-hidden="true">{Icon.Check(16)}</span>
-            {t("speakerSettings.saved")}
-          </output>
-        )}
-        {children}
-      </div>
-      {error ? (
-        <div className="ss-row-error ui-field-error" role="alert">
-          {Icon.CircleX(16)}
-          <span>{t(writeErrorKey(error))}</span>
-          {onRetry && (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={onRetry}>
-              {t("common.retry")}
-            </button>
-          )}
-        </div>
-      ) : null}
-    </div>
-  );
+/** The sentence under a row whose write failed. */
+const writeError = (t: TFunction, error: unknown) => (error ? t(writeErrorKey(error)) : null);
+
+/** Retry goes away with its message: the control of the same row takes the focus, then the write runs. */
+function retryWrite(run: () => void) {
+  document.activeElement
+    ?.closest(".ui-setting")
+    ?.querySelector<HTMLElement>(
+      ".ui-setting-control :is(button, select, input):not(:disabled, [aria-disabled])"
+    )
+    ?.focus();
+  run();
 }
 
-function Switch({
-  checked,
-  disabled,
-  busy,
-  labelledBy,
-  onToggle,
-}: Readonly<{
-  checked: boolean;
-  disabled: boolean;
-  busy: boolean;
-  labelledBy: string;
-  onToggle: () => void;
-}>) {
+/** Why a control is locked: the speaker did not report this value. */
+function Unreadable({ id }: Readonly<{ id: string }>) {
   const { t } = useTranslation();
-  const stateKey = checked ? "speakerSettings.on" : "speakerSettings.off";
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-labelledby={labelledBy}
-      aria-busy={busy}
-      className="ui-switch"
-      disabled={disabled || busy}
-      onClick={onToggle}
-    >
-      <span className="ui-switch-val" aria-hidden="true">
-        {busy ? <span className="ui-spin">{Icon.Loader(16)}</span> : t(stateKey)}
-      </span>
-      <span className="ui-switch-track" aria-hidden="true" />
-    </button>
+    <span className="ui-setting-hint" id={id}>
+      {t("speakerSettings.clock.timeUnknown")}
+    </span>
   );
 }
 
@@ -187,7 +132,13 @@ function Card({
   );
 }
 
-type RowProps = Readonly<{ deviceId: string; settings: Settings; locked: boolean }>;
+type RowProps = Readonly<{
+  deviceId: string;
+  settings: Settings;
+  locked: boolean;
+  /** id of the notice that says why the settings are locked */
+  lockedBy?: string;
+}>;
 
 function NameRow({
   deviceId,
@@ -204,20 +155,20 @@ function NameRow({
     return result;
   });
   const trimmed = value.trim();
-  const unchanged = trimmed === name;
+  const idle = !trimmed || trimmed === name; // nothing to save
   return (
-    <Row
+    <SettingRow
       label={t("speakerSettings.name.label")}
       hint={t("speakerSettings.name.hint")}
-      error={write.error}
-      onRetry={() => write.mutate(trimmed)}
+      error={writeError(t, write.error)}
+      onRetry={() => retryWrite(() => write.mutate(trimmed))}
       saved={write.saved}
     >
       <form
         className="ss-name"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!unchanged && trimmed) write.mutate(trimmed);
+          if (!idle && !write.isPending) write.mutate(trimmed);
         }}
       >
         <input
@@ -226,14 +177,17 @@ function NameRow({
           value={value}
           maxLength={30}
           aria-label={t("speakerSettings.name.label")}
-          disabled={locked || write.isPending}
+          disabled={locked}
+          readOnly={write.isPending}
           onChange={(event) => setValue(event.target.value)}
         />
         <button
           type="submit"
           className="btn btn-secondary"
-          disabled={locked || unchanged || !trimmed || write.isPending}
-          aria-busy={write.isPending}
+          disabled={locked}
+          {...busyProps(write.isPending)}
+          // Not disabled: after a save the button has the focus and nothing to save
+          aria-disabled={idle || write.isPending || undefined}
         >
           {write.isPending ? (
             <>
@@ -245,37 +199,73 @@ function NameRow({
           )}
         </button>
       </form>
-    </Row>
+    </SettingRow>
   );
 }
 
-function LanguageRow({ deviceId, settings, locked }: RowProps) {
+/** A value list writes this long after the last change, or when it loses the focus. */
+const CHOICE_SETTLE_MS = 500;
+
+function LanguageRow({ deviceId, settings, locked, lockedBy }: RowProps) {
   const { t, i18n } = useTranslation();
   const write = useSettingWrite(deviceId, (value: number) => setSpeakerLanguage(deviceId, value));
   const names = new Intl.DisplayNames([i18n.language], { type: "language" });
   const options = Object.entries(SPEAKER_LANGUAGES)
     .map(([code, tag]) => ({ code: Number(code), name: names.of(tag) ?? tag }))
     .sort((a, b) => a.name.localeCompare(b.name, i18n.language));
-  const current = write.isPending ? write.variables : settings.values.language;
+  // With the arrow keys a closed list changes once per step: only the value it rests on is written
+  const [choice, setChoice] = useState<number | null>(null);
+  const [sending, setSending] = useState(false);
+  const send = () => {
+    if (choice === null || sending) return;
+    if (choice === settings.values.language) {
+      setChoice(null);
+      return;
+    }
+    setSending(true);
+    write.mutate(choice, {
+      onSettled: () => {
+        setSending(false);
+        setChoice((latest) => (latest === choice ? null : latest));
+      },
+    });
+  };
+  const sendRef = useRef(send);
+  sendRef.current = send;
+  useEffect(() => {
+    if (choice === null || sending) return;
+    const timer = setTimeout(() => sendRef.current(), CHOICE_SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [choice, sending]);
+  const current = choice ?? (write.isPending ? write.variables : settings.values.language);
   const known = current !== null && current !== undefined && current in SPEAKER_LANGUAGES;
   const selectId = useId();
   return (
-    <Row
+    <SettingRow
       label={t("speakerSettings.language.label")}
       hint={t("speakerSettings.language.hint")}
       labelId={`${selectId}-label`}
-      error={write.error}
-      onRetry={() => write.variables !== undefined && write.mutate(write.variables)}
+      error={writeError(t, write.error)}
+      onRetry={() => {
+        const last = write.variables;
+        if (last !== undefined) retryWrite(() => write.mutate(last));
+      }}
       saved={write.saved}
     >
-      {write.isPending && <span className="ui-spin ss-busy">{Icon.Loader(18)}</span>}
+      {write.isPending && (
+        <span className="ui-spin ss-busy" aria-hidden="true">
+          {Icon.Loader(18)}
+        </span>
+      )}
       <select
         id={selectId}
         className="ui-select ss-select"
         aria-labelledby={`${selectId}-label`}
         value={known ? String(current) : ""}
-        disabled={locked || write.isPending}
-        onChange={(event) => write.mutate(Number(event.target.value))}
+        aria-describedby={lockedBy}
+        disabled={locked}
+        onChange={(event) => setChoice(Number(event.target.value))}
+        onBlur={send}
       >
         {!known && (
           <option value="" disabled>
@@ -288,7 +278,7 @@ function LanguageRow({ deviceId, settings, locked }: RowProps) {
           </option>
         ))}
       </select>
-    </Row>
+    </SettingRow>
   );
 }
 
@@ -297,38 +287,47 @@ function AutoStandbyRow({ deviceId, settings, locked }: RowProps) {
   const id = useId();
   const write = useSettingWrite(deviceId, (enabled: boolean) => setAutoStandby(deviceId, enabled));
   const checked = write.isPending ? write.variables : !!settings.values.auto_standby;
+  const reasonId = `${id}-reason`;
+  const unreadable = settings.values.auto_standby === null;
   return (
-    <Row
+    <SettingRow
       label={t("speakerSettings.autoStandby.label")}
       hint={t(
         checked ? "speakerSettings.autoStandby.hintOn" : "speakerSettings.autoStandby.hintOff"
       )}
       labelId={id}
-      error={write.error}
-      onRetry={() => write.mutate(!settings.values.auto_standby)}
+      error={writeError(t, write.error)}
+      onRetry={() => retryWrite(() => write.mutate(!settings.values.auto_standby))}
       saved={write.saved}
     >
+      {unreadable && <Unreadable id={reasonId} />}
       <Switch
         checked={checked}
-        disabled={locked || settings.values.auto_standby === null}
+        disabled={locked || unreadable}
         busy={write.isPending}
-        labelledBy={id}
+        labelledBy={unreadable ? `${id} ${reasonId}` : id}
         onToggle={() => write.mutate(!checked)}
       />
-    </Row>
+    </SettingRow>
   );
 }
 
-function ClockRows({ deviceId, settings, locked }: RowProps) {
+function ClockRows({ deviceId, settings, locked, lockedBy }: RowProps) {
   const { t, i18n } = useTranslation();
   const displayId = useId();
   const formatId = useId();
   const display = useSettingWrite(deviceId, (change: { enabled?: boolean; format?: ClockFormat }) =>
     setClockDisplay(deviceId, change)
   );
+  const retryDisplay = () => {
+    const last = display.variables;
+    if (last) retryWrite(() => display.mutate(last));
+  };
   const pending = display.isPending ? display.variables : undefined;
   const enabled = pending?.enabled ?? !!settings.values.clock_display;
   const format = pending?.format ?? settings.values.clock_format;
+  const displayUnreadable = settings.values.clock_display === null;
+  const formatUnreadable = settings.values.clock_format === null;
   const time = settings.values.clock_time
     ? new Date(settings.values.clock_time).toLocaleTimeString(i18n.language, {
         hour: "2-digit",
@@ -338,56 +337,68 @@ function ClockRows({ deviceId, settings, locked }: RowProps) {
     : null;
   return (
     <>
-      <Row
+      <SettingRow
         label={t("speakerSettings.clock.display")}
         hint={t(
           enabled ? "speakerSettings.clock.displayHintOn" : "speakerSettings.clock.displayHintOff"
         )}
         labelId={displayId}
-        error={display.variables?.enabled !== undefined ? display.error : null}
-        onRetry={() => display.variables && display.mutate(display.variables)}
+        error={writeError(t, display.variables?.enabled !== undefined && display.error)}
+        onRetry={retryDisplay}
         saved={display.saved && display.variables?.enabled !== undefined}
       >
+        {displayUnreadable && <Unreadable id={`${displayId}-reason`} />}
         <Switch
           checked={enabled}
-          disabled={locked || settings.values.clock_display === null}
+          disabled={locked || displayUnreadable}
           busy={display.isPending && pending?.enabled !== undefined}
-          labelledBy={displayId}
+          labelledBy={displayUnreadable ? `${displayId} ${displayId}-reason` : displayId}
           onToggle={() => display.mutate({ enabled: !enabled })}
         />
-      </Row>
-      <Row
+      </SettingRow>
+      <SettingRow
         label={t("speakerSettings.clock.format")}
         hint={t("speakerSettings.clock.formatHint")}
         labelId={formatId}
-        error={display.variables?.format !== undefined ? display.error : null}
-        onRetry={() => display.variables && display.mutate(display.variables)}
+        error={writeError(t, display.variables?.format !== undefined && display.error)}
+        onRetry={retryDisplay}
         saved={display.saved && display.variables?.format !== undefined}
       >
-        <fieldset className="ui-chips ss-chips" aria-labelledby={formatId}>
+        {formatUnreadable && <Unreadable id={`${formatId}-reason`} />}
+        <fieldset
+          className="ui-chips ss-chips"
+          aria-labelledby={formatId}
+          aria-describedby={formatUnreadable ? `${formatId}-reason` : lockedBy}
+        >
           {(["24", "12"] as const).map((value) => (
             <button
               key={value}
               type="button"
               className="ui-chip"
               aria-pressed={format === value}
-              disabled={locked || display.isPending || settings.values.clock_format === null}
-              onClick={() => format !== value && display.mutate({ format: value })}
+              disabled={locked || formatUnreadable}
+              {...busyProps(display.isPending)}
+              onClick={() => {
+                if (!display.isPending && format !== value) display.mutate({ format: value });
+              }}
             >
               {t(`speakerSettings.clock.format${value}`)}
             </button>
           ))}
         </fieldset>
-      </Row>
+      </SettingRow>
       {settings.support.clock_time && (
         // read only: the speaker sets its clock itself (NTP); OCT cannot set it reliably
-        <Row label={t("speakerSettings.clock.time")} hint={t("speakerSettings.clock.timeHint")}>
+        <SettingRow
+          label={t("speakerSettings.clock.time")}
+          hint={t("speakerSettings.clock.timeHint")}
+        >
           {time ? (
             <span className="ss-value">{time}</span>
           ) : (
-            <span className="ss-hint">{t("speakerSettings.clock.timeUnknown")}</span>
+            <span className="ui-setting-hint">{t("speakerSettings.clock.timeUnknown")}</span>
           )}
-        </Row>
+        </SettingRow>
       )}
     </>
   );
@@ -399,12 +410,14 @@ function LevelRow({
   range,
   value,
   locked,
+  lockedBy,
 }: Readonly<{
   deviceId: string;
   control: LevelControl;
   range: LevelRange;
   value: number | null | undefined;
   locked: boolean;
+  lockedBy?: string;
 }>) {
   const { t } = useTranslation();
   const id = useId();
@@ -412,57 +425,77 @@ function LevelRow({
     setSpeakerLevel(deviceId, control, next)
   );
   const step = range.step && range.step > 0 ? range.step : 1;
-  const shown = write.isPending ? write.variables : value;
   const label = t(`speakerSettings.level.${control}.label`);
-  const unknown = shown === null || shown === undefined;
+  const unknown = value === null || value === undefined;
+  const reasonId = `${id}-reason`;
   const change = (delta: number) => {
-    if (unknown) return;
-    const next = Math.min(range.maximum, Math.max(range.minimum, shown + delta));
-    if (next !== shown) write.mutate(next);
+    if (unknown || write.isPending) return;
+    const next = Math.min(range.maximum, Math.max(range.minimum, value + delta));
+    if (next !== value) write.mutate(next);
   };
+  // At a limit and during a write the button only looks disabled: it was just pressed and keeps the focus
+  const stepProps = (atLimit: boolean) => ({
+    disabled: locked || unknown,
+    "aria-disabled": write.isPending || atLimit || undefined,
+    "aria-describedby": unknown ? reasonId : lockedBy,
+  });
   return (
-    <Row
+    <SettingRow
       label={label}
       hint={t(`speakerSettings.level.${control}.hint`)}
       labelId={id}
-      error={write.error}
-      onRetry={() => write.variables !== undefined && write.mutate(write.variables)}
-      saved={write.saved}
+      error={writeError(t, write.error)}
+      onRetry={() => {
+        const last = write.variables;
+        if (last !== undefined) retryWrite(() => write.mutate(last));
+      }}
     >
+      {/* The hidden text below says the new value; "Saved" and the spinner are only for the eye */}
+      {write.saved && (
+        <span className="ui-setting-saved" aria-hidden="true">
+          {Icon.Check(16)}
+          {t("common.saved")}
+        </span>
+      )}
+      {write.isPending && (
+        <span className="ui-spin ss-busy" aria-hidden="true">
+          {Icon.Loader(18)}
+        </span>
+      )}
+      {unknown && <Unreadable id={reasonId} />}
       <fieldset className="ss-stepper" aria-labelledby={id}>
         <button
           type="button"
           className="btn btn-outline btn-icon ss-step"
           aria-label={t("speakerSettings.decrease", { label })}
           title={t("speakerSettings.decrease", { label })}
-          disabled={locked || unknown || write.isPending || shown <= range.minimum}
+          {...stepProps(!unknown && value <= range.minimum)}
           onClick={() => change(-step)}
         >
           {Icon.Minus(18)}
         </button>
-        <output className="ss-step-value" aria-live="polite" aria-busy={write.isPending}>
-          {write.isPending ? (
-            <span className="ui-spin">{Icon.Loader(16)}</span>
-          ) : (
-            formatLevel(shown)
-          )}
+        <span className="ss-step-value" aria-hidden="true">
+          {formatLevel(value)}
+        </span>
+        <output className="visually-hidden">
+          {unknown ? "" : `${label} ${formatLevel(value)}`}
         </output>
         <button
           type="button"
           className="btn btn-outline btn-icon ss-step"
           aria-label={t("speakerSettings.increase", { label })}
           title={t("speakerSettings.increase", { label })}
-          disabled={locked || unknown || write.isPending || shown >= range.maximum}
+          {...stepProps(!unknown && value >= range.maximum)}
           onClick={() => change(step)}
         >
           {Icon.Plus(18)}
         </button>
       </fieldset>
-    </Row>
+    </SettingRow>
   );
 }
 
-function AudioModeRow({ deviceId, settings, locked }: RowProps) {
+function AudioModeRow({ deviceId, settings, locked, lockedBy }: RowProps) {
   const { t } = useTranslation();
   const id = useId();
   const write = useSettingWrite(deviceId, (mode: string) => setAudioMode(deviceId, mode));
@@ -475,29 +508,35 @@ function AudioModeRow({ deviceId, settings, locked }: RowProps) {
           .replaceAll("_", " ")
           .toLowerCase();
   return (
-    <Row
+    <SettingRow
       label={t("speakerSettings.audioMode.label")}
       hint={t("speakerSettings.audioMode.hint")}
       labelId={id}
-      error={write.error}
-      onRetry={() => write.variables !== undefined && write.mutate(write.variables)}
+      error={writeError(t, write.error)}
+      onRetry={() => {
+        const last = write.variables;
+        if (last !== undefined) retryWrite(() => write.mutate(last));
+      }}
       saved={write.saved}
     >
-      <fieldset className="ui-chips ss-chips" aria-labelledby={id}>
+      <fieldset className="ui-chips ss-chips" aria-labelledby={id} aria-describedby={lockedBy}>
         {(settings.support.audio_modes ?? []).map((mode) => (
           <button
             key={mode}
             type="button"
             className="ui-chip"
             aria-pressed={current === mode}
-            disabled={locked || write.isPending}
-            onClick={() => current !== mode && write.mutate(mode)}
+            disabled={locked}
+            {...busyProps(write.isPending)}
+            onClick={() => {
+              if (!write.isPending && current !== mode) write.mutate(mode);
+            }}
           >
             {name(mode)}
           </button>
         ))}
       </fieldset>
-    </Row>
+    </SettingRow>
   );
 }
 
@@ -506,24 +545,34 @@ function BluetoothRows({ deviceId, locked }: Readonly<{ deviceId: string; locked
   const pairing = useSettingWrite(deviceId, () => enterBluetoothPairing(deviceId));
   const clear = useSettingWrite(deviceId, () => clearBluetoothPaired(deviceId));
   const [confirming, setConfirming] = useState(false);
+  // Closing the confirmation brings its trigger back: the focus returns to it
+  const clearRef = useRef<HTMLButtonElement>(null);
+  const refocusRef = useRef(false);
+  const closeConfirm = () => {
+    refocusRef.current = true;
+    setConfirming(false);
+  };
+  useLayoutEffect(() => {
+    if (confirming || !refocusRef.current) return;
+    refocusRef.current = false;
+    clearRef.current?.focus();
+  }, [confirming]);
   return (
     <>
-      <Row
+      <SettingRow
         label={t("speakerSettings.bluetooth.pair")}
-        hint={
-          pairing.isSuccess
-            ? t("speakerSettings.bluetooth.pairActive")
-            : t("speakerSettings.bluetooth.pairHint")
-        }
-        error={pairing.error}
-        onRetry={() => pairing.mutate(undefined)}
+        hint={t("speakerSettings.bluetooth.pairHint")}
+        error={writeError(t, pairing.error)}
+        onRetry={() => retryWrite(() => pairing.mutate(undefined))}
       >
         <button
           type="button"
           className="btn btn-secondary"
-          disabled={locked || pairing.isPending}
-          aria-busy={pairing.isPending}
-          onClick={() => pairing.mutate(undefined)}
+          disabled={locked}
+          {...busyProps(pairing.isPending)}
+          onClick={() => {
+            if (!pairing.isPending) pairing.mutate(undefined);
+          }}
           data-test="bluetooth-pairing"
         >
           {pairing.isPending ? (
@@ -538,26 +587,32 @@ function BluetoothRows({ deviceId, locked }: Readonly<{ deviceId: string; locked
             </>
           )}
         </button>
-      </Row>
-      {pairing.isSuccess && (
-        <output className="ss-note">
-          <span aria-hidden="true">{Icon.CircleCheck(18)}</span>
-          {t("speakerSettings.bluetooth.pairStarted")}
-        </output>
-      )}
-      <Row
+      </SettingRow>
+      {/* always there, so that its text is read out when it arrives */}
+      <output className="ss-result">
+        {pairing.isSuccess && (
+          <span className="ss-note">
+            <span aria-hidden="true">{Icon.CircleCheck(18)}</span>
+            {t("speakerSettings.bluetooth.pairStarted")}
+          </span>
+        )}
+      </output>
+      <SettingRow
         label={t("speakerSettings.bluetooth.clear")}
         hint={t("speakerSettings.bluetooth.clearHint")}
-        error={clear.error}
-        onRetry={() => clear.mutate(undefined)}
+        error={writeError(t, clear.error)}
+        onRetry={() => retryWrite(() => clear.mutate(undefined))}
       >
         {!confirming && (
           <button
             type="button"
             className="btn btn-danger-outline"
-            disabled={locked || clear.isPending}
-            aria-busy={clear.isPending}
-            onClick={() => setConfirming(true)}
+            ref={clearRef}
+            disabled={locked}
+            {...busyProps(clear.isPending)}
+            onClick={() => {
+              if (!clear.isPending) setConfirming(true);
+            }}
             data-test="bluetooth-clear"
           >
             {clear.isPending ? (
@@ -570,7 +625,7 @@ function BluetoothRows({ deviceId, locked }: Readonly<{ deviceId: string; locked
             )}
           </button>
         )}
-      </Row>
+      </SettingRow>
       {confirming && (
         <fieldset className="ss-confirm" aria-label={t("speakerSettings.bluetooth.confirmTitle")}>
           <p className="ss-confirm-text">
@@ -578,12 +633,7 @@ function BluetoothRows({ deviceId, locked }: Readonly<{ deviceId: string; locked
             {t("speakerSettings.bluetooth.confirmText")}
           </p>
           <div className="ss-confirm-actions">
-            <button
-              type="button"
-              className="btn btn-outline"
-              autoFocus
-              onClick={() => setConfirming(false)}
-            >
+            <button type="button" className="btn btn-outline" autoFocus onClick={closeConfirm}>
               {t("common.cancel")}
             </button>
             <button
@@ -591,7 +641,7 @@ function BluetoothRows({ deviceId, locked }: Readonly<{ deviceId: string; locked
               className="btn btn-danger"
               data-test="bluetooth-clear-confirm"
               onClick={() => {
-                setConfirming(false);
+                closeConfirm();
                 clear.mutate(undefined);
               }}
             >
@@ -600,12 +650,15 @@ function BluetoothRows({ deviceId, locked }: Readonly<{ deviceId: string; locked
           </div>
         </fieldset>
       )}
-      {clear.isSuccess && (
-        <output className="ss-note">
-          <span aria-hidden="true">{Icon.CircleCheck(18)}</span>
-          {t("speakerSettings.bluetooth.cleared")}
-        </output>
-      )}
+      {/* always there, so that its text is read out when it arrives */}
+      <output className="ss-result">
+        {clear.isSuccess && (
+          <span className="ss-note">
+            <span aria-hidden="true">{Icon.CircleCheck(18)}</span>
+            {t("speakerSettings.bluetooth.cleared")}
+          </span>
+        )}
+      </output>
     </>
   );
 }
@@ -642,10 +695,7 @@ export default function SpeakerSettings({ devices }: Readonly<{ devices: Device[
     return (
       <div className="ss" data-test="speaker-settings">
         {header}
-        <div className="ui-state" role="status" aria-live="polite">
-          <div className="spinner" aria-hidden="true" />
-          <p>{t("speakerSettings.loading")}</p>
-        </div>
+        <Loading variant="page" label={t("speakerSettings.loading")} />
       </div>
     );
   }
@@ -666,7 +716,8 @@ export default function SpeakerSettings({ devices }: Readonly<{ devices: Device[
   const settings = query.data;
   const { support, values } = settings;
   const locked = !settings.reachable;
-  const props = { deviceId, settings, locked };
+  const lockedBy = locked ? noticeId : undefined;
+  const props = { deviceId, settings, locked, lockedBy };
   const sound = SOUND_CONTROLS.filter((control) => support[control]);
   const probed = new Date(settings.probed_at).toLocaleDateString(i18n.language, {
     day: "2-digit",
@@ -689,14 +740,19 @@ export default function SpeakerSettings({ devices }: Readonly<{ devices: Device[
           <button
             type="button"
             className="btn btn-outline btn-sm ss-offline-retry"
-            onClick={() => void query.refetch()}
-            disabled={query.isFetching}
+            onClick={() => {
+              if (query.isFetching) return;
+              void query.refetch().then(({ data }) => {
+                if (data?.reachable) focusSurroundings(null); // the notice is gone, and its button
+              });
+            }}
+            {...busyProps(query.isFetching)}
           >
             {t("common.retry")}
           </button>
         </output>
       )}
-      <div className="ss-cards" aria-describedby={locked ? noticeId : undefined}>
+      <div className="ss-cards">
         <Card title={t("speakerSettings.group.speaker")} icon={Icon.Speaker(22)}>
           <NameRow deviceId={deviceId} name={device?.name ?? ""} locked={locked} />
           {support.language && <LanguageRow {...props} />}
@@ -719,6 +775,7 @@ export default function SpeakerSettings({ devices }: Readonly<{ devices: Device[
                 range={support[control] as LevelRange}
                 value={values[control]}
                 locked={locked}
+                lockedBy={lockedBy}
               />
             ))}
             {(support.audio_modes ?? []).length > 0 && <AudioModeRow {...props} />}
@@ -737,9 +794,11 @@ export default function SpeakerSettings({ devices }: Readonly<{ devices: Device[
         <button
           type="button"
           className="btn btn-ghost btn-sm"
-          disabled={locked || refresh.isPending}
-          aria-busy={refresh.isPending}
-          onClick={() => refresh.mutate(undefined)}
+          disabled={locked}
+          {...busyProps(refresh.isPending)}
+          onClick={() => {
+            if (!refresh.isPending) refresh.mutate(undefined);
+          }}
         >
           {refresh.isPending ? (
             <>

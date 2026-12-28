@@ -8,17 +8,10 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactElement } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
+import { displaySetupStatus } from "../utils/setupStatus";
+import type { SetupStatus } from "../api/setup";
 import { Icon } from "./Icon";
 import "./DeviceGearMenu.css";
-
-type DisplayStatus =
-  | "unknown"
-  | "unconfigured"
-  | "configured"
-  | "pending"
-  | "failed"
-  | "outdated"
-  | "offline";
 
 type Tone = "ok" | "warn" | "fail" | "run" | "unk" | "off";
 
@@ -29,7 +22,7 @@ type Glyph = (size: number) => ReactElement;
  * `icon` is the framed status icon of the menu head; `glyph` is its bare form for the small
  * badge on the gear, where a framed icon (circle in a circle) would be too busy.
  */
-const STATUS: Record<DisplayStatus, { tone: Tone; icon: Glyph; glyph: Glyph }> = {
+const STATUS: Record<SetupStatus, { tone: Tone; icon: Glyph; glyph: Glyph }> = {
   configured: { tone: "ok", icon: Icon.CircleCheck, glyph: Icon.Check },
   unconfigured: { tone: "warn", icon: Icon.Alert, glyph: Icon.Exclamation },
   outdated: { tone: "warn", icon: Icon.Alert, glyph: Icon.Exclamation },
@@ -41,8 +34,6 @@ const STATUS: Record<DisplayStatus, { tone: Tone; icon: Glyph; glyph: Glyph }> =
 
 /** Glyph size in the gear badge: 16 px disc, 3 px inset on every side (see DeviceGearMenu.css). */
 const BADGE_GLYPH = 10;
-
-const VALID = new Set<string>(Object.keys(STATUS));
 
 interface DeviceGearMenuProps {
   deviceId: string;
@@ -61,8 +52,8 @@ export default function DeviceGearMenu({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
-  const status: DisplayStatus =
-    setupStatus && VALID.has(setupStatus) ? (setupStatus as DisplayStatus) : "unknown";
+  const hintId = `${menuId}-hint`;
+  const status = displaySetupStatus(setupStatus);
   const { tone, icon, glyph } = STATUS[status];
   const statusTitle = t(`deviceMenu.status.${status}.title`);
   const gearLabel =
@@ -172,7 +163,9 @@ export default function DeviceGearMenu({
             </span>
             <span className="gm-status-text">
               <span className="gm-status-title">{statusTitle}</span>
-              <span className="gm-status-sub">{t(`deviceMenu.status.${status}.text`)}</span>
+              <span className="gm-status-sub" id={hintId}>
+                {t(`deviceMenu.status.${status}.text`)}
+              </span>
             </span>
           </div>
           <div
@@ -182,6 +175,7 @@ export default function DeviceGearMenu({
             // Focusable as a container (not a tab stop): the items keep the roving focus
             tabIndex={-1}
             aria-label={t("deviceMenu.label", { name: deviceName })}
+            aria-describedby={hintId}
             onKeyDown={onMenuKey}
             className="gm-menu"
           >

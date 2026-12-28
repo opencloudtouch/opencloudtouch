@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type ReactElement } from "react";
+import { useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import type { DeviceCapabilities } from "../api/devices";
 import { Icon } from "./Icon";
@@ -60,7 +60,9 @@ export default function SourceSwitch({
 }: Readonly<SourceSwitchProps>) {
   const { t } = useTranslation();
   const buttonsRef = useRef<(HTMLButtonElement | null)[]>([]);
-  const tabStop = current ?? "presets";
+  // The key the arrow keys moved to is the tab stop while the focus is in the group, else the playing one
+  const [moved, setMoved] = useState<{ to: DeviceSource; from: DeviceSource | null } | null>(null);
+  const tabStop = (moved?.from === current ? moved.to : current) ?? "presets";
   // A key the device cannot play must not look like a working control; the playing one stays.
   const sources = SOURCES.filter(
     (source) => !available || available.includes(source.id) || source.id === current
@@ -80,11 +82,20 @@ export default function SourceSwitch({
     }
     if (next === null) return;
     event.preventDefault();
+    const target = sources[next];
+    if (target) setMoved({ to: target.id, from: current });
     buttonsRef.current[next]?.focus();
   };
 
   return (
-    <div className="si-b" role="group" aria-label={t("device.sourceChoose")}>
+    <div
+      className="si-b"
+      role="group"
+      aria-label={t("device.sourceChoose")}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setMoved(null);
+      }}
+    >
       {sources.map((source, index) => {
         const busy = switching === source.id;
         const pressed = current === source.id && !busy;

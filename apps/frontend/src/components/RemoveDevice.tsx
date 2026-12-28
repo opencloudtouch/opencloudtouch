@@ -35,19 +35,25 @@ export default function RemoveDevice({
   const { show } = useToast();
   const [open, setOpen] = useState(false);
 
+  const [busy, setBusy] = useState(false);
+
+  /** The dialog stays open with a spinner until the answer is there. */
+  const confirm = async () => {
+    setBusy(true);
+    await remove();
+    setBusy(false);
+    setOpen(false);
+  };
+
   const remove = async () => {
     if (pair) {
       try {
         await dissolveStereoPair(pair.id);
-        show(t("stereo.dissolved", "Stereopaar „{{name}}“ aufgelöst", { name }), "success", 6000);
+        show(t("stereo.dissolved", { name }), "success", 6000);
         pair.onDissolved();
       } catch (err) {
         console.error("Failed to dissolve stereo pair:", err);
-        show(
-          t("stereo.dissolveFailed", "Das Stereopaar konnte nicht aufgelöst werden"),
-          "error",
-          8000
-        );
+        show(t("stereo.dissolveFailed"), "error", 8000);
       }
       return;
     }
@@ -61,17 +67,17 @@ export default function RemoveDevice({
     }
   };
 
-  const dissolveLabel = t("stereo.dissolve", "Auflösen");
+  const dissolveLabel = t("stereo.dissolve");
   let title = t("presets.removeDeviceTitle");
   let message = t(offline ? "presets.removeDeviceOffline" : "presets.removeDeviceOnline", { name });
   let confirmLabel = t("presets.removeDeviceConfirm");
   if (pair) {
-    title = t("stereo.confirmDissolveTitle", "Stereopaar auflösen?");
-    message = t(
-      "stereo.confirmDissolveMessage",
-      "„{{name}}“ wird aufgelöst. {{left}} und {{right}} spielen danach wieder einzeln.",
-      { name, left: pair.left, right: pair.right }
-    );
+    title = t("stereo.confirmDissolveTitle");
+    message = t("stereo.confirmDissolveMessage", {
+      name,
+      left: pair.left,
+      right: pair.right,
+    });
     confirmLabel = dissolveLabel;
   }
 
@@ -94,10 +100,9 @@ export default function RemoveDevice({
         confirmLabel={confirmLabel}
         cancelLabel={t("common.cancel")}
         destructive
-        onConfirm={() => {
-          setOpen(false);
-          void remove();
-        }}
+        busy={busy}
+        busyLabel={t(pair ? "presets.dissolving" : "presets.removing")}
+        onConfirm={() => void confirm()}
         onCancel={() => setOpen(false)}
       >
         <p className="dm-who">

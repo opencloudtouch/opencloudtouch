@@ -61,6 +61,8 @@ function store(ip: string, item: string, name: string) {
       store(ip, item, TEST_NAME);
       cy.visit(`/?device=${encodeURIComponent(deviceId)}`);
       cy.get(".rp-sync", { timeout: 20000 }).click();
+      // stored presets are replaced only after a yes
+      cy.get('[data-testid="confirm-dialog-confirm"]').click();
       cy.get(`[data-testid="preset-play-${slot}"]`, { timeout: 20000 }).should(
         "have.attr",
         "title",

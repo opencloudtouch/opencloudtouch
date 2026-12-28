@@ -88,13 +88,13 @@
 /* menu: card under the gear, right edge on the gear */
 .gm-pop {
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + var(--space-xs));
   right: 0;
   z-index: var(--z-menu);
   box-sizing: border-box;
   width: 300px;
   max-width: calc(100vw - 4 * var(--space-md));
-  padding: 6px;
+  padding: var(--space-xs);
   /* card surface like the language menu, so the bg-tertiary hover of the items shows */
   background: var(--color-bg-card);
   border: 1px solid var(--border-color);
@@ -111,10 +111,10 @@
 }
 .gm-status {
   display: flex;
-  gap: 10px;
+  gap: var(--space-sm);
   align-items: flex-start;
   margin: 0 0 var(--space-xs);
-  padding: 10px;
+  padding: var(--space-sm);
   border-radius: var(--border-radius-sm);
   border: 1px solid var(--ui-control-border);
   background: rgba(var(--white-rgb), 0.06);
@@ -174,7 +174,7 @@
   align-items: center;
   gap: 12px;
   min-height: var(--touch-target-min);
-  padding: 0 10px;
+  padding: var(--space-xs) var(--space-sm);
   border-radius: var(--border-radius-sm);
   color: var(--text-primary);
   font-size: var(--fs-body);
@@ -209,7 +209,7 @@
   color: var(--color-text-tertiary);
 }
 .gm-sep {
-  margin: 6px var(--space-xs);
+  margin: var(--space-xs);
   border: 0;
   border-top: 1px solid var(--border-color);
 }

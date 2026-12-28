@@ -8,6 +8,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
+  /* Long words of a translation or at 200 % text break with a hyphen instead of running out of their box */
+  overflow-wrap: break-word;
+  hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
 }
 .ss > * {
   min-width: 0;
@@ -41,7 +45,7 @@
 .ss-card-title {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-sm);
 }
 .ss-card-icon {
   display: flex;
@@ -53,63 +57,10 @@
   flex-direction: column;
 }
 
-/* setting row: label + consequence left, control right; wraps under the text on narrow screens */
-.ss-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  column-gap: var(--space-md);
-  row-gap: var(--space-sm);
-  padding: 12px 0;
-}
-.ss-row + .ss-row,
-.ss-note + .ss-row,
-.ss-confirm + .ss-row {
+/* the rows are SettingRow.tsx (ui-base.css); a result or the confirmation between two rows keeps their divider */
+.ss-result + .ui-setting,
+.ss-confirm + .ui-setting {
   border-top: 1px solid var(--border-color);
-}
-.ss-row-text {
-  flex: 1 1 14rem;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.ss-label {
-  font-size: var(--fs-md);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-primary);
-  overflow-wrap: anywhere;
-}
-.ss-hint {
-  font-size: var(--fs-small);
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-  text-wrap: pretty;
-  overflow-wrap: anywhere;
-}
-.ss-row-control {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-sm);
-  margin-left: auto;
-}
-.ss-row-error {
-  flex-basis: 100%;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.ss-saved {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-  font-size: var(--fs-small);
-  color: var(--color-success);
 }
 .ss-busy {
   display: flex;
@@ -145,6 +96,7 @@
 
 /* level stepper: [-] value [+] */
 .ss-stepper {
+  position: relative; /* holds the visually hidden value: without it the page scrolls into nothing */
   /* <fieldset> reset: semantic group only, no visible box */
   min-inline-size: 0;
   margin: 0;
@@ -174,6 +126,9 @@
   color: var(--color-text-primary);
 }
 
+.ss-result {
+  display: block;
+}
 /* inline results and the inline "clear list" confirmation (no dialog) */
 .ss-note {
   display: flex;

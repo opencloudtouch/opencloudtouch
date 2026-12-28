@@ -1,5 +1,5 @@
 /* si-: source switch in the header of the now-playing block (three small round buttons).
-   The visible circle is 32px, the button itself 44 x 44; the negative margin keeps the 32px header row. */
+   The visible circle is 32px, the button itself 44 x 44; the negative margin keeps the 40px header row. */
 .si-np-wrap {
   position: relative;
 }
@@ -8,7 +8,17 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm);
-  min-height: 32px;
+  min-height: 40px; /* two lines of the label: a longer name does not move the cover */
+}
+.np-station.si-label {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  max-height: calc(2 * 1.3em);
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .si-b-left {
   display: flex;

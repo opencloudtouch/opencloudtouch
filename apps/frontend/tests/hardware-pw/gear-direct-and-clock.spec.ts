@@ -82,7 +82,7 @@ test("the speaker clock is shown read only, with no controls to set it", async (
   await page.goto(`${oct}/devices/${encodeURIComponent(deviceId)}/settings`);
   const label = page.getByText("Uhrzeit am Lautsprecher", { exact: true });
   await expect(label).toBeVisible({ timeout: 20000 });
-  const row = page.locator(".ss-row").filter({ has: label });
+  const row = page.locator(".ui-setting").filter({ has: label });
   await expect(row.locator(".ss-value")).toHaveText(/^\d{2}:\d{2}/);
   await expect(row.getByText("Stellt der Lautsprecher selbst über das Internet.")).toBeVisible();
   await expect(row.getByRole("button")).toHaveCount(0);

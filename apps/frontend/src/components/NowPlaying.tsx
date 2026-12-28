@@ -145,6 +145,9 @@ const SWITCH_SOURCES = new Set([
   "AUX",
 ]);
 
+// Without a station name these say "No station"; every other unnamed source says "Other source"
+const RADIO_SOURCES = new Set(["INTERNET_RADIO", "LOCAL_INTERNET_RADIO", "TUNEIN"]);
+
 const SOURCE_LABEL_KEYS: Record<string, string> = {
   BLUETOOTH: "player.source.bluetooth",
   AUX: "player.source.aux",
@@ -185,7 +188,8 @@ function getHeaderDisplay(
     return station ? `${sourceLabel} · ${station}` : sourceLabel;
   }
   // Radio sources: show station name
-  return station || t("player.noStation");
+  if (station) return station;
+  return t(!source || RADIO_SOURCES.has(source) ? "player.noStation" : "player.otherSource");
 }
 
 function MarqueeText({
@@ -197,9 +201,10 @@ function MarqueeText({
 }: Readonly<{
   text: string;
   className: string;
+  /** Scroll once out and back now; afterwards the text rests with an ellipsis. */
   active: boolean;
   onOverflow: (overflows: boolean) => void;
-  onCycleEnd?: () => void;
+  onCycleEnd: () => void;
 }>) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const spanRef = useRef<HTMLSpanElement>(null);
@@ -241,7 +246,7 @@ function MarqueeText({
               } as React.CSSProperties)
             : undefined
         }
-        onAnimationIteration={onCycleEnd}
+        onAnimationEnd={onCycleEnd}
       >
         {text}
       </span>
@@ -249,12 +254,19 @@ function MarqueeText({
   );
 }
 
-function EmptyNowPlaying({ headerAction }: Readonly<Pick<NowPlayingProps, "headerAction">>) {
+function EmptyNowPlaying({
+  headerLabel,
+  headerAction,
+}: Readonly<Pick<NowPlayingProps, "headerLabel" | "headerAction">>) {
   const { t } = useTranslation();
   return (
     <div className="np np--empty">
       <div className="np-header si-head">
-        {headerAction ? <div className="si-b-left" /> : null}
+        {headerAction ? (
+          <div className="si-b-left">
+            {headerLabel && <div className="np-station si-label">{headerLabel}</div>}
+          </div>
+        ) : null}
         {headerAction}
       </div>
       <div className="np-art">
@@ -262,7 +274,9 @@ function EmptyNowPlaying({ headerAction }: Readonly<Pick<NowPlayingProps, "heade
           <span className="np-empty-icon" aria-hidden="true">
             {Icon.Music(28)}
           </span>
-          <div className="np-placeholder">{t("player.noPlayback")}</div>
+          <div className="np-placeholder" id="dv-no-playback">
+            {t("player.noPlayback")}
+          </div>
         </div>
       </div>
       <div className="np-info" />
@@ -326,7 +340,12 @@ const ART_TILE_ICONS: Record<string, () => ReactElement> = {
 
 function NowPlayingArt({ nowPlaying }: Readonly<{ nowPlaying: NowPlayingData }>) {
   // AUX and the Wave console have no cover; Bluetooth often has none: a quiet icon tile instead of a stock picture
-  const tileIcon = nowPlaying.art_url ? undefined : ART_TILE_ICONS[nowPlaying.source ?? ""];
+  const source = nowPlaying.source ?? "";
+  // The same for a source nobody knows: a stock picture would pretend that it is a station
+  const named = !source || RADIO_SOURCES.has(source) || source in SOURCE_LABEL_KEYS;
+  const tileIcon = nowPlaying.art_url
+    ? undefined
+    : (ART_TILE_ICONS[source] ?? (named ? undefined : () => Icon.Music(56)));
   if (tileIcon) {
     return (
       <div className="np-art np-art--none" aria-hidden="true">
@@ -348,16 +367,23 @@ export default function NowPlaying({
 }: Readonly<NowPlayingProps>) {
   const [trackOverflows, setTrackOverflows] = useState(false);
   const [artistOverflows, setArtistOverflows] = useState(false);
-  const [activeMarquee, setActiveMarquee] = useState<"track" | "artist">("track");
+  // Which line scrolls: the track once, then the artist once, then none until the user asks again
+  const [run, setRun] = useState<"track" | "artist" | null>("track");
 
   const track = nowPlaying?.track;
   const artist = nowPlaying?.artist;
   useEffect(() => setTrackOverflows(false), [track]);
   useEffect(() => setArtistOverflows(false), [artist]);
+  useEffect(() => setRun("track"), [track, artist]);
 
-  const bothOverflow = trackOverflows && artistOverflows;
+  const tooLong = trackOverflows || artistOverflows;
+  const current = run === "track" && !trackOverflows ? "artist" : run;
+  const runAgain = () => setRun((now) => now ?? "track");
 
-  if (!nowPlaying) return <EmptyNowPlaying headerAction={headerAction} />;
+  // The speaker's "no source" is the card without playback, not a station
+  if (!nowPlaying || nowPlaying.source === "INVALID_SOURCE") {
+    return <EmptyNowPlaying headerLabel={headerLabel} headerAction={headerAction} />;
+  }
 
   return (
     <div className="np">
@@ -367,23 +393,27 @@ export default function NowPlaying({
         headerAction={headerAction}
       />
       <NowPlayingArt nowPlaying={nowPlaying} />
-      <div className="np-info">
+      <div
+        className="np-info"
+        onPointerEnter={tooLong ? runAgain : undefined}
+        onPointerDown={tooLong ? runAgain : undefined}
+      >
         {nowPlaying.track && (
           <MarqueeText
             text={nowPlaying.track}
             className="np-track"
-            active={trackOverflows && (!bothOverflow || activeMarquee === "track")}
+            active={trackOverflows && current === "track"}
             onOverflow={setTrackOverflows}
-            onCycleEnd={bothOverflow ? () => setActiveMarquee("artist") : undefined}
+            onCycleEnd={() => setRun(artistOverflows ? "artist" : null)}
           />
         )}
         {nowPlaying.artist && (
           <MarqueeText
             text={nowPlaying.artist}
             className="np-artist"
-            active={artistOverflows && (!bothOverflow || activeMarquee === "artist")}
+            active={artistOverflows && current === "artist"}
             onOverflow={setArtistOverflows}
-            onCycleEnd={bothOverflow ? () => setActiveMarquee("track") : undefined}
+            onCycleEnd={() => setRun(null)}
           />
         )}
       </div>
