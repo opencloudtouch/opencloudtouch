@@ -124,8 +124,8 @@
   background: transparent;
   cursor: pointer;
   transition:
-    background-color 0.15s,
-    border-color 0.15s;
+    background-color var(--motion-base) var(--ease-out),
+    border-color var(--motion-base) var(--ease-out);
 }
 .al-switch input[role="switch"]::before {
   content: "";
@@ -137,8 +137,8 @@
   border-radius: 50%;
   background: var(--ui-control-border);
   transition:
-    transform 0.15s,
-    background-color 0.15s;
+    transform var(--motion-base) var(--ease-out),
+    background-color var(--motion-base) var(--ease-out);
 }
 .al-switch input[role="switch"]:checked {
   border-color: var(--primary-color);

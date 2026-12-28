@@ -51,7 +51,7 @@
   justify-content: center;
   border: 1px solid var(--ui-control-border);
   color: var(--color-text-secondary);
-  transition: background var(--motion-base);
+  transition: background var(--motion-base) var(--ease-out);
 }
 .si-bb:hover:not([aria-disabled="true"]) .si-bb-in {
   background: var(--bg-tertiary);

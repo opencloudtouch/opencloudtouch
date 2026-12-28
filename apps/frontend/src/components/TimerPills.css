@@ -37,8 +37,8 @@
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background var(--motion-base),
-    border-color var(--motion-base);
+    background var(--motion-base) var(--ease-out),
+    border-color var(--motion-base) var(--ease-out);
 }
 /* icons keep their size; only the label may give way */
 .tm-pill > svg,
@@ -139,8 +139,8 @@
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background var(--motion-base),
-    border-color var(--motion-base);
+    background var(--motion-base) var(--ease-out),
+    border-color var(--motion-base) var(--ease-out);
 }
 .tm-grid > .tm-chip {
   min-width: 0;

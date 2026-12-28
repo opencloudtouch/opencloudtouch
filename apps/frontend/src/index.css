@@ -84,7 +84,6 @@
   --border-radius-pill: 999px; /* chips, badges, switches */
 
   /* ---- Elevation: only for things that float ---- */
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
   --elev-card: none;
@@ -99,8 +98,7 @@
   --z-toast: 1000;
 
   /* ---- Motion ---- */
-  --motion-base: 0.2s;
-  --motion-slow: 0.3s;
+  --motion-base: 0.2s; /* every open, close, move and colour change */
   --ease-out: ease-out;
 
   /* ---- Layout ---- */
@@ -148,7 +146,7 @@ button {
   background: none;
   min-height: var(--touch-target-min);
   min-width: var(--touch-target-min);
-  transition: opacity 0.2s ease;
+  transition: opacity var(--motion-base) var(--ease-out);
 }
 
 button:disabled {

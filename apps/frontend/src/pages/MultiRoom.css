@@ -108,7 +108,7 @@
   font-weight: var(--font-weight-bold);
   line-height: 1.25;
   text-align: left;
-  transition: background var(--motion-base);
+  transition: background var(--motion-base) var(--ease-out);
 }
 .zn-name:hover {
   background: var(--bg-tertiary);
@@ -243,8 +243,8 @@ fieldset.mr-grid {
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius-md);
   transition:
-    border-color var(--motion-base),
-    background var(--motion-base);
+    border-color var(--motion-base) var(--ease-out),
+    background var(--motion-base) var(--ease-out);
 }
 .mr-dev:hover:not(.mr-dev--zone) {
   border-color: var(--ui-control-border);
@@ -328,7 +328,7 @@ fieldset.mr-grid {
 .mr-bar {
   position: sticky;
   bottom: var(--space-sm);
-  z-index: 5;
+  z-index: var(--z-sticky);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -338,7 +338,7 @@ fieldset.mr-grid {
   background: var(--color-bg-card);
   border: 1px solid var(--primary-color);
   border-radius: var(--border-radius-lg);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--elev-modal);
 }
 .mr-bar-count {
   margin: 0;

@@ -479,7 +479,7 @@
   border-radius: var(--border-radius-md);
   background: var(--surface-color);
   cursor: pointer;
-  transition: border-color 0.2s;
+  transition: border-color var(--motion-base) var(--ease-out);
 }
 .risk-card.selected {
   border-color: var(--primary-color);
@@ -958,7 +958,7 @@
 
 a.device-icon {
   text-decoration: none;
-  transition: background var(--motion-base);
+  transition: background var(--motion-base) var(--ease-out);
 }
 a.device-icon:hover {
   background: var(--border-color);

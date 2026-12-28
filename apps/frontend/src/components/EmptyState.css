@@ -222,7 +222,7 @@
 }
 .es-chevron {
   display: flex;
-  transition: transform var(--motion-base);
+  transition: transform var(--motion-base) var(--ease-out);
 }
 .es-help details[open] .es-chevron {
   transform: rotate(180deg);

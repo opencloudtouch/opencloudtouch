@@ -27,9 +27,9 @@
   font-weight: var(--font-weight-medium);
   cursor: pointer;
   transition:
-    background 0.2s,
-    border-color 0.2s,
-    color 0.2s;
+    background var(--motion-base) var(--ease-out),
+    border-color var(--motion-base) var(--ease-out),
+    color var(--motion-base) var(--ease-out);
 }
 .btn-primary {
   background: var(--color-accent);
@@ -374,7 +374,7 @@
   }
   .ui-select::picker-icon {
     color: var(--color-text-secondary);
-    transition: rotate 0.15s;
+    transition: rotate var(--motion-base) var(--ease-out);
   }
   .ui-select:open::picker-icon {
     rotate: 180deg;
@@ -487,8 +487,8 @@ fieldset.ui-chips {
   font-weight: var(--font-weight-medium);
   cursor: pointer;
   transition:
-    background var(--motion-base),
-    border-color var(--motion-base);
+    background var(--motion-base) var(--ease-out),
+    border-color var(--motion-base) var(--ease-out);
 }
 .ui-chip:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--bg-tertiary);
@@ -774,8 +774,8 @@ fieldset.ui-chips {
   border-radius: var(--border-radius-pill);
   background: transparent;
   transition:
-    background var(--motion-base),
-    border-color var(--motion-base);
+    background var(--motion-base) var(--ease-out),
+    border-color var(--motion-base) var(--ease-out);
 }
 .ui-switch-track::after {
   content: "";
@@ -787,8 +787,8 @@ fieldset.ui-chips {
   border-radius: 50%;
   background: var(--color-text-secondary);
   transition:
-    transform var(--motion-base),
-    background var(--motion-base);
+    transform var(--motion-base) var(--ease-out),
+    background var(--motion-base) var(--ease-out);
 }
 .ui-switch[aria-checked="true"] .ui-switch-track {
   background: var(--primary-color);
@@ -899,8 +899,8 @@ fieldset.ui-chips {
   background: var(--color-bg-dark);
   cursor: pointer;
   transition:
-    background var(--motion-base),
-    border-color var(--motion-base);
+    background var(--motion-base) var(--ease-out),
+    border-color var(--motion-base) var(--ease-out);
 }
 .ui-check::after {
   content: "";

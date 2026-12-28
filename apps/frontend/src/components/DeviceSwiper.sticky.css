@@ -11,7 +11,7 @@
   .ds-bar {
     position: sticky;
     top: 0;
-    z-index: 10;
+    z-index: var(--z-sticky);
     display: grid;
     grid-template-columns: var(--touch-target-min) minmax(0, 1fr) var(--touch-target-min);
     grid-template-areas: "prev dots next";
@@ -22,7 +22,7 @@
     padding: var(--space-xs) max(var(--space-md), calc((100% - 560px) / 2 + var(--space-md))); /* arrows stay on the 560px column of the card */
     background: var(--color-bg-dark);
     box-shadow: 0 1px 0 transparent;
-    transition: box-shadow var(--motion-base);
+    transition: box-shadow var(--motion-base) var(--ease-out);
   }
   .ds-bar[data-stuck] {
     box-shadow:

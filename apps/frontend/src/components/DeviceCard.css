@@ -291,9 +291,9 @@
   border: 1px solid var(--ui-control-border);
   color: var(--text-primary);
   transition:
-    background var(--motion-base),
-    color var(--motion-base),
-    border-color var(--motion-base);
+    background var(--motion-base) var(--ease-out),
+    color var(--motion-base) var(--ease-out),
+    border-color var(--motion-base) var(--ease-out);
 }
 /* the mode keys look smaller than 44px, but their hit area keeps the 44px touch target */
 .tp-key::before {

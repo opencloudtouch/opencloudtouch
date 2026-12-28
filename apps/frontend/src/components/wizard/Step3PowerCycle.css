@@ -214,7 +214,7 @@
   border-right: 2px solid currentColor;
   border-bottom: 2px solid currentColor;
   transform: rotate(45deg);
-  transition: transform 0.15s;
+  transition: transform var(--motion-base) var(--ease-out);
 }
 .ssh-manual-test-collapsible[open] > .ssh-manual-test-summary {
   color: var(--color-text-primary);

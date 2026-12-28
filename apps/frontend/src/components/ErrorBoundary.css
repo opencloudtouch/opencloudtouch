@@ -40,7 +40,7 @@
 }
 .eb-chevron {
   display: flex;
-  transition: transform var(--motion-base);
+  transition: transform var(--motion-base) var(--ease-out);
 }
 .eb-details[open] .eb-chevron {
   transform: rotate(180deg);

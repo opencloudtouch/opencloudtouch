@@ -261,3 +261,22 @@ describe("type and shape", () => {
     ).toEqual([]);
   });
 });
+
+describe("layers, motion and elevation (UA-164)", () => {
+  it("z-index uses the layer tokens; 1 only orders the parts of one component", () => {
+    expect(offenders(/z-index: (?!var\(--z-|1;)[^;]*;/)).toEqual([]);
+  });
+
+  it("transitions use the time and easing tokens; only progress bars run linear", () => {
+    const hits = offenders(/transition:[^;]*;/).filter(
+      (hit) => !/: (?:none|width 1s linear);/.test(hit)
+    );
+    expect(hits.length).toBeGreaterThan(20);
+    expect(hits.filter((hit) => !/var\(--motion-base\) var\(--ease-out\)/.test(hit))).toEqual([]);
+    expect(hits.filter((hit) => /\d(?:ms|s)\b/.test(hit))).toEqual([]);
+  });
+
+  it("shadows of floating things come from --elev-*", () => {
+    expect(offenders(/var\(--shadow-\w+\)/, ["index.css"])).toEqual([]);
+  });
+});

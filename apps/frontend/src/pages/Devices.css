@@ -63,8 +63,8 @@
   border: 1px solid var(--ui-control-border);
   color: var(--color-text-secondary);
   transition:
-    background var(--motion-base),
-    color var(--motion-base);
+    background var(--motion-base) var(--ease-out),
+    color var(--motion-base) var(--ease-out);
 }
 .rp-power--on {
   background: rgba(var(--success-rgb), 0.14);

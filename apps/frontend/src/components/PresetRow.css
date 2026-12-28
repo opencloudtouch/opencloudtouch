@@ -11,7 +11,7 @@
   border: 1px solid var(--ui-control-border);
   border-radius: var(--border-radius-md);
   overflow: hidden;
-  transition: background var(--motion-base);
+  transition: background var(--motion-base) var(--ease-out);
 }
 .pr-main {
   box-sizing: border-box;

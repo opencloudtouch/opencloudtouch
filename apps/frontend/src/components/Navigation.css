@@ -37,8 +37,8 @@
   font-weight: var(--font-weight-medium);
   text-align: center;
   transition:
-    background var(--motion-base),
-    color var(--motion-base);
+    background var(--motion-base) var(--ease-out),
+    color var(--motion-base) var(--ease-out);
 }
 .nav-link:hover {
   color: var(--color-text-primary);

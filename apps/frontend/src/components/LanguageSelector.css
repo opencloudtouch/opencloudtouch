@@ -33,7 +33,7 @@
 }
 .lang-dropdown {
   position: absolute;
-  z-index: 30;
+  z-index: var(--z-menu);
   top: calc(100% + 4px);
   right: 0;
   box-sizing: border-box;

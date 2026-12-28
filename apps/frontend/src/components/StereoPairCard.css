@@ -121,7 +121,7 @@
 }
 .sp-bar::-webkit-progress-value {
   background: var(--primary-color);
-  transition: width 0.6s ease-out;
+  transition: width var(--motion-base) var(--ease-out);
 }
 .sp-bar::-moz-progress-bar {
   background: var(--primary-color);

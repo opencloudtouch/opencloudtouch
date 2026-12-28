@@ -69,7 +69,6 @@
   border-radius: 50%;
   background: var(--color-text-primary);
   border: 2px solid var(--primary-color);
-  box-shadow: var(--shadow-sm);
 }
 .vs-input:focus-visible ~ .vs-thumb {
   outline: 2px solid var(--focus-ring);

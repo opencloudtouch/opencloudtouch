@@ -90,7 +90,7 @@
   line-height: 1.2;
   text-align: center;
   cursor: pointer;
-  transition: background var(--motion-base);
+  transition: background var(--motion-base) var(--ease-out);
 }
 .rs-src-ic {
   display: inline-flex;
@@ -337,7 +337,7 @@
   border-radius: var(--border-radius-sm);
   text-align: left;
   color: var(--color-text-primary);
-  transition: background var(--motion-base);
+  transition: background var(--motion-base) var(--ease-out);
 }
 .rs-item:hover {
   background: var(--bg-tertiary);
@@ -633,8 +633,8 @@
   border-radius: 50%;
   background: rgba(var(--white-rgb), 0.14);
   transition:
-    background var(--motion-base),
-    color var(--motion-base);
+    background var(--motion-base) var(--ease-out),
+    color var(--motion-base) var(--ease-out);
 }
 .ls-clear:hover .ls-clear-dot {
   background: rgba(var(--white-rgb), 0.26);

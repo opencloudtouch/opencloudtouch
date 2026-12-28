@@ -10,7 +10,7 @@
 .app-header {
   flex: none;
   position: relative;
-  z-index: 20;
+  z-index: var(--z-header);
   height: var(--header-h);
   background: var(--color-bg-card);
   border-bottom: 1px solid var(--border-color);
@@ -35,7 +35,7 @@
 
 .skip-link {
   position: absolute;
-  z-index: 100;
+  z-index: var(--z-skip);
   left: 8px;
   top: -120px;
   display: inline-flex;

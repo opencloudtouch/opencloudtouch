@@ -49,7 +49,7 @@ body.dlg-scroll-lock .app-main {
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius-lg);
   box-shadow: var(--elev-modal);
-  animation: dlg-in var(--motion-slow) ease-out; /* transform only: text never sits on a half-transparent layer */
+  animation: dlg-in var(--motion-base) var(--ease-out); /* transform only: text never sits on a half-transparent layer */
 }
 .dlg-panel:focus {
   outline: none;
