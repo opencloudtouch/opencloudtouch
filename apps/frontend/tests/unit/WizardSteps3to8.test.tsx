@@ -291,7 +291,7 @@ describe("Step4Backup — render", () => {
       backupBtn.click();
     });
 
-    expect(nextBtn).toBeDisabled();
+    expect(nextBtn).toHaveAttribute("aria-disabled", "true");
   });
 
   it("re-enables next button after backup completes", async () => {
@@ -663,8 +663,11 @@ describe("wizard steps keep their result when the user comes back", () => {
     await click(/Enable SSH permanently/i);
     checkPorts.mockReturnValueOnce(new Promise(() => {}));
     await click(/Check again/i);
-    expect(screen.getByRole("button", { name: /^back$/i })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /next/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^back$/i })).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    );
+    expect(screen.getByRole("button", { name: /next/i })).toHaveAttribute("aria-disabled", "true");
   });
 
   const backupResult = {
@@ -716,7 +719,10 @@ describe("wizard steps keep their result when the user comes back", () => {
     createBackup.mockReturnValue(new Promise(() => {}));
     renderInWizard(new Map(), await backupStep());
     await click(/create backup/i);
-    expect(screen.getByRole("button", { name: /^back$/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^back$/i })).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    );
   });
 
   const configStep = async () => {
@@ -780,7 +786,10 @@ describe("wizard steps keep their result when the user comes back", () => {
     renderInWizard(new Map(), await configStep());
     await screen.findByLabelText(/Server URL/i);
     await click(/Apply configuration/i);
-    expect(screen.getByRole("button", { name: /^back$/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^back$/i })).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    );
     expect(
       screen.getByText(/Back is possible as soon as this step is finished/)
     ).toBeInTheDocument();
@@ -823,7 +832,10 @@ describe("wizard steps keep their result when the user comes back", () => {
     modifyHosts.mockReturnValue(new Promise(() => {}));
     renderInWizard(new Map(), await hostsStep());
     await click(/Modify hosts file now/i);
-    expect(screen.getByRole("button", { name: /^back$/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^back$/i })).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    );
   });
 
   it("Step 6 (time server) keeps the server and the result, and can apply it again", async () => {
@@ -864,6 +876,9 @@ describe("wizard steps keep their result when the user comes back", () => {
       <Step7 deviceIp="192.168.1.1" onNext={vi.fn()} onPrevious={vi.fn()} />
     );
     await click(/Apply NTP server/i);
-    expect(screen.getByRole("button", { name: /^back$/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^back$/i })).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    );
   });
 });

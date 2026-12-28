@@ -436,7 +436,7 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
       cy.intercept("GET", "/api/devices", { body: [] }).as("getDevicesEmpty");
       visitDe("/setup-wizard");
       cy.wait("@getDevicesEmpty");
-      cy.get(".wizard-empty-state", { timeout: 6000 }).should("be.visible");
+      cy.get(".setup-wizard-page .ui-state", { timeout: 6000 }).should("be.visible");
       screenshotBoth("wiz_00d_mode-selection__empty-state");
     });
   });

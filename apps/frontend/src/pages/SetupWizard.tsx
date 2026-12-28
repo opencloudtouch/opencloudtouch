@@ -1,12 +1,7 @@
-/**
- * Setup Wizard – Geführte Installation
- *
- * Step-by-step wizard to configure a SoundTouch device for OCT.
- * Phase 1: UI Demo only (backend functionality in Phase 3+)
- */
-import { useState, useEffect, useMemo } from "react";
+/** Setup and restore wizard: leads through the steps that connect a speaker to OCT or undo that. */
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Device } from "../api/devices";
@@ -25,7 +20,8 @@ import Step7NtpPatch from "../components/wizard/Step7NtpPatch";
 import Step8Verification from "../components/wizard/Step8Verification";
 import Step9Completion from "../components/wizard/Step9Completion";
 import RestoreChoice from "../components/wizard/RestoreChoice";
-import SetupWizardNoDevices from "./SetupWizardStates";
+import PageTitle from "../components/PageTitle";
+import SetupWizardStates from "./SetupWizardStates";
 import BackupScan from "../components/wizard/BackupScan";
 import RestoreExecution from "../components/wizard/RestoreExecution";
 import RestoreVerification from "../components/wizard/RestoreVerification";
@@ -34,7 +30,12 @@ import type { BackupSetResponse, RestoreStepResponse } from "../api/restore";
 import "../components/wizard/wizard-base.css";
 import { octDebug } from "../utils/debug";
 import { pickDevice, setLastDeviceId } from "../utils/lastDevice";
-import { WizardMemoryContext, forgetWizardState, type WizardMemory } from "../hooks/useWizardState";
+import {
+  WizardBusyContext,
+  WizardMemoryContext,
+  forgetWizardState,
+  type WizardMemory,
+} from "../hooks/useWizardState";
 
 interface SetupWizardProps {
   devices: Device[];
@@ -121,7 +122,6 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
     searchParams.get("mode") === "restore" ? "restore" : "setup";
   // Restore flow state
   const [restoreStep, setRestoreStep] = useState(1); // 1=RestoreChoice, 2=BackupScan, 3=Execution, 4=Verification, 5=Completion
-  const [restoreRunning, setRestoreRunning] = useState(false);
   const [restoreType, setRestoreType] = useState<"backup" | "clean">("clean");
   const [selectedBackupSet, setSelectedBackupSet] = useState<BackupSetResponse | null>(null);
   // A restore changes the speaker as soon as its step opens: this question stands before it
@@ -133,6 +133,13 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
   const [currentStep, setCurrentStep] = useState(
     Number.isNaN(urlStep) ? 1 : Math.max(1, Math.min(urlStep - 1, 8))
   );
+  // The step that was reached last, known before the next render: a second click on a button comes from a step
+  // that the wizard has already left, and must not skip another one.
+  const reachedStepRef = useRef(currentStep);
+  // The step whose fade-in is over
+  const [shownStep, setShownStep] = useState("");
+  // The step works on the speaker right now: it must not be restarted from the header
+  const [stepBusy, setStepBusy] = useState(false);
   // Only the progress is state: the labels are derived from the current language on every render, so
   // switching the language inside the wizard also translates the tracker.
   const [completedSteps, setCompletedSteps] = useState<number[]>([]);
@@ -195,26 +202,33 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
     }
   }, [selectedDevice]);
 
+  // A link to a speaker that is not in the list: never go on with another one
+  const linkedId = searchParams.get("deviceId");
+  const unknownDevice =
+    linkedId !== null &&
+    linkedId !== selectedDevice?.device_id &&
+    devices.length > 0 &&
+    !devices.some((d) => d.device_id === linkedId);
+
   // Fetch resolved server IP on mount (hostname → numeric IP for /etc/hosts)
   useEffect(() => {
+    if (unknownDevice) return;
     getServerInfo()
       .then((info) => {
         if (info.server_ip) setServerIp(info.server_ip);
       })
       .catch(() => {}); // fallback stays window.location.hostname
-  }, []);
+  }, [unknownDevice]);
 
   // Auto-select device from URL parameter OR first available device
   useEffect(() => {
     const deviceId = searchParams.get("deviceId");
     if (deviceId && devices.length > 0) {
       const device = devices.find((d) => d.device_id === deviceId);
-      if (device) {
-        setSelectedDevice(device);
-        return;
-      }
+      if (device) setSelectedDevice(device);
+      return;
     }
-    // Fallback: the last visited device, else the first device
+    // Without a speaker in the address: the last visited device, else the first device
     if (!selectedDevice && devices.length > 0) {
       setSelectedDevice(pickDevice(devices, null) ?? null);
     }
@@ -224,13 +238,14 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
     setLastDeviceId(selectedDevice?.device_id);
   }, [selectedDevice]);
 
-  // Always render the outer wrapper so tests/transitions can find it immediately.
-  // Inner content transitions: loading → empty → main wizard.
-  if (devices.length === 0) {
-    return <SetupWizardNoDevices isLoading={isLoading} />;
-  }
+  const wizardName =
+    wizardMode === "restore" ? t("restore.choice.restore_title") : t("restore.choice.setup_title");
 
-  // Devices are available — wizard starts directly at step 1.
+  if (devices.length === 0 || unknownDevice) {
+    let state: "loading" | "noDevices" | "unknownDevice" = "unknownDevice";
+    if (devices.length === 0) state = isLoading ? "loading" : "noDevices";
+    return <SetupWizardStates state={state} title={wizardName} />;
+  }
 
   const handleBackToPresets = () => {
     // Navigate back to presets page with device parameter
@@ -245,19 +260,24 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
     setCompletedSteps((prev) => (prev.includes(currentStep) ? prev : [...prev, currentStep]));
   };
 
+  /** Leaves the step this page was rendered for; false when that already happened. */
+  const moveTo = (step: number) => {
+    if (reachedStepRef.current !== currentStep) return false;
+    reachedStepRef.current = step;
+    setCurrentStep(step);
+    return true;
+  };
+
   const handleNext = () => {
+    const maxSteps = WIZARD_STEPS.length;
+    const following = Math.min(currentStep + 1, maxSteps);
+    if (!moveTo(following === HOSTS_STEP && !hostsStepNeeded ? following + 1 : following)) {
+      return false;
+    }
     audit?.log("navigation", `step_complete:${currentStep}`, currentStep);
     completeCurrentStep();
-    const maxSteps = WIZARD_STEPS.length;
-    audit?.log(
-      "navigation",
-      `step_enter:${Math.min(currentStep + 1, maxSteps)}`,
-      Math.min(currentStep + 1, maxSteps)
-    );
-    setCurrentStep((prev) => {
-      const next = Math.min(prev + 1, maxSteps);
-      return next === HOSTS_STEP && !hostsStepNeeded ? next + 1 : next;
-    });
+    audit?.log("navigation", `step_enter:${following}`, following);
+    return true;
   };
 
   /** Steps 4 to 6 changed the speaker: it needs a new restart, so the restart-and-check step starts over. */
@@ -272,11 +292,10 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
   };
 
   const handlePrevious = () => {
-    audit?.log("navigation", `step_back:${currentStep}`, currentStep);
-    setCurrentStep((prev) => {
-      const back = Math.max(prev - 1, 1);
-      return back === HOSTS_STEP && !hostsStepNeeded ? back - 1 : back;
-    });
+    const back = Math.max(currentStep - 1, 1);
+    if (moveTo(back === HOSTS_STEP && !hostsStepNeeded ? back - 1 : back)) {
+      audit?.log("navigation", `step_back:${currentStep}`, currentStep);
+    }
   };
 
   const handleSSHDecision = (makePermanent: boolean) => {
@@ -406,7 +425,6 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
               forgetRestore();
               setRestoreStep(restoreType === "backup" ? 2 : 1);
             }}
-            onRunningChange={setRestoreRunning}
           />
         );
 
@@ -512,6 +530,7 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
             deviceIp={selectedDevice?.ip || ""}
             onPatched={resetVerification}
             onNext={(server) => {
+              if (!handleNext()) return;
               // Skipping after an earlier run drops the server from the check, so the check starts over
               if (server !== ntpServer) resetVerification();
               audit?.logDetail("config", server === null ? "ntp_skipped" : "ntp_patched", 6, {
@@ -519,7 +538,6 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
                 ntp_server: server,
               });
               setNtpServer(server);
-              handleNext();
             }}
             onPrevious={handlePrevious}
           />
@@ -560,13 +578,21 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
     }
   };
 
-  // Page title for assistive technology
-  const pageTitle =
-    wizardMode === "restore" ? t("restore.choice.restore_title") : t("restore.choice.setup_title");
+  const stepKey = `${deviceId}-${currentStep}-${restoreStep}`;
+  const progress =
+    wizardMode === "restore"
+      ? { steps: restoreTrackerSteps, currentStep: restoreStep }
+      : { steps, currentStep };
+  const stepName = t("setup.stepOf", {
+    current: progress.currentStep,
+    total: progress.steps.length,
+    label: progress.steps[progress.currentStep - 1]?.label ?? "",
+  });
 
   return (
     <div className="page setup-wizard-page">
-      <h1 className="visually-hidden wz-page-title">{pageTitle}</h1>
+      <PageTitle title={`${stepName} · ${wizardName}`} />
+      <h1 className="ui-h1 wz-page-title">{wizardName}</h1>
       {/* Dev Banner - only visible in development mode, not in production */}
       {import.meta.env.DEV && (
         <div className="global-demo-banner">
@@ -579,29 +605,29 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
           <BackToDevice deviceId={selectedDevice.device_id} name={selectedDevice.name} />
         </div>
       )}
-      {selectedDevice && <DeviceInfoHeader device={selectedDevice} rebootLocked={restoreRunning} />}
+      {selectedDevice && <DeviceInfoHeader device={selectedDevice} rebootLocked={stepBusy} />}
 
       <WizardMemoryContext value={memory}>
-        <div className="wizard-content-v2">
-          {wizardMode === "setup" && <ProgressTracker steps={steps} currentStep={currentStep} />}
-          {wizardMode === "restore" && (
-            <ProgressTracker steps={restoreTrackerSteps} currentStep={restoreStep} />
-          )}
-          <AnimatePresence mode="wait">
-            {/* Only with the speaker: a step without it would be replaced at once and act without an address while it fades out */}
+        <WizardBusyContext value={setStepBusy}>
+          <div className="wizard-content-v2">
+            <ProgressTracker name={wizardName} {...progress} />
+            {/* Only with the speaker: a step without it would act without an address.
+                Fades in only: a step that slides makes the page scroll sideways to a clicked button. It takes clicks
+                when it is fully there, so a double click on Next does not press the next step's button too. */}
             {selectedDevice && (
               <motion.div
-                key={`${deviceId}-${currentStep}`}
-                initial={{ opacity: 0, x: 50 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -50 }}
-                transition={{ duration: 0.3 }}
+                key={stepKey}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.2, ease: "easeOut" }}
+                onAnimationComplete={() => setShownStep(stepKey)}
+                style={shownStep === stepKey ? undefined : { pointerEvents: "none" }}
               >
                 {renderStep()}
               </motion.div>
             )}
-          </AnimatePresence>
-        </div>
+          </div>
+        </WizardBusyContext>
       </WizardMemoryContext>
 
       <ConfirmDialog

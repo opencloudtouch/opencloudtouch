@@ -334,11 +334,9 @@
     "next": "Suivant",
     "back": "Retour",
     "loading": "Chargement des appareils...",
-    "loadingAriaLabel": "Chargement",
-    "noDevices": "Aucun appareil trouvé",
-    "noDevicesHint": "Veuillez d'abord synchroniser vos appareils SoundTouch.",
-    "noDevicesHint2": "Allez sur la page d'accueil et cliquez sur \"Rechercher des appareils maintenant\".",
-    "goHome": "Retour à la page d'accueil",
+    "noDevices": "Aucun appareil trouvé. OCT doit d'abord trouver votre enceinte.",
+    "searchDevices": "Rechercher des enceintes",
+    "unknownDevice": "Cette enceinte n'est plus connue. Choisissez-en une dans la liste.",
     "stepLabels": {
       "usbInsert": "Insérer la clé USB",
       "deviceReboot": "Redémarrer l'appareil",
@@ -696,7 +694,7 @@
         "rowLanguageNone": "Langue de l'enceinte : à régler plus tard dans le diagnostic de l'appareil."
       }
     },
-    "stepOf": "Étape {{current}} sur {{total}}",
+    "stepOf": "Étape {{current}} sur {{total}} : {{label}}",
     "backLocked": "Vous pourrez revenir en arrière dès que cette étape sera terminée.",
     "repeatCost": "L'étape « Vérification » recommence ensuite depuis le début."
   },

@@ -29,8 +29,6 @@ interface RestoreExecutionProps {
   readonly backupSet: BackupSetResponse | null;
   readonly onComplete: (steps: RestoreStepResponse[]) => void;
   readonly onPrevious: () => void;
-  /** Reports whether the restore request is running (the wizard locks the device reboot button). */
-  readonly onRunningChange?: (running: boolean) => void;
 }
 
 const STATUS_ICONS: Record<string, ReactElement> = {
@@ -48,7 +46,6 @@ export default function RestoreExecution({
   backupSet,
   onComplete,
   onPrevious,
-  onRunningChange,
 }: Readonly<RestoreExecutionProps>) {
   const { t, i18n } = useTranslation();
   const { mutate: restore, data: runData, isPending, error } = useExecuteRestore();
@@ -91,12 +88,6 @@ export default function RestoreExecution({
     restore(request, { onSuccess: setSavedData });
   }, [deviceIp, deviceId, restoreType, backupSet, restore, savedData, setSavedData]);
 
-  useEffect(() => {
-    onRunningChange?.(isPending);
-  }, [isPending, onRunningChange]);
-
-  useEffect(() => () => onRunningChange?.(false), [onRunningChange]);
-
   // A finished restore shows its result; going back to it does not run anything again
   const finished = Boolean(data?.success) && !isPending;
 
@@ -107,7 +98,7 @@ export default function RestoreExecution({
       onPrevious={isPending ? undefined : onPrevious}
       onNext={data?.success ? () => onComplete(data.steps) : undefined}
       isNextDisabled={!data?.success}
-      isLoading={isPending}
+      busy={isPending}
       nextLabel={t("restore.execution.continue")}
     >
       {isPending && (

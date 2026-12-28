@@ -106,7 +106,7 @@ export default function BackupScan({
       onNext={() => chosen && onBackupSelected(chosen)}
       nextLabel={t("restore.confirm.action")}
       isNextDisabled={!chosen}
-      isLoading={isPending}
+      busy={isPending}
     >
       {isPending && (
         <div className="backup-scan__loading wz-status" role="status" aria-live="polite">

@@ -8,6 +8,9 @@ export type WizardMemory = Map<string, unknown>;
 
 export const WizardMemoryContext = createContext<WizardMemory | null>(null);
 
+/** Tells the wizard page whether a step is working on the speaker (WizardStep reports it for every step). */
+export const WizardBusyContext = createContext<(busy: boolean) => void>(() => undefined);
+
 /** `useState` that survives the removal of a wizard step. Without a wizard page around it, it is a plain `useState`. */
 export function useWizardState<T>(key: string, initial: T) {
   const memory = use(WizardMemoryContext);

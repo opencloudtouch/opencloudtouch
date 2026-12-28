@@ -6,7 +6,10 @@ import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router";
 import SetupWizard from "../../src/pages/SetupWizard";
 import type { Device } from "../../src/api/devices";
+import * as devicesApi from "../../src/api/devices";
 import * as restoreApi from "../../src/api/restore";
+import * as setupApi from "../../src/api/setup";
+import * as wizardApi from "../../src/api/wizard";
 
 let params = new URLSearchParams();
 const navigate = vi.fn();
@@ -16,6 +19,12 @@ vi.mock("react-router", async () => ({
   useSearchParams: () => [params, vi.fn()],
 }));
 vi.mock("../../src/api/restore");
+vi.mock("../../src/api/wizard");
+vi.mock("../../src/api/setup");
+vi.mock("../../src/api/devices", async (original) => ({
+  ...(await original<typeof import("../../src/api/devices")>()),
+  rebootDevice: vi.fn(),
+}));
 vi.mock("../../src/contexts/DeviceEventContext", () => ({
   useDeviceEventContext: () => ({ subscribe: () => () => undefined }),
 }));
@@ -75,6 +84,21 @@ const SCAN = {
 
 beforeEach(() => {
   navigate.mockReset();
+  vi.mocked(devicesApi.rebootDevice)
+    .mockReset()
+    .mockResolvedValue(undefined as never);
+  vi.mocked(setupApi.getModelInstructions).mockReset().mockRejectedValue(new Error("none"));
+  vi.mocked(wizardApi.getServerInfo)
+    .mockReset()
+    .mockResolvedValue({
+      server_url: "http://192.0.2.1:7777",
+      server_ip: "192.0.2.1",
+      default_port: 7777,
+      supported_protocols: ["http"],
+    });
+  vi.mocked(wizardApi.enablePermanentSsh)
+    .mockReset()
+    .mockResolvedValue({} as never);
   vi.mocked(restoreApi.getRestoreRun).mockReset().mockResolvedValue([]);
   vi.mocked(restoreApi.scanBackups).mockReset().mockResolvedValue(SCAN);
   vi.mocked(restoreApi.executeRestore)
@@ -135,4 +159,60 @@ describe("the restore asks before it changes the speaker (UA-001)", () => {
       backup_set: { backup_date: BACKUP.backup_date },
     });
   });
+});
+
+const SETUP = `deviceId=${DEVICE.device_id}&step=`;
+const progress = () => screen.getByRole("progressbar").getAttribute("aria-valuetext");
+
+describe("moving through the wizard", () => {
+  it("two quick clicks on Back leave exactly one step (UA-021)", async () => {
+    openWizard(`${SETUP}4`);
+    expect(progress()).toBe("Step 3 of 8: Backup");
+    const back = button("Back");
+    fireEvent.click(back);
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 120)));
+    fireEvent.click(back);
+    expect(progress()).toBe("Step 2 of 8: Restart");
+  });
+
+  it("the new step takes no clicks before it is fully shown (UA-021, UA-095)", async () => {
+    const { container } = openWizard(`${SETUP}4`);
+    fireEvent.click(button("Back"));
+    // One wrapper with one short animation, and the left step is gone at once
+    expect(container.querySelectorAll(".wizard-step")).toHaveLength(1);
+    const wrapper = container.querySelector<HTMLElement>(".wizard-step")!.parentElement!;
+    expect(wrapper.style.pointerEvents).toBe("none");
+    await waitFor(() => expect(wrapper.style.pointerEvents).toBe(""), { timeout: 900 });
+  });
+
+  it("the page title names the wizard, the step and its number (UA-005)", async () => {
+    openWizard(`${SETUP}4`);
+    await waitFor(() =>
+      expect(document.title).toBe("Step 3 of 8: Backup · Setup wizard · OpenCloudTouch")
+    );
+  });
+
+  it("a link to an unknown speaker says so and starts nothing (UA-104)", () => {
+    openWizard("deviceId=UNKNOWN&mode=restore");
+    expect(screen.getByText(/not known any more/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "To the speakers" })).toHaveAttribute("href", "/");
+    expect(screen.queryByText("Living Room")).toBeNull();
+    expect(wizardApi.getServerInfo).not.toHaveBeenCalled();
+    expect(restoreApi.getRestoreRun).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["loading", [], true],
+    ["no speaker", [], false],
+    ["wizard", [DEVICE], false],
+  ] as const)(
+    "has the same visible title in every state: %s (UA-186)",
+    (_state, devices, loading) => {
+      params = new URLSearchParams();
+      renderPage(<SetupWizard devices={[...devices]} isLoading={loading} />);
+      const title = screen.getByRole("heading", { level: 1, name: "Setup wizard" });
+      expect(title).toHaveClass("ui-h1");
+      expect(title).not.toHaveClass("visually-hidden");
+    }
+  );
 });

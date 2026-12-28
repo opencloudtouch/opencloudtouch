@@ -334,11 +334,9 @@
     "next": "Volgende",
     "back": "Terug",
     "loading": "Apparaten laden...",
-    "loadingAriaLabel": "Laden",
-    "noDevices": "Geen apparaten gevonden",
-    "noDevicesHint": "Synchroniseer eerst uw SoundTouch-apparaten.",
-    "noDevicesHint2": "Ga naar de startpagina en klik op \"Nu apparaten zoeken\".",
-    "goHome": "Terug naar startpagina",
+    "noDevices": "Geen apparaten gevonden. OCT moet eerst uw speaker vinden.",
+    "searchDevices": "Speakers zoeken",
+    "unknownDevice": "Deze speaker is niet meer bekend. Kies er een uit de lijst.",
     "stepLabels": {
       "usbInsert": "USB-stick invoegen",
       "deviceReboot": "Apparaat herstarten",
@@ -696,7 +694,7 @@
         "rowLanguageNone": "Taal van de speaker: later in te stellen in de apparaatdiagnose."
       }
     },
-    "stepOf": "Stap {{current}} van {{total}}",
+    "stepOf": "Stap {{current}} van {{total}}: {{label}}",
     "backLocked": "Terug kan zodra deze stap klaar is.",
     "repeatCost": "De stap ‘Controle’ begint daarna opnieuw."
   },

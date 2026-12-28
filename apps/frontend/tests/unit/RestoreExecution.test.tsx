@@ -214,18 +214,21 @@ describe("RestoreExecution", () => {
     });
   });
 
-  it("reports the running state and shows the do-not-restart warning", async () => {
+  it("reports the running state to the wizard and shows the do-not-restart warning", async () => {
     mockIsPending = true;
-    const onRunningChange = vi.fn();
+    const reportBusy = vi.fn();
+    const { WizardBusyContext } = await import("../../src/hooks/useWizardState");
     const { default: RestoreExecution } =
       await import("../../src/components/wizard/RestoreExecution");
     const { unmount } = render(
-      <RestoreExecution {...defaultProps} onRunningChange={onRunningChange} />
+      <WizardBusyContext value={reportBusy}>
+        <RestoreExecution {...defaultProps} />
+      </WizardBusyContext>
     );
-    expect(onRunningChange).toHaveBeenLastCalledWith(true);
+    expect(reportBusy).toHaveBeenLastCalledWith(true);
     expect(screen.getByText(/do not restart the device/i)).toBeInTheDocument();
     unmount();
-    expect(onRunningChange).toHaveBeenLastCalledWith(false);
+    expect(reportBusy).toHaveBeenLastCalledWith(false);
   });
 
   it("going back from the check shows the finished restore and does not start it again (plan W8)", async () => {

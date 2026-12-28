@@ -334,11 +334,9 @@
     "next": "Avanti",
     "back": "Indietro",
     "loading": "Caricamento dispositivi...",
-    "loadingAriaLabel": "Caricamento",
-    "noDevices": "Nessun dispositivo trovato",
-    "noDevicesHint": "Sincronizzare prima i dispositivi SoundTouch.",
-    "noDevicesHint2": "Vai alla pagina iniziale e clicca su \"Cerca dispositivi ora\".",
-    "goHome": "Torna alla pagina iniziale",
+    "noDevices": "Nessun dispositivo trovato. OCT deve prima trovare l'altoparlante.",
+    "searchDevices": "Cerca altoparlanti",
+    "unknownDevice": "Questo altoparlante non è più noto. Sceglierne uno dall'elenco.",
     "stepLabels": {
       "usbInsert": "Inserire la chiavetta USB",
       "deviceReboot": "Riavviare il dispositivo",
@@ -696,7 +694,7 @@
         "rowLanguageNone": "Lingua dello speaker: impostala più tardi nella diagnosi del dispositivo."
       }
     },
-    "stepOf": "Passo {{current}} di {{total}}",
+    "stepOf": "Passo {{current}} di {{total}}: {{label}}",
     "backLocked": "Potrai tornare indietro appena questo passaggio sarà concluso.",
     "repeatCost": "Dopo, il passaggio «Verifica» ricomincia da capo."
   },

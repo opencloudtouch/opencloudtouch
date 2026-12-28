@@ -137,7 +137,7 @@ export default function RestoreVerification({
       onPrevious={onPrevious}
       onNext={phase === "succeeded" ? onVerified : undefined}
       isNextDisabled={phase !== "succeeded"}
-      isLoading={phase === "verifying"}
+      busy={phase === "verifying"}
       nextLabel={t("restore.verification.continue")}
     >
       <div

@@ -729,7 +729,7 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
       cy.intercept("GET", "/api/devices", { body: [] }).as("getDevicesEmpty");
       cy.visit("/setup-wizard");
       cy.wait("@getDevicesEmpty");
-      cy.get(".wizard-empty-state", { timeout: 4000 }).should("be.visible");
+      cy.get(".setup-wizard-page .ui-state", { timeout: 4000 }).should("be.visible");
       screenshotBoth("04e_wizard_empty-state__no-devices");
     });
 

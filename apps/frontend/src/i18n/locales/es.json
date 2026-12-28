@@ -334,11 +334,9 @@
     "next": "Siguiente",
     "back": "Atrás",
     "loading": "Cargando dispositivos...",
-    "loadingAriaLabel": "Cargando",
-    "noDevices": "No se encontraron dispositivos",
-    "noDevicesHint": "Primero sincronice sus dispositivos SoundTouch.",
-    "noDevicesHint2": "Vaya a la página de inicio y haga clic en \"Buscar dispositivos ahora\".",
-    "goHome": "Volver a la página de inicio",
+    "noDevices": "No se encontraron dispositivos. OCT debe encontrar primero su altavoz.",
+    "searchDevices": "Buscar altavoces",
+    "unknownDevice": "Este altavoz ya no se conoce. Elija uno de la lista.",
     "stepLabels": {
       "usbInsert": "Insertar unidad USB",
       "deviceReboot": "Reiniciar dispositivo",
@@ -696,7 +694,7 @@
         "rowLanguageNone": "Idioma del altavoz: establécelo más tarde en el diagnóstico del dispositivo."
       }
     },
-    "stepOf": "Paso {{current}} de {{total}}",
+    "stepOf": "Paso {{current}} de {{total}}: {{label}}",
     "backLocked": "Podrás volver atrás en cuanto termine este paso.",
     "repeatCost": "Después, el paso «Verificación» empieza de nuevo."
   },

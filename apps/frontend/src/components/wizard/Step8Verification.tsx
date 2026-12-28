@@ -457,7 +457,7 @@ export default function Step8Verification({
       warning={t("setup.wizard.step8.warning")}
       onNext={onNext}
       onPrevious={onPrevious}
-      isPreviousDisabled={busy}
+      busy={busy}
       previousDisabledReason={previousDisabledReason}
       isNextDisabled={!allTestsPassed}
       nextDisabledReason={t("setup.wizard.step8.nextDisabled")}

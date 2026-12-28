@@ -334,11 +334,9 @@
     "next": "次へ",
     "back": "戻る",
     "loading": "デバイスを読み込んでいます...",
-    "loadingAriaLabel": "読み込み中",
-    "noDevices": "デバイスが見つかりません",
-    "noDevicesHint": "最初にSoundTouchデバイスを同期してください。",
-    "noDevicesHint2": "ホームページに移動して「今すぐデバイスを検索」をクリックしてください。",
-    "goHome": "ホームページに戻る",
+    "noDevices": "デバイスが見つかりません。最初にOCTがスピーカーを見つける必要があります。",
+    "searchDevices": "スピーカーを検索",
+    "unknownDevice": "このスピーカーはもう登録されていません。一覧から選んでください。",
     "stepLabels": {
       "usbInsert": "USBメモリを挿入",
       "deviceReboot": "デバイスを再起動",
@@ -696,7 +694,7 @@
         "rowLanguageNone": "スピーカーの言語:後でデバイス診断から設定できます。"
       }
     },
-    "stepOf": "ステップ {{current}} / {{total}}",
+    "stepOf": "ステップ {{current}} / {{total}}：{{label}}",
     "backLocked": "この手順が終わると戻れます。",
     "repeatCost": "このあと「確認」の手順は最初からやり直しになります。"
   },

@@ -340,11 +340,9 @@
     "next": "Dalej",
     "back": "Wstecz",
     "loading": "Ładowanie urządzeń...",
-    "loadingAriaLabel": "Ładowanie",
-    "noDevices": "Nie znaleziono urządzeń",
-    "noDevicesHint": "Najpierw zsynchronizuj urządzenia SoundTouch.",
-    "noDevicesHint2": "Przejdź na stronę główną i kliknij \"Szukaj urządzeń teraz\".",
-    "goHome": "Wróć do strony głównej",
+    "noDevices": "Nie znaleziono urządzeń. OCT musi najpierw znaleźć głośnik.",
+    "searchDevices": "Szukaj głośników",
+    "unknownDevice": "Ten głośnik nie jest już znany. Wybierz głośnik z listy.",
     "stepLabels": {
       "usbInsert": "Włóż pamięć USB",
       "deviceReboot": "Uruchom ponownie urządzenie",
@@ -702,7 +700,7 @@
         "rowLanguageNone": "Język głośnika: ustaw go później w diagnostyce urządzenia."
       }
     },
-    "stepOf": "Krok {{current}} z {{total}}",
+    "stepOf": "Krok {{current}} z {{total}}: {{label}}",
     "backLocked": "Powrót będzie możliwy, gdy ten krok się zakończy.",
     "repeatCost": "Krok „Sprawdzanie” zaczyna się potem od nowa."
   },

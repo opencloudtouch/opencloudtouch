@@ -334,11 +334,9 @@
     "next": "Próximo",
     "back": "Voltar",
     "loading": "Carregando dispositivos...",
-    "loadingAriaLabel": "Carregando",
-    "noDevices": "Nenhum dispositivo encontrado",
-    "noDevicesHint": "Primeiro sincronize seus dispositivos SoundTouch.",
-    "noDevicesHint2": "Vá para a página inicial e clique em \"Buscar dispositivos agora\".",
-    "goHome": "Voltar para a página inicial",
+    "noDevices": "Nenhum dispositivo encontrado. O OCT precisa encontrar sua caixa de som primeiro.",
+    "searchDevices": "Buscar caixas de som",
+    "unknownDevice": "Esta caixa de som não é mais conhecida. Escolha uma na lista.",
     "stepLabels": {
       "usbInsert": "Inserir pendrive USB",
       "deviceReboot": "Reiniciar dispositivo",
@@ -696,7 +694,7 @@
         "rowLanguageNone": "Idioma do alto-falante: defina depois no diagnóstico do dispositivo."
       }
     },
-    "stepOf": "Etapa {{current}} de {{total}}",
+    "stepOf": "Etapa {{current}} de {{total}}: {{label}}",
     "backLocked": "Você poderá voltar assim que esta etapa terminar.",
     "repeatCost": "Depois, a etapa “Verificação” recomeça do início."
   },

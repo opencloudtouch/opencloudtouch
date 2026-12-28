@@ -17,15 +17,21 @@
   flex-direction: column;
   gap: var(--space-lg);
 }
-.setup-wizard-page > .device-info-header {
+/* title, back link to the speaker (gear menu pages) and speaker header: one column with the step card */
+.setup-wizard-page > .wz-page-title,
+.setup-wizard-page > .wz-back,
+.setup-wizard-page > .device-info-header,
+.setup-wizard-page > .global-demo-banner {
+  box-sizing: border-box;
+  width: calc(100% - 2 * var(--space-md));
   max-width: var(--wz-frame);
-  margin: 0 var(--space-md) var(--space-lg);
+  margin: 0 auto var(--space-md);
 }
-/* back link to the speaker (gear menu pages): aligned with the speaker header below it */
 .setup-wizard-page > .wz-back {
   display: flex;
-  max-width: var(--wz-frame);
-  margin: 0 var(--space-md) var(--space-md);
+}
+.setup-wizard-page > .device-info-header {
+  margin-bottom: var(--space-lg);
 }
 .wizard-content-v2 > * {
   min-width: 0;
@@ -36,33 +42,13 @@
   font-family: var(--font-mono);
 }
 @media (min-width: 769px) {
+  /* the title sits 24 px below the app header, like on every other page */
   .setup-wizard-page {
-    padding-top: var(
-      --space-lg
-    ); /* the title sits 24 px below the header, like on every other page */
+    padding-top: var(--space-lg);
   }
-  .wizard-content-v2 {
-    padding-inline: var(--space-lg);
+  .setup-wizard-page > .wz-page-title {
+    margin-bottom: var(--space-lg);
   }
-  .setup-wizard-page > .device-info-header,
-  .setup-wizard-page > .wz-back {
-    margin-inline: auto;
-  }
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: var(--color-accent-hover);
-  border-color: var(--color-accent-hover);
-}
-.btn-secondary:hover:not(:disabled) {
-  background: var(--bg-tertiary);
-}
-.btn-outline:hover:not(:disabled) {
-  background: rgba(var(--primary-rgb), 0.12);
-}
-.btn-ghost:hover:not(:disabled) {
-  color: var(--color-text-primary);
-  background: var(--surface-color);
 }
 
 /* ---------- 4.2 Device header ---------- */
@@ -287,43 +273,36 @@
   margin-top: 2px;
 }
 
-/* action bar. DOM: Back, then .wizard-actions-right (Skip, hint, Next). Phone: Next on top, Back below. */
-.wizard-step-actions {
+/* action bar: the reason why Next is locked on its own line, below it Back on the left, Skip and Next on the right.
+   The buttons keep their text on one line and wrap below each other when they do not fit; the order never changes,
+   so the tab order is the visible order. */
+.wizard-step-actions,
+.wizard-actions-right {
   display: flex;
-  flex-direction: column-reverse;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 12px;
+  min-width: 0;
+}
+.wizard-step-actions {
   padding-top: var(--space-md);
   border-top: 1px solid var(--border-color);
 }
 .wizard-actions-right {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  margin: 0;
+  flex: 1 1 auto;
+  justify-content: flex-end;
 }
-.wizard-actions-right .wizard-next-hint {
-  order: -1;
-}
-.wizard-actions-right .wizard-btn-skip {
-  order: 1;
-}
-.wizard-btn-previous,
-.wizard-btn-next,
-.wizard-btn-skip {
-  width: 100%;
-  padding-inline: 20px;
-}
-.wizard-btn-next {
-  min-width: 140px;
+.wizard-step-actions .btn {
+  flex: 1 0 auto;
+  max-width: 100%;
 }
 .wizard-next-hint {
+  flex: 1 1 100%;
   display: flex;
   gap: var(--space-sm);
   align-items: flex-start;
   font-size: var(--fs-small);
   line-height: 1.5;
-  font-style: normal;
   color: var(--color-text-secondary);
 }
 .wizard-next-hint svg {
@@ -337,29 +316,11 @@
   .wizard-step-title {
     font-size: var(--fs-2xl);
   }
-  .wizard-step-actions {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
+  .wizard-step-actions .btn {
+    flex-grow: 0;
   }
-  .wizard-actions-right {
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-end;
-    margin-left: auto;
-  }
-  .wizard-actions-right .wizard-next-hint,
-  .wizard-actions-right .wizard-btn-skip {
-    order: 0;
-  }
-  .wizard-next-hint {
-    max-width: 260px;
-    text-align: right;
-  }
-  .wizard-btn-previous,
-  .wizard-btn-next,
-  .wizard-btn-skip {
-    width: auto;
+  .wizard-step-actions .wizard-btn-next {
+    min-width: 140px;
   }
 }
 
@@ -711,8 +672,6 @@
 
 /* notice on top of the page in development builds only */
 .global-demo-banner {
-  max-width: var(--wz-frame);
-  margin: 0 auto var(--space-lg);
   padding: var(--space-sm) var(--space-md);
   background: rgba(var(--warning-rgb), 0.1);
   border: 1px solid rgba(var(--warning-rgb), 0.5);
@@ -720,68 +679,6 @@
   text-align: center;
   font-size: var(--fs-small);
   color: var(--color-text-primary);
-}
-
-/* ---------- Page states ---------- */
-.wizard-loading,
-.wizard-empty-state {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 600px;
-  min-height: 0;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-md);
-  text-align: center;
-  background: var(--color-bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--border-radius-lg);
-  padding: 40px var(--space-lg);
-}
-.setup-wizard-page > .wizard-loading,
-.setup-wizard-page > .wizard-empty-state {
-  width: calc(100% - 2 * var(--space-md));
-}
-.loading-message {
-  margin: 0;
-  font-size: var(--fs-h3);
-  color: var(--text-primary);
-}
-.wizard-empty-state .empty-icon {
-  width: 64px;
-  height: 64px;
-  margin: 0;
-  opacity: 1;
-  border-radius: var(--border-radius-lg);
-  background: var(--bg-tertiary);
-  color: var(--color-text-secondary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.wizard-empty-state h2 {
-  margin: 0;
-  font-size: var(--fs-2xl);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
-}
-.wizard-empty-state p {
-  margin: 0;
-  max-width: 44ch;
-  font-size: var(--fs-body);
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-  text-wrap: pretty;
-}
-.wizard-empty-hint {
-  margin: 0;
-}
-.wizard-empty-state .btn-primary {
-  width: 100%;
-  max-width: 320px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -965,41 +862,6 @@ a.device-icon:hover {
   background: var(--border-color);
 }
 
-/* Wizard frame: one card, 560 px wide on desktop */
-.setup-wizard-page > .device-info-header {
-  max-width: var(--wz-frame);
-}
-@media (min-width: 769px) {
-  .setup-wizard-page {
-    padding-top: var(--space-lg);
-  }
-  .setup-wizard-page > .device-info-header,
-  .setup-wizard-page > .wz-page-title {
-    box-sizing: border-box;
-    width: calc(100% - 2 * var(--space-lg));
-    max-width: var(--wz-frame);
-    margin-inline: auto;
-  }
-  .wizard-content-v2 {
-    max-width: calc(var(--wz-frame) + 2 * var(--space-lg));
-  }
-  /* page header like Devices and Zones */
-  .setup-wizard-page > .wz-page-title {
-    position: static;
-    height: auto;
-    padding: 0;
-    margin-top: 0;
-    margin-bottom: var(--space-lg);
-    overflow: visible;
-    clip: auto;
-    white-space: normal;
-    font-size: var(--fs-h1);
-    line-height: 1.2;
-    font-weight: var(--font-weight-bold);
-    color: var(--color-text-primary);
-    text-wrap: balance;
-  }
-}
 /* readable line length for long text only */
 .wizard-step-description,
 .backup-info,

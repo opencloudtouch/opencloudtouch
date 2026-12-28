@@ -334,11 +334,9 @@
     "next": "Next",
     "back": "Back",
     "loading": "Loading devices...",
-    "loadingAriaLabel": "Loading",
-    "noDevices": "No devices found",
-    "noDevicesHint": "Please synchronize your SoundTouch devices first.",
-    "noDevicesHint2": "Go to the home page and click \"Search for devices now\".",
-    "goHome": "Back to home page",
+    "noDevices": "No devices found. OCT has to find your speaker first.",
+    "searchDevices": "Search for speakers",
+    "unknownDevice": "This speaker is not known any more. Choose one from the list.",
     "stepLabels": {
       "usbInsert": "Insert USB stick",
       "deviceReboot": "Reboot device",
@@ -696,7 +694,7 @@
         "rowLanguageNone": "Speaker language: set it later in the device diagnosis."
       }
     },
-    "stepOf": "Step {{current}} of {{total}}",
+    "stepOf": "Step {{current}} of {{total}}: {{label}}",
     "backLocked": "Back is possible as soon as this step is finished.",
     "repeatCost": "The \"Verification\" step starts over afterwards."
   },

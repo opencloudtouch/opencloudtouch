@@ -542,7 +542,7 @@ describe("Step8Verification", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: /finalize/i }));
     });
-    expect(screen.getByRole("button", { name: /back/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /back/i })).toHaveAttribute("aria-disabled", "true");
   });
 
   it("locks Back during the restart wait", async () => {
@@ -556,7 +556,7 @@ describe("Step8Verification", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: /restart device now/i }));
     });
-    expect(screen.getByRole("button", { name: /back/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /back/i })).toHaveAttribute("aria-disabled", "true");
     await act(async () => {
       await vi.advanceTimersByTimeAsync(RESTART_MS);
     });
@@ -679,7 +679,7 @@ describe("Step8Verification", () => {
     expect(screen.getByText("“Küche” is being paired with OCT")).toBeInTheDocument();
     expect(screen.getByText(/OCT writes no files to it/)).toBeInTheDocument();
     expect(document.querySelectorAll(".verify-status .wz-spinner")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: /back/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /back/i })).toHaveAttribute("aria-disabled", "true");
     expect(
       screen.getByText("Back is possible as soon as pairing is finished.")
     ).toBeInTheDocument();

@@ -111,8 +111,8 @@ export default function Step3PowerCycle({
       warning={t("setup.wizard.step3.warning")}
       onNext={() => onSSHDecision(sshDecision ?? false)}
       onPrevious={onPrevious}
-      isPreviousDisabled={checking}
-      isNextDisabled={checking || !portsAvailable || sshDecision === null}
+      busy={checking}
+      isNextDisabled={!portsAvailable || sshDecision === null}
       nextDisabledReason={t("setup.wizard.step3.nextDisabled")}
     >
       <div className="power-cycle">

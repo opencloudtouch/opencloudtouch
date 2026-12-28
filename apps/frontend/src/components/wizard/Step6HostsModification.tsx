@@ -103,8 +103,8 @@ export default function Step6HostsModification({
       warning={t("setup.wizard.step6.warning")}
       onNext={onNext}
       onPrevious={onPrevious}
-      isPreviousDisabled={modifying}
-      isNextDisabled={modifying || !done}
+      busy={modifying}
+      isNextDisabled={!done}
       nextDisabledReason={t("setup.wizard.step6.nextDisabled")}
     >
       <div className="hosts-modification">

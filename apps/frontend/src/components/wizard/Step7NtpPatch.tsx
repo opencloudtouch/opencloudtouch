@@ -61,9 +61,9 @@ export default function Step7NtpPatch({
       description={t("setup.wizard.step7.description")}
       onNext={() => onNext(appliedServer)}
       onPrevious={onPrevious}
-      isPreviousDisabled={patching}
+      busy={patching}
       onSkip={done ? undefined : () => onNext(null)}
-      isNextDisabled={patching || !done}
+      isNextDisabled={!done}
       nextDisabledReason={t("setup.wizard.step7.nextDisabled")}
     >
       <div className="ntp-patch">

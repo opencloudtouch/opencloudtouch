@@ -89,8 +89,7 @@ export default function Step4Backup({
       warning={t("setup.wizard.step4.warning")}
       onNext={onNext}
       onPrevious={onPrevious}
-      isPreviousDisabled={creating}
-      isNextDisabled={creating}
+      busy={creating}
     >
       <div className="backup">
         {/* Backup Action: always shown, so a failed attempt can be retried and a finished one repeated

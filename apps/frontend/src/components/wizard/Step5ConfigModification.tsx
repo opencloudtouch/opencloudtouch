@@ -278,10 +278,8 @@ export default function Step5ConfigModification({
       warning={strategy?.proxy_available ? undefined : t("setup.wizard.step5.warningNoProxy")}
       onNext={onNext}
       onPrevious={onPrevious}
-      isPreviousDisabled={modifying}
-      isNextDisabled={
-        detecting || modifying || (!strategy?.proxy_available && !modifyData?.success)
-      }
+      busy={modifying}
+      isNextDisabled={detecting || (!strategy?.proxy_available && !modifyData?.success)}
       nextDisabledReason={
         detecting
           ? t("setup.wizard.step5.nextDisabledDetecting")

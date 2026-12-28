@@ -334,11 +334,9 @@
     "next": "Weiter",
     "back": "Zurück",
     "loading": "Geräte werden geladen...",
-    "loadingAriaLabel": "Ladevorgang",
-    "noDevices": "Keine Geräte gefunden",
-    "noDevicesHint": "Bitte synchronisieren Sie zuerst Ihre SoundTouch-Geräte.",
-    "noDevicesHint2": "Gehen Sie zur Startseite und klicken Sie auf \"Jetzt Geräte suchen\".",
-    "goHome": "Zurück zur Startseite",
+    "noDevices": "Keine Geräte gefunden. OCT muss Ihren Lautsprecher zuerst finden.",
+    "searchDevices": "Lautsprecher suchen",
+    "unknownDevice": "Dieser Lautsprecher ist nicht mehr bekannt. Wählen Sie einen aus der Liste.",
     "stepLabels": {
       "usbInsert": "USB-Stick einstecken",
       "deviceReboot": "Gerät neu starten",
@@ -696,7 +694,7 @@
         "rowLanguageNone": "Sprache des Lautsprechers: später in der Gerätediagnose."
       }
     },
-    "stepOf": "Schritt {{current}} von {{total}}",
+    "stepOf": "Schritt {{current}} von {{total}}: {{label}}",
     "backLocked": "Zurück ist möglich, sobald der Schritt fertig ist.",
     "repeatCost": "Der Schritt „Prüfung“ beginnt danach von vorn."
   },

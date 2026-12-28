@@ -334,11 +334,9 @@
     "next": "Nästa",
     "back": "Tillbaka",
     "loading": "Laddar enheter...",
-    "loadingAriaLabel": "Laddar",
-    "noDevices": "Inga enheter hittades",
-    "noDevicesHint": "Synkronisera dina SoundTouch-enheter först.",
-    "noDevicesHint2": "Gå till startsidan och klicka på \"Sök efter enheter nu\".",
-    "goHome": "Gå tillbaka till startsidan",
+    "noDevices": "Inga enheter hittades. OCT måste först hitta din högtalare.",
+    "searchDevices": "Sök efter högtalare",
+    "unknownDevice": "Den här högtalaren är inte längre känd. Välj en i listan.",
     "stepLabels": {
       "usbInsert": "Sätt i USB-minne",
       "deviceReboot": "Starta om enhet",
@@ -696,7 +694,7 @@
         "rowLanguageNone": "Högtalarens språk: ställ in det senare i enhetsdiagnosen."
       }
     },
-    "stepOf": "Steg {{current}} av {{total}}",
+    "stepOf": "Steg {{current}} av {{total}}: {{label}}",
     "backLocked": "Du kan gå tillbaka så snart steget är klart.",
     "repeatCost": "Steget ”Kontroll” börjar därefter om från början."
   },
