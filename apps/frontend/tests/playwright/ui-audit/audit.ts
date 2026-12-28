@@ -9,6 +9,9 @@
  *   PW_CHROMIUM_PATH=/usr/bin/google-chrome             a browser other than Playwright's own
  *   AUDIT_WORKERS, AUDIT_PORT                           parallel pages (2), preview port (4183)
  *
+ * A run of some scenarios or areas updates their results and keeps the others; a run of some
+ * profiles writes to .out/ui-audit/partial/.
+ *
  * Findings do not fail a test; a state that is not reached does. Output: .out/ui-audit/
  * (summary.md, issues.json, groups.json, scenarios/*.json, screens/*.png), written by report.ts.
  */
