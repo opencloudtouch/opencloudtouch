@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-The web interface was checked completely (207 findings, see [UI audit](docs/testing/UI_AUDIT_2026-12.md)); the steps to test the changes are T139 to T198 in the [re-test guide](docs/testing/REDESIGN_RETEST_GUIDE.md).
+The web interface was checked completely (207 findings, see [UI audit](docs/testing/UI_AUDIT_2026-12.md)); the steps to test the changes are T139 to T202 in the [re-test guide](docs/testing/REDESIGN_RETEST_GUIDE.md).
 
 ### Added
 - Every page has its own title in the browser tab, and a new page starts at the top with the focus on its title

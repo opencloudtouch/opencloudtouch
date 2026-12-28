@@ -62,7 +62,7 @@ A finding that touches several packages counts in each of them; "Led" counts it 
 
 | ID                                                                                                  | Finding                                                                                                          | Severity | Disposition    | Package                | Status   |
 | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | -------- | -------------- | ---------------------- | -------- |
-| UA-001 | Clean restore deletes all presets on the speaker without naming it or asking | critical | FIX | W3 | Fixed (81016cc) |
+| UA-001 | Clean restore deletes all presets on the speaker without naming it or asking | critical | FIX | W3 | Fixed: one request per confirmation (81016cc, cdce043) |
 | UA-002 | One failed refresh of the speaker list replaces the whole app with an error page | serious | FIX | W0 | Fixed (fc2b478) |
 | UA-003 | Without a known speaker the emergency guide, diagnostics, settings and logs cannot be opened | serious | FIX | W0, W5 | Fixed (fc2b478, b4b425b) |
 | UA-004 | A new toast inherits the running timer of the previous one or never appears | serious | FIX | W0 | Fixed (ac71930) |
@@ -80,17 +80,17 @@ A finding that touches several packages counts in each of them; "Led" counts it 
 | UA-016 | Endlessly scrolling names cannot be paused | serious | FIX | W0, W1, W5 | Fixed (c695955, d14ed0a, b9e8880, 26af63d) |
 | UA-017 | An invalid station homepage crashes the whole app | serious | FIX | W2 | Fixed (f46c2ed) |
 | UA-018 | Save in the station detail does nothing visible in play mode | serious | FIX | W2 | Fixed (93bab76) |
-| UA-019 | Focus is lost when views and steps inside dialogs and flows replace each other | serious | FIX | W1, W2, W3 | Fixed (f46c2ed, 6fff8dc, 1977138, 4137970, 29d75df, cecd198, 14bd6cc) |
+| UA-019 | Focus is lost when views and steps inside dialogs and flows replace each other | serious | FIX | W1, W2, W3 | Fixed (f46c2ed, 6fff8dc, 1977138, 4137970, 29d75df, cecd198, 14bd6cc, d4ed74f, d283825) |
 | UA-020 | The sticky filter in the media browser hides focused rows | serious | FIX | W2 | Fixed (cecd198, 775134f) |
 | UA-021 | A second click on Next or Back during the step change skips a wizard step | serious | FIX | W3 | Fixed (69b223e) |
-| UA-022 | The wizard hides that enabling permanent SSH failed, and the summary claims it worked | serious | FIX | W3 | Fixed (4137970) |
+| UA-022 | The wizard hides that enabling permanent SSH failed, and the summary claims it worked | serious | FIX | W3 | Fixed: without an answer the step and the summary say "unknown" (4137970, 1a9aa67) |
 | UA-023 | The restore summary claims success after a failed or unconfirmed check | serious | FIX | W3 | Fixed (1977138) |
 | UA-024 | "Reboot device" stays active in the wizard header while a backup or a write runs | serious | FIX | W3 | Fixed (69b223e) |
-| UA-025 | A lost connection during a restore is reported as "Restore failed", although it still runs | serious | FIX | W3 | Fixed (1977138) |
+| UA-025 | A lost connection during a restore is reported as "Restore failed", although it still runs | serious | FIX | W3 | Fixed: wording and a way out only; the result is not read from the log, see UA-039 (1977138, cdce043) |
 | UA-026 | The setup wizard and the media server list show raw backend text, German or English, in every language | serious | FIX | W2, W3 | Fixed (1977138, 4137970, 29d75df) |
 | UA-027 | Failed summary checks read the same as passed ones | serious | FIX | W3 | Fixed (4137970) |
 | UA-028 | Wizard steps do not announce that an operation succeeded | serious | FIX | W3 | Fixed (69b223e, 4137970) |
-| UA-029 | Choosing another zone master while editing sends nothing but reports "Zone updated" | serious | FIX | W4 | Fixed (edc9dd6) |
+| UA-029 | Choosing another zone master while editing sends nothing but reports "Zone updated" | serious | FIX | W4 | Fixed (edc9dd6, ab9ccee) |
 | UA-030 | "Start setup" for stereo speakers leads to the 404 page | serious | FIX | W4 | Fixed (8ed7b44) |
 | UA-031 | Stereo pair creation says "Nothing was changed" when the result is unknown | serious | FIX | W4 | Fixed (8ed7b44) |
 | UA-032 | Repairing a stereo pair resets both speakers without asking | serious | FIX | W4 | Fixed (8ed7b44) |
@@ -109,7 +109,7 @@ A finding that touches several packages counts in each of them; "Led" counts it 
 | UA-045 | Status messages are inserted together with their live region, and the return of the connection is silent | moderate | FIX | W0, W1, W2, W4, W5 | Fixed (ac71930, a887389, 9823d4c, 9626042, cecd198, 8aa51a8, d4b2d40, e55c8f8) |
 | UA-046 | Renaming loses the focus, Space can erase the name, and the editor exists three times | moderate | FIX | W0, W1, W4 | Fixed (c695955, edc9dd6, 8ed7b44, 393344f, 007f8d1) |
 | UA-047 | Language button hides the current language; the list has ten tab stops and stays open | moderate | FIX | W0 | Fixed (3bd1829, e55c8f8) |
-| UA-048 | Confirmed actions show no progress and can be sent twice; "Remove anyway" appears silently | moderate | FIX | W0, W1, W2, W3 | Fixed (8a0d5ec, 4137970, 29d75df, 3f0a5d1, 26af63d) |
+| UA-048 | Confirmed actions show no progress and can be sent twice; "Remove anyway" appears silently | moderate | FIX | W0, W1, W2, W3 | Fixed (8a0d5ec, 4137970, 29d75df, 3f0a5d1, 26af63d, 152bacc) |
 | UA-049 | Links on the diagnostics, recovery and restore pages look like plain text | moderate | FIX | W0, W2, W3, W5 | Fixed (9cf1d0d, 1977138, 850bf31, 9823d4c, f84990c, 29d75df, cecd198) |
 | UA-050 | Esc in a nested confirmation may also close the dialog behind it | moderate | FIX | W0 | Fixed (8a0d5ec, 9b95b4e) |
 | UA-051 | Loading and app error screens lack the connection notice | moderate | FIX | W0 | Fixed (fc2b478, 7376f01) |
@@ -119,7 +119,7 @@ A finding that touches several packages counts in each of them; "Led" counts it 
 | UA-055 | After a restore the speaker shows "Status unknown" for good | moderate | FIX | W0, W1, W5 | Fixed (03da21d, 850bf31, 3f0a5d1) |
 | UA-056 | Polish shows English text for every count except 1 | moderate | FIX | W0 | Fixed (aa88efa) |
 | UA-057 | Six wizard and restore strings are English in eight locales | moderate | FIX | W0 | Fixed (aa88efa) |
-| UA-058 | On iPhone and iPad a lost connection reads "An unexpected error occurred" | moderate | FIX | W0 | Fixed (03da21d) |
+| UA-058 | On iPhone and iPad a lost connection reads "An unexpected error occurred" | moderate | FIX | W0 | Fixed (03da21d, 412e11b, d283825) |
 | UA-059 | Playback and stereo errors drop the known cause or show a raw code | moderate | FIX | W0, W1, W4 | Fixed (03da21d, 9b95b4e, 8ed7b44, 160801a, 393344f) |
 | UA-060 | Exclamation marks and capitals for emphasis in 13 texts, all languages | moderate | FIX | W0 | Fixed (aa88efa) |
 | UA-061 | The standby texts are hidden from assistive technology together with the locked controls | moderate | FIX | W1 | Fixed (393344f) |
@@ -141,7 +141,7 @@ A finding that touches several packages counts in each of them; "Led" counts it 
 | UA-077 | Fields in the station, stream and manual IP dialogs have only a placeholder as visible label | moderate | FIX | W2, W5 | Fixed (6fff8dc, 93bab76, 1c85b89, cecd198) |
 | UA-078 | Radio search shows "No stations found" while the search is still running | moderate | FIX | W2 | Fixed (6fff8dc) |
 | UA-079 | Station search does not report the number of results and has no list | moderate | FIX | W2 | Fixed (6fff8dc) |
-| UA-080 | The slot picker can save twice and starts on an occupied slot | moderate | FIX | W2 | Fixed (93bab76, 6bf4455) |
+| UA-080 | The slot picker can save twice and starts on an occupied slot | moderate | FIX | W2 | Fixed (93bab76, 6bf4455, defe90d) |
 | UA-081 | Station save errors open a dialog on the dialog or appear after it has closed | moderate | FIX | W1, W2 | Fixed (93bab76, 393344f) |
 | UA-082 | One typed letter shows "No stations found" | moderate | FIX | W2 | Fixed (6fff8dc) |
 | UA-083 | "Speaker is not set up" in the DLNA tab has no way to the setup | moderate | FIX | W2 | Fixed (e204290, 29d75df) |
@@ -167,11 +167,11 @@ A finding that touches several packages counts in each of them; "Led" counts it 
 | UA-103 | Setup step 4 accepts Next with an address that was typed but not applied | moderate | FIX | W3 | Fixed (4137970) |
 | UA-104 | The wizard silently uses another speaker when the linked one is unknown | moderate | FIX | W3 | Fixed (69b223e) |
 | UA-105 | Backup scan and failed restore leave the user without Retry or reason | moderate | FIX | W3 | Fixed (1977138) |
-| UA-106 | Alarms and server backups show the English error text of the server | moderate | FIX | W4, W5 | Fixed (9823d4c, 9626042) |
+| UA-106 | Alarms and server backups show the English error text of the server | moderate | FIX | W4, W5 | Fixed (9823d4c, 9626042, 89a698a) |
 | UA-107 | An alarm opened by its address loads forever when the list cannot be loaded | moderate | FIX | W4 | Fixed (9626042) |
 | UA-108 | Alarm list: equal switches, no headings, all seven days are read | moderate | FIX | W4 | Fixed (9626042) |
 | UA-109 | Stereo dialog: the focus skips the content of the next step | moderate | FIX | W4 | Fixed (8ed7b44) |
-| UA-110 | "Edit" on a zone changes a section further down without a sign | moderate | FIX | W4 | Fixed (edc9dd6, 98cc251) |
+| UA-110 | "Edit" on a zone changes a section further down without a sign | moderate | FIX | W4 | Fixed (edc9dd6, 98cc251, ab9ccee) |
 | UA-111 | Stereo creation lists waiting steps with dashed empty circles | moderate | FIX | W4 | Fixed (8ed7b44) |
 | UA-112 | Selected state is drawn in different ways, some by tint only | moderate | FIX | W0, W1, W2, W3, W4 | Fixed (1261682, 6fff8dc, 9626042, 4137970, 160801a, 066560f) |
 | UA-113 | "2 SoundTouch 10 can be paired" stands next to a locked button | moderate | FIX | W4 | Fixed (8ed7b44) |
@@ -520,11 +520,11 @@ Nothing in this section is implemented before the maintainer has decided.
 
 **Severity:** serious · **Status:** Open
 
-- **Finding:** Confirmed: the frontend waits for a single answer. The wrong wording is fixed in UA-025.
+- **Finding:** Confirmed: the frontend waits for a single answer. The wrong wording is fixed in UA-025. The backend has no lock: a second restore for the same speaker can start while one runs; an answer 409 would close that gap and fits every alternative.
 - **Context:** The route was built synchronously; stereo pair creation already uses an operation that is polled.
 - **Change:** Start the restore, return an operation id, poll its steps, and refuse a second restore for the same speaker.
 - **Consequences:** New API contract (OpenAPI, generated types), state on the server, retention, progress per step instead of a bar, reload survives. Backend and frontend change together.
-- **Alternatives:** (a) operation with polling as for stereo pairs (recommended); (b) keep the request and read the audit log after a break; (c) events over the existing stream.
+- **Alternatives:** (a) operation with polling as for stereo pairs (recommended); (b) keep the request and read the audit log after a break (not implemented); (c) events over the existing stream.
 
 ### UA-040: A speaker marked offline after one failed request can stay offline
 

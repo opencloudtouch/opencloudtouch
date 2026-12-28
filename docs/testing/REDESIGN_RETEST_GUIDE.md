@@ -652,7 +652,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | **Was wurde geändert** | Der Schritt „Warte auf Gerät“ bestätigt die Wiederherstellung erst, wenn der Lautsprecher wirklich neu gestartet ist (kurz offline, dann wieder verbunden) und die Diagnose passt. Jeder Schritt wird gespeichert; die Auswahl des Wiederherstellungs-Assistenten zeigt die **letzte Wiederherstellung** mit Ergebnis. |
 | **Altes Verhalten** | „Gerät ist wieder online“ erschien, sobald das Gerät in der Geräteliste stand, auch ohne Neustart. Nach dem Neuladen der Seite war nicht mehr zu sehen, wie die letzte Wiederherstellung ausging. |
 | **Vorher** | T21 |
-| **Geändert durch** | T170: Ohne bestätigtes Ergebnis heißt die Zusammenfassung „Ergebnis nicht bestätigt“. |
+| **Geändert durch** | T170: Bricht die Verbindung ab, steht dort „Ergebnis unbekannt“. Ohne bestätigtes Ergebnis heißt die Zusammenfassung „Ergebnis nicht bestätigt“. |
 
 **Schritte (Oberfläche)**
 1. Im Schritt **Warte auf Gerät** beobachten, ohne etwas zu klicken.
@@ -3385,7 +3385,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
-### T139–T198 — UI-Audit Dezember 2026
+### T139–T202 — UI-Audit Dezember 2026
 
 Die folgenden Testfälle gehören zum UI-Audit ([UI_AUDIT_2026-12.md](UI_AUDIT_2026-12.md)). Sie sind auf Englisch
 geschrieben (Sprachregel in `CLAUDE.md`). Ältere Testfälle, deren Ablauf sich dadurch ändert, tragen die Zeile „Geändert durch“.
@@ -4019,17 +4019,18 @@ Result: ☐ passed ☐ failed — Note: ______________________________
 
 | | |
 |---|---|
-| **What changed** | A lost connection shows "Outcome not confirmed" with "Check state"; Back and the restart in the header are locked until the result is known. A failed restore gives the reason and "Retry", which asks again. The summary says what is confirmed: original state, content of the backup, or "Outcome not confirmed". |
+| **What changed** | A lost connection shows "Outcome unknown", how long to wait and how to check. The restart in the header stays locked while the step is open. "Restore again" asks first, and "Back" sends nothing. A failed restore gives the reason and "Retry", which asks again. The summary says what is confirmed: original state, content of the backup, or "Outcome not confirmed". |
 | **Old behaviour** | A lost connection showed "Restore failed, go back and try again" although the restore was still running. The summary always said "restored successfully" and "original state". |
 
 **Steps**
 1. Start a restore.
-2. Switch off Wi-Fi on the phone for a moment.
-3. Press "Check state" now and after 10 minutes.
-4. Repeat a restore and cut the power of the speaker during "Waiting for device" for 5 minutes, then press "Speaker is back".
+2. Stop the OCT container (or cut the connection to it) while the restore runs.
+3. Start it again. Look at the restart in the header, press "Restore again", then "Cancel".
+4. Press "Back", wait 10 minutes and look at the speaker.
+5. Repeat a restore and cut the power of the speaker during "Waiting for device" for 5 minutes, then press "Speaker is back".
 
 **Expected**
-- 3: first "There is no result yet", later the result with the log. 4: the summary is titled "Outcome not confirmed" and does not speak of the original state.
+- 2: "Outcome unknown", not "failed". 3: the restart is locked; the question opens, and "Cancel" sends nothing. 4: no new restore starts. 5: the summary is titled "Outcome not confirmed" and does not speak of the original state.
 
 **Automatic:** Hardware: `tests/hardware-pw/restore-clean.spec.ts`; not run on a speaker yet.
 
@@ -4099,7 +4100,7 @@ Result: ☐ passed ☐ failed — Note: ______________________________
 
 | | |
 |---|---|
-| **What changed** | Two rows with their consequence. "Next" waits for the speaker. On a failure the step stays with "Retry" and "Continue without permanent SSH", and the summary says "Not set". |
+| **What changed** | Two rows with their consequence. "Next" waits for the speaker. On a failure the step stays with "Retry" and "Continue without permanent SSH", and the summary says "Not set". Without an answer of OCT the step and the summary say that it is unknown. Permanent SSH stays permanent when the temporary choice is saved afterwards. |
 | **Old behaviour** | Two cards without an explanation. When permanent SSH could not be enabled, the wizard went on and the summary said it was on. |
 
 **Steps**
@@ -4108,9 +4109,11 @@ Result: ☐ passed ☐ failed — Note: ______________________________
 3. Plug it in, wait two minutes, "Retry".
 4. Finish the wizard.
 5. Restart the speaker without the stick and test SSH.
+6. Repeat step 1, stop the OCT container, press "Next", start the container and continue without permanent SSH.
+7. Save the permanent choice, go back, choose the temporary one and finish.
 
 **Expected**
-- 2: the error stands in the step. 4: the summary says "Done". 5: SSH answers.
+- 2: the error stands in the step. 4: the summary says "Done". 5: SSH answers. 6: "Unknown whether SSH is permanent" in the step, "Unknown" in the summary. 7: the summary still says that SSH is permanent.
 
 **Automatic:** Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` (temporary choice); the permanent choice is a manual check; not run on a speaker yet.
 
@@ -4581,6 +4584,80 @@ Result: ☐ passed ☐ failed — Note: ______________________________
 - 1: neutral notice. 2: the result after about 3 s. 3: everything can be reached by scrolling. 4: no text leaves its button, the menu entries do not cover each other.
 
 **Automatic:** Hardware: none, no speaker involved.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T199 — "Cancel" is locked while a zone is updated
+
+| | |
+|---|---|
+| **What changed** | While "Updating …" runs, "Cancel" of the edit is locked. A failed update leaves the edit open with the real members. |
+| **Old behaviour** | "Cancel" closed the edit while the update still ran. When it failed, the next "Create zone" could take the old zone apart. |
+
+**Steps**
+1. Edit a zone, change a speaker, press "Update zone" and at once "Cancel".
+2. Unplug a speaker, add it to the zone, update.
+3. Press "Cancel", then create another zone.
+
+**Expected**
+- 1: "Cancel" does nothing until the update has ended. 2: an error, the edit stays open. 3: the first zone is unchanged.
+
+**Automatic:** Hardware: `tests/hardware-pw/zone-event.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T200 — Preset started, then another source chosen
+
+| | |
+|---|---|
+| **What changed** | The time limit of a start counts only while nothing else was chosen. |
+| **Old behaviour** | 20 s after a preset start the row said "Could not start", although AUX or another source had been chosen meanwhile. |
+
+**Steps**
+1. Press a preset and at once the AUX key on the page.
+2. Wait 25 s.
+3. Repeat with a recent entry, standby and a key on the speaker.
+
+**Expected**
+- No preset row shows a failure.
+
+**Automatic:** Hardware: `tests/hardware/preset-start-steady.cy.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T201 — "Close" while a confirmed action runs
+
+| | |
+|---|---|
+| **What changed** | While the confirmed action runs the second button is called "Close": it only closes the dialog, the action goes on. |
+| **Old behaviour** | It was called "Cancel" and seemed to stop the action. |
+
+**Steps**
+1. Remove a speaker and confirm.
+2. While "Removing …" shows, press "Close".
+
+**Expected**
+- The dialog closes, the speaker is removed and the message says so.
+
+**Automatic:** Hardware: none, needs a slow answer; checked by unit tests.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T202 — The slot picker stays open until its save has ended
+
+| | |
+|---|---|
+| **What changed** | The picker cannot be closed while a station is saved. |
+| **Old behaviour** | Closed during a save, the end of that save closed the picker of the next station. |
+
+**Steps**
+1. Browse, "Save" at a station, choose a slot and at once press Esc and the X.
+2. "Save" another station.
+
+**Expected**
+- 1: the picker closes only when the save has ended. 2: its picker stays open until you choose.
+
+**Automatic:** Hardware: `tests/hardware-pw/source-picker-save.spec.ts`; not run on a speaker yet.
 
 Result: ☐ passed ☐ failed — Note: ______________________________
 
