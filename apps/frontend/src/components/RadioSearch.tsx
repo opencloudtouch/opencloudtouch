@@ -1950,16 +1950,19 @@ export default function RadioSearch(props: Readonly<RadioSearchProps>) {
   const { detailUuid, deviceId, pick } = d;
   const hint = d.dlnaOpen && !detailUuid && d.presetNumber;
   return (
-    <Modal
-      open={d.isOpen}
-      onClose={() => d.onClose?.()}
-      size="lg"
-      labelledBy="rs-title"
-      describedBy={hint ? "rs-dlna-hint" : undefined}
-    >
-      {d.isOpen && d.dlnaTab && deviceId ? <PrefetchDlnaServers deviceId={deviceId} /> : null}
-      {detailUuid ? <DetailView d={d} uuid={detailUuid} /> : <BrowseView d={d} />}
-      {pick && (
+    <>
+      <Modal
+        open={d.isOpen}
+        onClose={() => d.onClose?.()}
+        size="lg"
+        labelledBy="rs-title"
+        describedBy={hint ? "rs-dlna-hint" : undefined}
+      >
+        {d.isOpen && d.dlnaTab && deviceId ? <PrefetchDlnaServers deviceId={deviceId} /> : null}
+        {detailUuid ? <DetailView d={d} uuid={detailUuid} /> : <BrowseView d={d} />}
+      </Modal>
+      {/* beside the dialog, not in it: the rules of the large dialog do not reach the small one */}
+      {d.isOpen && pick && (
         <SlotPicker
           title={pick.title}
           presets={d.presets}
@@ -1967,6 +1970,6 @@ export default function RadioSearch(props: Readonly<RadioSearchProps>) {
           onCancel={() => d.setPick(null)}
         />
       )}
-    </Modal>
+    </>
   );
 }

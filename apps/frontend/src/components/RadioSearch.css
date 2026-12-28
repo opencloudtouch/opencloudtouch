@@ -1,5 +1,5 @@
 /* rs-: station search dialog content (frame comes from Modal.css, chips/inputs/buttons from ui-base.css). Replaces RadioSearch.css. */
-/* The list or form between head and dock scrolls and keeps at least 200 px. When that does not fit
+/* The list or form between head and dock scrolls and keeps at least 160 px. When that does not fit
    (large text, long translations, low screens), the panel grows and the whole dialog scrolls. */
 .dlg--lg .dlg-panel:has(> .rs-head) {
   height: auto;
@@ -270,7 +270,7 @@
   --sb-thumb-hover: rgba(var(--white-rgb), 0.6);
   --sb-thumb-active: rgba(var(--white-rgb), 0.8);
   flex: 1 1 0px;
-  min-height: 200px;
+  min-height: 160px;
   overflow-y: auto;
   /* the 12 px gutter is always reserved, so the right padding shrinks to keep the inset */
   scrollbar-gutter: stable;
@@ -430,6 +430,9 @@
   flex-direction: column;
   gap: 2px;
 }
+.rs-info > .ui-badge {
+  align-self: flex-start;
+}
 .rs-name {
   font-size: var(--fs-body);
   font-weight: var(--font-weight-medium);
@@ -528,6 +531,11 @@
 }
 
 /* ---- play mode's slot picker: six 56 px rows; a bottom sheet on phones ---- */
+.dlg-panel[data-sheet] {
+  gap: var(--space-md);
+  padding: 20px;
+  overflow-y: auto;
+}
 .pn-sheet-head {
   display: flex;
   align-items: flex-start;
@@ -576,9 +584,11 @@
   align-items: center;
   justify-content: center;
   background: var(--bg-tertiary);
+  font-size: var(--fs-lg);
   font-weight: var(--font-weight-bold);
 }
 .pn-slot-name {
+  font-size: var(--fs-lg);
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -600,6 +610,8 @@
   }
   .dlg-panel[data-sheet] {
     max-width: none;
+    margin-bottom: 0;
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
     border-radius: var(--border-radius-lg) var(--border-radius-lg) 0 0;
   }
 }
@@ -757,6 +769,8 @@
   min-width: 0;
 }
 .rs-dock-setup {
+  margin-top: var(--space-xs);
+  font-size: var(--fs-lg);
   align-self: flex-start;
 }
 .rs-dock-info {

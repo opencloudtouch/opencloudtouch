@@ -126,7 +126,7 @@ const STATIONS: Answers = {
 const openMediaServers = async (page: Page) => {
   await openPlayDialog(page);
   await page.locator('[data-test="dlna-mode"]').press("Space");
-  await expect(page.locator(".dsl-row")).toBeVisible();
+  await expect(page.locator(".dsl-row")).toHaveCount(1);
 };
 
 test("the sticky filter never covers the focused row (UA-020)", async ({ page }) => {

@@ -21,7 +21,7 @@
 }
 .sd-body {
   flex: 1 1 0px;
-  min-height: 200px;
+  min-height: 160px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
