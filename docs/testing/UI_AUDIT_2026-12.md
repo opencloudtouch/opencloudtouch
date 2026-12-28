@@ -57,7 +57,7 @@ A finding that touches several packages counts in each of them; "Led" counts it 
 
 - IDs are consecutive and never reused. The next free ID is UA-208.
 - `Fixed` and `Partly` name the commits that carry the ID; `Open` waits for the decision, the draft or the backend work of its disposition.
-- Every fix is checked by automated tests and in the code; no speaker, phone or screen reader was used, so nothing is `Verified` yet.
+- Of the 172 `FIX` findings 156 have an automated test that names the ID; the other 16 were checked by reading the code. No speaker, phone or screen reader was used, so nothing is `Verified` yet.
 
 ## Findings
 
