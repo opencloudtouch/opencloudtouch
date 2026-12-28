@@ -154,10 +154,12 @@ export default function PresetRow({
           {/* Line 2 is always rendered with a fixed height: rows never change height. */}
           <span className="pr-state" id={stateId}>
             {preset.station_artist && (
-              <span className="pr-artist" title={preset.station_artist}>
-                {preset.station_artist}
-              </span>
-            )}{" "}
+              <>
+                <span className="pr-artist" title={preset.station_artist}>
+                  {preset.station_artist}
+                </span>{" "}
+              </>
+            )}
             {state === "playing" && (
               <>
                 {Icon.Volume2(16)}

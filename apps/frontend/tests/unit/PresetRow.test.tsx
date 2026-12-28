@@ -214,6 +214,9 @@ describe("PresetRow", () => {
       // cut off with an ellipsis: the tooltip holds the whole artist (T129)
       expect(artistEl).toHaveAttribute("title", artist);
     } else expect(artistEl).toBeNull();
-    if (state === "playing") expect(line2).toHaveTextContent("Playing");
+    // The row is described by this line: empty without artist and state, a space between the two
+    const words = [artist, state === "playing" && "Playing"].filter(Boolean).join(" ");
+    expect(line2?.textContent?.trimEnd()).toBe(words);
+    if (!words) expect(line2).toBeEmptyDOMElement();
   });
 });
