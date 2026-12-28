@@ -1,4 +1,19 @@
 /* bk-: server backups */
+.bk-title {
+  overflow-wrap: break-word;
+}
+.bk-title:focus {
+  outline: none;
+} /* focused by script, never by Tab */
+.bk-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-md);
+}
+.bk-card > :not(.btn) {
+  align-self: stretch;
+}
 .bk-list {
   display: flex;
   flex-direction: column;
@@ -46,6 +61,10 @@
   flex: none;
   color: var(--primary-text);
 }
+.bk-notice > :last-child {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
 .bk-notice b {
   display: block;
   color: var(--color-text-primary);
@@ -53,11 +72,10 @@
 .bk-notice div span {
   color: var(--color-text-secondary);
 }
-/* a success result is an <output> (implicit role=status); an error result is role=alert */
-output.bk-notice {
+.bk-notice--success {
   border-color: var(--color-success);
 }
-output.bk-notice > span:first-child {
+.bk-notice--success > span:first-child {
   color: var(--color-success);
 }
 .bk-notice--error {
@@ -71,6 +89,7 @@ output.bk-notice > span:first-child {
 }
 .bk-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-sm);
 }
 .bk-wait {
@@ -83,5 +102,6 @@ output.bk-notice > span:first-child {
   background: var(--bg-tertiary);
 }
 .bk-wait strong {
+  font-size: var(--fs-body);
   color: var(--color-text-primary);
 }
