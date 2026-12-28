@@ -886,7 +886,7 @@ const speaker = group(
         matrix: status === 503 ? "full" : "compact",
         mocks: { "PUT /api/devices/*/settings/*": problem(status, "x") },
         actions: switchClock,
-        ready: says(".ss-row-error", `speakerSettings.error.${text}`),
+        ready: says(".ui-setting-error", `speakerSettings.error.${text}`),
       },
     ])
   ),
@@ -902,7 +902,7 @@ const speaker = group(
     matrix: "compact",
     mocks: { "PUT /api/devices/*/settings/*": { json: SPEAKER_FULL } },
     actions: switchClock,
-    ready: sees(".ss-saved"),
+    ready: sees(".ui-setting-saved"),
   },
   "speaker-bluetooth-started": {
     title: "Bluetooth pairing started",

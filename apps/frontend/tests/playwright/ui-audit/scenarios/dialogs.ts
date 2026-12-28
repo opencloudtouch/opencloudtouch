@@ -170,7 +170,7 @@ const radio = group("search-dialog")({
     ready: all(sees("#manual-stream-url-error"), sees("#manual-favicon-error")),
   },
   "search-stream-save-error": {
-    title: "Own stream cannot be saved: message over the dialog",
+    title: "Own stream cannot be saved: message under the address",
     mocks: {
       "POST /api/presets/set": problem(422, undefined, undefined, "Stream URL is not reachable"),
     },
@@ -178,7 +178,7 @@ const radio = group("search-dialog")({
       await page.locator('[data-test="manual-station-name"]').fill("Mein Sender");
       await page.locator(".rs-submit").click();
     }),
-    ready: says('dialog[role="alertdialog"]', "presets.manualStreamUnreachable"),
+    ready: says("#manual-stream-url-error", "presets.manualStreamUnreachable"),
   },
   "search-stream-saving": {
     title: "Own stream is being saved",
@@ -191,11 +191,11 @@ const radio = group("search-dialog")({
     ready: sees(".rs-submit:disabled, .rs-submit[aria-busy=true]"),
   },
   "search-station-save-error": {
-    title: "A found station cannot be saved: error at the presets",
+    title: "A found station cannot be saved: error in the open dialog",
     matrix: "compact",
     mocks: { "POST /api/presets/set": problem(503, "device_unreachable") },
     actions: steps(assign, search, click(".rs-item .btn")),
-    ready: all(sees('[data-testid="error-message"]'), sees(dialog, 0)),
+    ready: sees(`${dialog} .rs-save-error [role="alert"]`),
   },
   "search-detail": {
     title: "Station details with logo, tags and homepage",

@@ -407,6 +407,7 @@ const presetStates = group("presets")({
     actions: async (ctx) => {
       await loaded(ctx);
       await click(".rp-sync")(ctx);
+      await click('[data-testid="confirm-dialog-confirm"]')(ctx);
     },
     ready: sees('.rp-sync[aria-busy="true"]'),
   },
@@ -426,6 +427,7 @@ const presetStates = group("presets")({
         actions: async (ctx: Ctx) => {
           await loaded(ctx);
           await click(".rp-sync")(ctx);
+          await click('[data-testid="confirm-dialog-confirm"]')(ctx);
         },
         ready: says('[data-testid="sync-result"]', text),
       },
@@ -456,7 +458,7 @@ const presetStates = group("presets")({
     title: "Recently played loads",
     matrix: "compact",
     mocks: { "GET /api/devices/*/recents": "hang" },
-    ready: sees('[data-test="dv-recents"] .rp-loading'),
+    ready: sees('[data-test="dv-recents"] .ui-loading'),
   },
   "preset-recents-empty": {
     title: "Nothing recently played",
@@ -770,6 +772,7 @@ const combinations = group("combinations")({
     actions: async (ctx) => {
       await loaded(ctx);
       await click(".rp-sync")(ctx);
+      await click('[data-testid="confirm-dialog-confirm"]')(ctx);
       await sees('[data-testid="sync-result"]')(ctx);
       await ctx.emit("source_error", {
         device_id: PAIR_LEFT.device_id,
