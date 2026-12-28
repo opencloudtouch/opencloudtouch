@@ -236,7 +236,7 @@ const when = (ready: unknown, body: () => void) => (ready ? body : undefined);
       const title = parts.at(-1) ?? "";
       openDlna(parts);
       playAndExpect(
-        `Ganzen Ordner ${title} abspielen`,
+        `Ordner abspielen: ${title}`,
         (np) => {
           expect(np.source).to.eq("STORED_MUSIC");
           expect(np.album, "album on the speaker").to.eq(title);

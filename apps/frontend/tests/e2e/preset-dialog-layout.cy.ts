@@ -42,9 +42,10 @@ describe("Preset dialog chrome and layout", () => {
     cy.get("body").then(($body) => {
       if ($body.find('button[aria-label="Set up Mock Media Server"]').length) {
         cy.get('button[aria-label="Set up Mock Media Server"]').click();
+      } else {
+        cy.get('button[aria-label="Open Mock Media Server"]', { timeout: 15000 }).click();
       }
     });
-    cy.get('button[aria-label="Open Mock Media Server"]', { timeout: 15000 }).click();
     cy.get('button[aria-label="Open folder Many Tracks"]').click();
     cy.get(".dlb-list li", { timeout: 15000 }).should("have.length.at.least", 20);
   };
@@ -122,11 +123,12 @@ describe("Preset dialog chrome and layout", () => {
           expect(after.head, "head").to.eq(before.head);
           expect(after.bar, "source switch").to.eq(before.bar);
           expect(after.crumbs, "folder navigation").to.eq(before.crumbs);
-          // Sticky filter: pinned to the top of the scroller, not scrolled away.
+          // Sticky filter: its field is pinned to the top of the scroller, only its label scrolls away.
           cy.get(".rs-dlna").then(($s) => {
-            expect(after.filter, "filter pinned").to.be.closeTo(
-              $s[0]!.getBoundingClientRect().top,
-              2
+            const field = $s[0]!.querySelector(".dlb-filter input")!.getBoundingClientRect();
+            expect(field.top - $s[0]!.getBoundingClientRect().top, "field pinned").to.be.within(
+              0,
+              16
             );
           });
         });
@@ -159,17 +161,15 @@ describe("Preset dialog chrome and layout", () => {
     cy.get("body").then(($body) => {
       if ($body.find('button[aria-label="Set up Mock Media Server"]').length) {
         cy.get('button[aria-label="Set up Mock Media Server"]').click();
+      } else {
+        cy.get('button[aria-label="Open Mock Media Server"]', { timeout: 15000 }).click();
       }
     });
-    cy.get('button[aria-label="Open Mock Media Server"]', { timeout: 15000 }).click();
     cy.get('button[aria-label="Open folder Albums"]').click();
     // <output> is an implicit polite live region (role status)
-    cy.get(".rs-dlna output.dlb-loading").should("contain.text", "Loading folder");
+    cy.get(".rs-dlna .dlb-loading output").should("contain.text", "Loading folder");
     cy.get('button[aria-label^="Save “Album One” to preset"]', { timeout: 15000 }).click();
-    cy.get(".rs-dlna output.dlp-loading[aria-live=polite]").should(
-      "contain.text",
-      "Saving to preset 3"
-    );
+    cy.get(".rs-dlna output.dlp-loading").should("contain.text", "Saving to preset 3");
     // The toast outlives the dialog; the announcer reads it out, it carries no role itself.
     cy.get(".toast-success", { timeout: 15000 })
       .should("contain.text", "Preset 3 saved.")

@@ -37,10 +37,12 @@ describe("Library search setting", () => {
     cy.get(".dsl-row", { timeout: 15000 }).should("exist");
     cy.get("body").then(($body) => {
       if ($body.find(`button[aria-label="Set up ${name}"]`).length) {
+        // a server that got ready opens by itself
         cy.get(`button[aria-label="Set up ${name}"]`).click();
+      } else {
+        cy.get(`button[aria-label="Open ${name}"]`, { timeout: 15000 }).click();
       }
     });
-    cy.get(`button[aria-label="Open ${name}"]`, { timeout: 15000 }).click();
     cy.get(".dlb-list").should("exist");
   };
 

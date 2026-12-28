@@ -28,7 +28,7 @@ export const shell: Scenario[] = [
     path: "/",
     mocks: loading,
     matrix: "compact",
-    ready: says(".app-state", "common.openCloudTouchLoading"),
+    ready: says("main .ui-state", "common.openCloudTouchLoading"),
   },
   {
     id: "shell-loading-hint",
@@ -38,7 +38,7 @@ export const shell: Scenario[] = [
     mocks: loading,
     matrix: "compact",
     actions: ({ advance }) => advance(5),
-    ready: says(".app-state-hint", "common.loadingHint"),
+    ready: says("main .ui-small", "common.loadingHint"),
   },
   {
     id: "shell-loading-retry",
@@ -47,7 +47,7 @@ export const shell: Scenario[] = [
     path: "/",
     mocks: loading,
     actions: ({ advance }) => advance(8),
-    ready: all(says(".app-state-hint", "common.loadingHint"), sees(".app-state .btn")),
+    ready: all(says("main .ui-small", "common.loadingHint"), sees("main .ui-state .btn")),
   },
   {
     id: "shell-loading-timeout",
@@ -57,7 +57,7 @@ export const shell: Scenario[] = [
     mocks: loading,
     matrix: "compact",
     actions: ({ advance }) => advance(11),
-    ready: says(".app-state", "common.loadingTimeout"),
+    ready: says("main .ui-state", "common.loadingTimeout"),
   },
   ...(
     [
@@ -74,7 +74,7 @@ export const shell: Scenario[] = [
       mocks: { "GET /api/devices": reply, ...(reply === "abort" ? { "GET /health": reply } : {}) },
       matrix: name === "500" ? "full" : "compact",
       actions: ({ advance }) => advance(3),
-      ready: says(".app-state-title", "errors.devicesLoadTitle"),
+      ready: says("main h1", "errors.devicesLoadTitle"),
     })
   ),
   {

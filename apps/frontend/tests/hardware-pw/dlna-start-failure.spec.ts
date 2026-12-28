@@ -46,7 +46,7 @@ test("an album the speaker cannot start fails fast with the media server message
     .first();
   // The folder switch clears a filter typed while it is still opening: type it again until it holds.
   await expect(async () => {
-    await dialog.getByPlaceholder("Diesen Ordner filtern").fill(album);
+    await dialog.getByLabel("Diesen Ordner filtern").fill(album);
     await expect(row).toBeVisible({ timeout: 20000 });
   }).toPass({ timeout: 90000 });
   const started = Date.now();

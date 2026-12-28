@@ -68,7 +68,7 @@ const zones = group(
     title: "Zones load",
     matrix: "compact",
     mocks: { [ZONES]: "hang" },
-    ready: sees(".zn--skeleton"),
+    ready: says("main", "multiroom.loadingZones"),
   },
   "zones-error": {
     title: "Zones cannot be loaded",
@@ -155,8 +155,8 @@ const zones = group(
     title: "Rename a zone",
     matrix: "compact",
     mocks: oneZone,
-    actions: click(".zn-name"),
-    ready: sees(".zn-name-input"),
+    actions: click(".zn .dne-btn"),
+    ready: sees(".zn .dne-input"),
   },
   "zones-dissolve": {
     title: "Dissolve a zone: confirmation",
@@ -230,7 +230,7 @@ const stereo = group(
     title: "Stereo pairs load",
     matrix: "compact",
     mocks: { ...free, [PAIRS]: "hang" },
-    ready: sees(".sp-skeleton"),
+    ready: says(".sp", "stereo.loading"),
   },
   "stereo-error": {
     title: "Stereo pairs cannot be loaded",
@@ -288,8 +288,8 @@ const stereo = group(
     title: "Rename the pair",
     matrix: "compact",
     mocks: withPair(),
-    actions: click(".sp-card .zn-name"),
-    ready: sees(".sp-card .zn-name-input"),
+    actions: click(".sp-card .dne-btn"),
+    ready: sees(".sp-card .dne-input"),
   },
   "stereo-dissolve": {
     title: "Dissolve the pair: confirmation",
@@ -305,7 +305,7 @@ const stereo = group(
       ...withPair({ status: "degraded" }),
       [`POST /api/stereo-pairs/${PAIR_ID}/repair`]: problem(503, "device_unreachable"),
     },
-    actions: click(".sp-card .btn-primary"),
+    actions: steps(click(".sp-card .zn-actions .btn"), confirmDialog),
     ready: sees(".toast-error"),
   },
   "stereo-dialog-pick": {
@@ -628,15 +628,18 @@ const settings = group(
   "settings-loading": {
     title: "Settings load",
     matrix: "compact",
-    mocks: { "GET /api/settings/manual-ips": "hang" },
-    ready: says("main", "settings.loading"),
+    mocks: { "GET /api/logs/level": "hang", [SERVERS]: "hang" },
+    ready: all(
+      says("main", "settings.logging.levelLoading"),
+      says(".ms-card", "settings.dlnaServers.loading")
+    ),
   },
   "settings-error": {
-    title: "Settings cannot be loaded",
+    title: "Log level cannot be loaded",
     matrix: "compact",
-    mocks: { "GET /api/settings/manual-ips": problem(500, "internal_error") },
+    mocks: { "GET /api/logs/level": problem(500, "internal_error") },
     actions: wait(2),
-    ready: says("main", "settings.errorTitle"),
+    ready: says(".ui-setting-error", "settings.logging.levelLoadError"),
   },
   "settings-scanning": {
     title: "Search for speakers runs",
@@ -645,7 +648,7 @@ const settings = group(
     ready: says(".st-scan", "settings.deviceDiscovery.scanning"),
   },
   "settings-scan-found": {
-    title: "Search finished: five new speakers in the toast, two unreachable, one checked again",
+    title: "Search finished: five new speakers in the result, two unreachable, one checked again",
     mocks: { [PROBE]: problem(504, "device_unreachable") },
     actions: steps(scan, async (ctx) => {
       for (const d of devices.slice(3, 9)) await ctx.discover("device_synced", d);
@@ -654,13 +657,13 @@ const settings = group(
       await ctx.discover("completed", { discovered: 8, synced: 6, failed: 2 });
       await ctx.page.locator(".ud-item .btn").first().click();
     }),
-    ready: all(sees(".toast"), sees(".ud-result--error")),
+    ready: all(sees(".st-scan-text"), sees(".ud-result--error")),
   },
   "settings-scan-error": {
-    title: "Search failed: toast",
+    title: "Search failed",
     matrix: "compact",
     actions: steps(scan, (ctx) => ctx.discover("error", { message: "crashed" })),
-    ready: says(".toast-error", "discovery.failed"),
+    ready: says(".st-scan-text", "discovery.failed"),
   },
   "settings-scan-running": {
     title: "A search runs already: hint",
@@ -668,7 +671,7 @@ const settings = group(
     actions: steps(scan, (ctx) =>
       ctx.discover("error", { message: "busy", code: "discovery_in_progress" })
     ),
-    ready: says(".toast-info", "discovery.alreadyRunning"),
+    ready: says(".st-scan-text", "discovery.alreadyRunning"),
   },
   ...Object.fromEntries(
     (
@@ -707,28 +710,32 @@ const settings = group(
       [PROBE]: { json: { device_id: "X", ip: "192.168.1.77", name: LONG_NAME, model: "ST 10" } },
     },
     actions: addIp("192.168.1.77"),
-    ready: says(".toast-success", "settings.manualIps.deviceAdded", {
+    ready: says(".st-ip-added", "settings.manualIps.deviceAdded", {
       name: LONG_NAME,
       ip: "192.168.1.77",
     }),
   },
   "settings-level-error": {
-    title: "Log level cannot be saved: toast",
+    title: "Log level cannot be saved",
     matrix: "compact",
     mocks: { "PUT /api/logs/level": problem(500, "internal_error") },
     actions: async ({ page }) => {
+      await page.locator("#log-level-select").focus();
       await page.locator("#log-level-select").selectOption("DEBUG");
+      await page.locator("#log-level-select").blur();
     },
-    ready: says(".toast-error", "settings.logging.levelError"),
+    ready: says(".ui-setting-error", "settings.logging.levelError"),
   },
   "settings-level-saving": {
     title: "Log level is being saved",
     matrix: "compact",
     mocks: { "PUT /api/logs/level": "hang" },
     actions: async ({ page }) => {
+      await page.locator("#log-level-select").focus();
       await page.locator("#log-level-select").selectOption("DEBUG");
+      await page.locator("#log-level-select").blur();
     },
-    ready: sees(".st-select .ui-spin"),
+    ready: sees(".ui-setting-control .spinner-small"),
   },
   "settings-download-busy": {
     title: "Log download runs",
@@ -750,7 +757,7 @@ const settings = group(
         matrix: "compact",
         mocks: { "POST /api/logs/backend": reply },
         actions: click(".st-download-btn"),
-        ready: says(".st-download-error", text, { status: 500 }),
+        ready: says(".ui-setting-error", text, { status: 500 }),
       },
     ])
   ),
@@ -805,8 +812,8 @@ const settings = group(
     title: "A media server setting cannot be saved",
     matrix: "compact",
     mocks: { "PUT /api/dlna/servers/*/search": problem(500, "internal_error") },
-    actions: click(".ms-setting .ui-switch"),
-    ready: says(".ms-state", "settings.dlnaServers.toggleFailed"),
+    actions: click(".ms-settings .ui-switch"),
+    ready: says(".ms-settings", "settings.dlnaServers.toggleFailed"),
   },
 });
 
@@ -1303,28 +1310,35 @@ const welcome = group(
     ready: sees(".es-found-item", 3),
   },
   "welcome-none-found": {
-    title: "Search found nothing: toast",
+    title: "Search found nothing",
     mocks: none,
     actions: steps(discover, (ctx) =>
       ctx.discover("completed", { discovered: 0, synced: 0, failed: 0 })
     ),
-    ready: says(".toast-warning", "discovery.noDevicesNetwork"),
+    ready: says(".es-outcome", "discovery.noDevicesNetwork"),
+  },
+  "welcome-ip-load-error": {
+    title: "Enter addresses: the stored ones cannot be loaded",
+    matrix: "compact",
+    mocks: { ...none, "GET /api/settings/manual-ips": problem(500, "internal_error") },
+    actions: steps(wait(2), openManual, wait(2)),
+    ready: says(dialog, "manualIpModal.loadError"),
   },
   "welcome-search-error": {
-    title: "Search failed: toast",
+    title: "Search failed",
     matrix: "compact",
     mocks: none,
     actions: steps(discover, (ctx) => ctx.discover("error", { message: "crashed" })),
-    ready: says(".toast-error", "discovery.failed"),
+    ready: says(".es-outcome", "discovery.failed"),
   },
   "welcome-search-running": {
-    title: "A search runs already: toast",
+    title: "A search runs already",
     matrix: "compact",
     mocks: none,
     actions: steps(discover, (ctx) =>
       ctx.discover("error", { message: "busy", code: "discovery_in_progress" })
     ),
-    ready: says(".toast-info", "discovery.alreadyRunning"),
+    ready: says(".es-outcome", "discovery.alreadyRunning"),
   },
   "welcome-ip-dialog": {
     title: "Enter addresses: dialog",
@@ -1335,7 +1349,7 @@ const welcome = group(
   "welcome-ip-invalid": {
     title: "Enter addresses: invalid input",
     mocks: none,
-    actions: steps(openManual, fillIps("192.168.1.999, wohnzimmer\n10.0.0.1")),
+    actions: steps(openManual, fillIps("192.168.1.999, wohnzimmer\n10.0.0.1"), saveIps),
     ready: sees('[data-test="modal-validation-error"]'),
   },
   "welcome-ip-saving": {
@@ -1352,11 +1366,11 @@ const welcome = group(
     ready: sees(`${dialog} .wz-status--error`),
   },
   "welcome-ip-saved": {
-    title: "Enter addresses: saved",
+    title: "Enter addresses: saved, the search starts",
     matrix: "compact",
     mocks: { ...none, [MANUAL]: { json: { ips: ["10.0.0.1"] } } },
     actions: steps(openManual, fillIps("10.0.0.1"), saveIps),
-    ready: says(dialog, "manualIpModal.saved"),
+    ready: sees('[data-test="discover-button"] .spinner-small'),
   },
   "welcome-offline": {
     title: "Welcome while the browser is offline",
@@ -1395,8 +1409,8 @@ const combinations = group(
     actions: steps(addIp("1.2.3"), click(".st-download-btn"), wait(2), (ctx) => ctx.dropStream()),
     ready: all(
       sees(".st-ip .ui-field-error"),
-      sees(".st-download-error"),
-      sees(".ms-card .ui-field-error"),
+      sees(".ui-setting-error"),
+      sees(".ms-card .wz-status--error"),
       sees(".conn-banner")
     ),
   },

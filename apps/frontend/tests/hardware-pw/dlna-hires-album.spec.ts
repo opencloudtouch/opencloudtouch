@@ -74,7 +74,7 @@ test("an album of only hi-res FLAC is marked in the list and cannot be played", 
   ).toHaveCount(total);
   await expect(
     dialog
-      .getByRole("button", { name: `Ganzen Ordner ${title} abspielen` })
+      .getByRole("button", { name: `Ordner abspielen: ${title}` })
       .or(dialog.getByRole("button", { name: `Ganzen Ordner „${title}“ als Preset speichern` }))
       .first()
   ).toBeEnabled();

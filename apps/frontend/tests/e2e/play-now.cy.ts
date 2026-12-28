@@ -81,10 +81,11 @@ ${queue.splice(0).join("")}`,
     // The mock server's setup lives in the backend process: set it up once when needed
     cy.get("body").then(($body) => {
       const setUp = 'button[aria-label="Mock Media Server einrichten"]';
+      // a server that got ready opens by itself
       if ($body.find(setUp).length) cy.get(setUp).click();
+      else cy.get('button[aria-label="Mock Media Server öffnen"]', { timeout: 15000 }).click();
     });
     cy.get("dialog.dlg").within(() => {
-      cy.get('button[aria-label="Mock Media Server öffnen"]', { timeout: 15000 }).click();
       cy.get('button[aria-label="Ordner Albums öffnen"]').click();
       cy.get('button[aria-label="Ordner Album One öffnen"]').click();
     });
@@ -360,7 +361,7 @@ ${queue.splice(0).join("")}`,
       .should("have.attr", "data-play", "now")
       .and("contain.text", "Läuft");
 
-    cy.get('button[aria-label="Ganzen Ordner Album One abspielen"]')
+    cy.get('button[aria-label="Ordner abspielen: Album One"]')
       .should("contain.text", "Ordner abspielen")
       .click();
     cy.wait("@play").its("request.body").should("deep.include", {

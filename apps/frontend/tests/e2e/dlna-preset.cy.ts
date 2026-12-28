@@ -43,10 +43,12 @@ describe("DLNA in the preset dialog", () => {
     cy.get(".dsl-row", { timeout: 15000 }).should("exist");
     cy.get("body").then(($body) => {
       if ($body.find(`button[aria-label="Set up ${name}"]`).length) {
+        // a server that got ready opens by itself
         cy.get(`button[aria-label="Set up ${name}"]`).click();
+      } else {
+        cy.get(`button[aria-label="Open ${name}"]`, { timeout: 15000 }).click();
       }
     });
-    cy.get(`button[aria-label="Open ${name}"]`, { timeout: 15000 }).click();
     cy.get(".dlb-list").should("exist");
   };
 
@@ -328,7 +330,7 @@ describe("DLNA in the preset dialog", () => {
       openFolder("Album One");
       cy.get(".dlb-list.dlb-list--stale").should("have.attr", "inert");
       cy.get('.dlb-list--stale button[aria-label^="Save “Album Two” to preset"]').should("exist");
-      cy.contains("output.dlb-loading", "Loading folder").should("be.visible");
+      cy.contains(".dlb-loading output", "Loading folder").should("be.visible");
       cy.get(".dlb-empty").should("not.exist");
       cy.wait("@slowBrowse");
       cy.get('button[aria-label^="Save “Album One Track 1” to preset"]').should("exist");
@@ -347,7 +349,7 @@ describe("DLNA in the preset dialog", () => {
       openServer();
       cy.contains("button", "Go to all albums").click();
       cy.contains("button", "Go to all albums")
-        .should("be.disabled")
+        .should("have.attr", "aria-disabled", "true")
         .and("have.attr", "aria-busy", "true")
         .find(".spinner-small")
         .should("exist");
@@ -355,8 +357,8 @@ describe("DLNA in the preset dialog", () => {
       openFolder("Photos");
       current().should("have.text", "Photos");
       cy.contains("button", "Go to all albums")
-        .should("not.be.disabled")
-        .and("have.attr", "aria-busy", "false")
+        .should("not.have.attr", "aria-disabled")
+        .and("not.have.attr", "aria-busy")
         .find(".spinner-small")
         .should("not.exist");
       cy.wait("@albumRoot"); // the delayed answer arrived
@@ -926,9 +928,10 @@ ${event}`,
     cy.get("body").then(($body) => {
       if ($body.find('button[aria-label="Set up Mock Media Server"]').length) {
         focusAndActivate('button[aria-label="Set up Mock Media Server"]');
+      } else {
+        focusAndActivate('button[aria-label="Open Mock Media Server"]');
       }
     });
-    focusAndActivate('button[aria-label="Open Mock Media Server"]');
     focusAndActivate('button[aria-label="Open folder Albums"]');
     focusAndActivate('button[aria-label^="Save “Album Two” to preset"]');
     cy.get('[data-testid="preset-play-4"]', { timeout: 15000 }).should("exist");

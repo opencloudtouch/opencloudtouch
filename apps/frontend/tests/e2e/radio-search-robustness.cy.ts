@@ -234,18 +234,18 @@ describe("Radio Search Robustness", () => {
       cy.get(".rs-search").type("rock");
 
       // Loading indicator should appear
-      cy.get(".rs-spinner").should("be.visible");
+      cy.get(".rs-note .wz-spinner").should("be.visible");
 
       // Loading should disappear after results
       cy.get(".rs-results", { timeout: 10000 }).should("be.visible");
-      cy.get(".rs-spinner").should("not.exist");
+      cy.get(".rs-note .wz-spinner").should("not.exist");
     });
 
     it("should not show stale loading state after error", () => {
       cy.get(".rs-search").type("ERROR_500");
 
       // Loading should be gone, error should show
-      cy.get(".rs-spinner").should("not.exist");
+      cy.get(".rs-note .wz-spinner").should("not.exist");
       cy.get(".search-error").should("be.visible");
     });
   });
@@ -369,7 +369,7 @@ describe("Radio Search Robustness", () => {
           cy.get(".rs-item").should("have.length", PAGE);
 
           cy.get(".rs-results").scrollTo("bottom");
-          cy.get(".rs-note--retry").should("be.visible").and("have.attr", "role", "alert");
+          cy.get(".rs-note--retry [role=alert]").should("be.visible");
           cy.get(".rs-item").should("have.length", PAGE);
 
           // Auto-load is stopped: scrolling again does not repeat the failed page

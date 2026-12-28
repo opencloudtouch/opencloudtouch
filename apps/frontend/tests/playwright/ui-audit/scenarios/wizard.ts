@@ -125,7 +125,7 @@ const actionStep = (
     matrix: "compact",
     mocks: { [url]: "hang" },
     actions: click(button),
-    ready: sees(`${button}:disabled, .backup-progress`),
+    ready: sees(`${button}[aria-busy="true"]`),
   },
   ...Object.fromEntries(
     Object.entries(failures).map(([kind, reply]): [string, State] => [
@@ -201,7 +201,7 @@ const setup = group(
   "wizard-reboot-dialog": {
     title: "Wizard head: restart the speaker, confirmation",
     matrix: "compact",
-    actions: click(".device-reboot-btn"),
+    actions: click(".device-reboot"),
     ready: sees("dialog[open]"),
   },
   ...Object.fromEntries(
@@ -216,11 +216,8 @@ const setup = group(
         title: `Wizard head: restart ${state}`,
         matrix: "compact",
         mocks: { "POST /api/devices/*/reboot": reply },
-        actions: steps(
-          click(".device-reboot-btn"),
-          click('[data-testid="confirm-dialog-confirm"]')
-        ),
-        ready: sees(`.device-reboot-btn--${state}`),
+        actions: steps(click(".device-reboot"), click('[data-testid="confirm-dialog-confirm"]')),
+        ready: sees(`.device-info-header .wz-status--${state === "sent" ? "success" : "error"}`),
       },
     ])
   ),
@@ -235,7 +232,7 @@ const setup = group(
     matrix: "compact",
     mocks: { [PORTS]: "hang" },
     actions: checkPorts,
-    ready: sees(".power-cycle-status.checking"),
+    ready: sees('.power-cycle-check-btn[aria-busy="true"]'),
   },
   "wizard-power-no-ssh": {
     title: "Wizard, SSH access: no SSH, help shown",
@@ -258,8 +255,8 @@ const setup = group(
     title: "Wizard, SSH access: works, choice made",
     path: at(3),
     mocks: { [PORTS]: { json: { success: true, message: "", has_ssh: true, has_telnet: true } } },
-    actions: steps(checkPorts, click(".risk-card--permanent")),
-    ready: sees(".risk-card.selected"),
+    actions: steps(checkPorts, click(".ssh-decision .wz-radio", 0)),
+    ready: sees(".wz-radio--on"),
   },
   "wizard-power-manual": {
     title: "Wizard, SSH access: manual test with a terminal",
@@ -271,8 +268,19 @@ const setup = group(
     title: "Wizard, SSH access: manual test with PuTTY",
     path: at(3),
     matrix: "compact",
-    actions: steps(click(".ssh-manual-test-summary"), click(".ssh-client-tab", 1)),
+    actions: steps(click(".ssh-manual-test-summary"), click(".ui-chip", 1)),
     ready: sees(".putty-instructions"),
+  },
+  "wizard-power-ssh-failed": {
+    title: "Wizard, SSH access: permanent SSH could not be enabled",
+    path: at(3),
+    matrix: "compact",
+    mocks: {
+      [PORTS]: { json: { success: true, message: "", has_ssh: true, has_telnet: true } },
+      "POST /api/setup/ssh/enable-permanent": problem(503),
+    },
+    actions: steps(checkPorts, click(".ssh-decision .wz-radio", 0), click(".wizard-btn-next")),
+    ready: sees(".ssh-decision-error"),
   },
   "wizard-backup": { title: "Wizard, backup", path: at(4), ready: sees(".backup-create-btn") },
   ...actionStep("backup", 4, BACKUP, ".backup-create-btn", ".backup-error"),
@@ -290,6 +298,13 @@ const setup = group(
     matrix: "compact",
     mocks: { "GET /api/setup/wizard/detect-strategy": "hang" },
     ready: sees(".config-detecting"),
+  },
+  "wizard-config-detection-failed": {
+    title: "Wizard, address: connection could not be detected",
+    path: at(5),
+    matrix: "compact",
+    mocks: { "GET /api/setup/wizard/detect-strategy": problem(500, "internal_error") },
+    ready: sees(".config-detection-failed"),
   },
   "wizard-config-proxy": {
     title: "Wizard, address: HTTPS proxy found, nothing to do",
@@ -370,7 +385,7 @@ const setup = group(
     matrix: "compact",
     mocks: { [FINALIZE]: "hang" },
     actions: finalize,
-    ready: sees(".finalize-status"),
+    ready: sees('.finalize-section [aria-busy="true"]'),
   },
   "wizard-verify-finalize-error": {
     title: "Wizard, finish: account cannot be set up",
@@ -490,6 +505,20 @@ const setup = group(
     actions: verify,
     ready: sees(".verification-failed"),
   },
+  "wizard-done-not-saved": {
+    title: "Wizard: summary, result not saved",
+    path: at(9),
+    matrix: "compact",
+    mocks: { [api("complete")]: problem(500, "internal_error") },
+    actions: click(".wizard-btn-next"),
+    ready: sees(".wz-status--error"),
+  },
+  "wizard-unknown-speaker": {
+    title: "Wizard: link to a speaker that is not known",
+    path: "/setup-wizard?deviceId=UNKNOWN",
+    matrix: "compact",
+    ready: sees(".setup-wizard-page .ui-state"),
+  },
   "wizard-done": {
     title: "Wizard: summary",
     path: at(9),
@@ -520,7 +549,7 @@ const setup = group(
     },
     actions: steps(
       checkPorts,
-      click(".risk-card--permanent"),
+      click(".ssh-decision .wz-radio", 0),
       next,
       click(".backup-create-btn"),
       next,
@@ -541,7 +570,8 @@ const setup = group(
 
 const SCAN = api("scan-backups");
 const RUN = api("restore-wizard");
-const clean = steps(click(".wz-radio", 0), next);
+const confirm = click('[data-testid="confirm-dialog-confirm"]');
+const clean = steps(click(".wz-radio", 0), next, confirm);
 const fromBackup = steps(click(".wz-radio", 1), next);
 const restored: Mocks = { [RUN]: { json: RESTORE_RESULT }, [DIAGNOSE]: DIAGNOSIS_RESTORED };
 const partial = {
@@ -607,6 +637,11 @@ const restore = group(
       },
     },
     ready: sees(".restore-choice__last"),
+  },
+  "restore-confirm": {
+    title: "Restore: question before the clean restore",
+    actions: steps(click(".wz-radio", 0), next),
+    ready: sees("dialog[open]"),
   },
   "restore-scan-busy": {
     title: "Restore: stick is searched",
@@ -686,6 +721,12 @@ const restore = group(
     actions: clean,
     ready: sees(".restore-execution__error"),
   },
+  "restore-run-lost": {
+    title: "Restore: connection lost, result unknown",
+    mocks: { [RUN]: "abort" },
+    actions: clean,
+    ready: sees(".restore-execution__lost"),
+  },
   "restore-check-waiting": {
     title: "Restore: waiting for the restart",
     mocks: restored,
@@ -725,6 +766,13 @@ const restore = group(
     mocks: { ...restored, [DIAGNOSE]: DIAGNOSIS_GONE },
     actions: steps(toCheck, phase("waiting_offline"), wait(245)),
     ready: phase("outcome_unknown"),
+  },
+  "restore-complete-unknown": {
+    title: "Restore: summary without a confirmation",
+    matrix: "compact",
+    mocks: { ...restored, [DIAGNOSE]: DIAGNOSIS_OK },
+    actions: steps(cameBack, phase("failed"), click(".restore-verification__state .btn")),
+    ready: sees(".restore-completion .wz-status--warning"),
   },
   "restore-complete": {
     title: "Restore: summary",

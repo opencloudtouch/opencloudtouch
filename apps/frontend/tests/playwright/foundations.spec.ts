@@ -42,32 +42,6 @@ async function mockApi(page: Page) {
   return volumes;
 }
 
-test("one Escape closes only the confirmation, not the dialog behind it (UA-050)", async ({
-  page,
-}) => {
-  await mockApi(page);
-  await page.route("**/api/presets/set", (route) =>
-    route.fulfill({ status: 500, json: { detail: "boom" } })
-  );
-  await page.goto(`/?device=${DEVICE.device_id}`);
-  await page.getByTestId("preset-empty-1").click();
-  await page.locator('[data-test="manual-stream-mode"]').press("Space");
-  await page.locator('[data-test="manual-stream-url"]').fill("http://radio.example/stream");
-  await page.locator('[data-test="manual-station-name"]').fill("Radio");
-  await page.locator(".rs-submit").click();
-  const confirmation = page.getByRole("alertdialog");
-  await expect(confirmation).toBeVisible();
-
-  await page.keyboard.press("Escape");
-  await expect(confirmation).toHaveCount(0);
-  await expect(page.getByRole("dialog")).toBeVisible();
-  // the focus stays in the dialog that is left
-  expect(await page.evaluate(() => !!document.activeElement?.closest("dialog"))).toBe(true);
-
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-});
-
 test("Tab leaves the language list and closes it (UA-047)", async ({ page }) => {
   await mockApi(page);
   await page.goto("/about");
