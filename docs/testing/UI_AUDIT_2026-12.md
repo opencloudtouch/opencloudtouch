@@ -369,7 +369,7 @@ All measurements above were made in Chromium. On 2026-12-28 the same audit ran i
 | `target-gap`                  | 72                 | 88               | 31             | Artefact: page content that is scrolled behind the header; the scroll position differs             |
 | `target-under-44`, 200 % text | 2                  | 3                | 1              | Artefact: a message covers the hit area; the whole card is the target                              |
 | `word-broken`, 200 % text     | 144                | 118              | 1              | Accepted like the others: "Werktags" in the alarm summary, no hyphenation in WebKit for Linux      |
-| All other kinds               | 157                | 137              | 0              | As judged above                                                                                    |
+| All other kinds               | 157                | 127              | 0              | As judged above                                                                                    |
 
 **Defects that Chromium does not show**
 
