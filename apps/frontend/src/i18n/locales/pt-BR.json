@@ -811,6 +811,7 @@
       "lost": "A conexão com o OCT foi perdida. A restauração talvez ainda esteja em andamento no alto-falante.",
       "lostWait": "Aguarde 15 minutos.",
       "lostCheck": "Ao final de uma restauração completa, o alto-falante reinicia sozinho. Depois, verifique se ele está conectado e se os presets estão como esperado.",
+      "alreadyRunningTitle": "Restauração já em andamento",
       "again": "Restaurar de novo",
       "doneTitle": "Resultado da restauração",
       "doneFromBackup": "Do backup de {{when}}. Voltar não executa nada de novo.",
@@ -932,6 +933,7 @@
       "stereo_pair_invalid_request": "Não foi possível alterar o par estéreo assim. Verifique os dois alto-falantes e o nome.",
       "stereo_pair_operation_not_found": "O resultado desta ação é desconhecido. Verifique a lista de pares estéreo.",
       "speaker_not_set_up": "Este alto-falante ainda não está configurado para o OpenCloudTouch. Configure-o primeiro com o assistente de configuração.",
+      "restore_already_running": "Este alto-falante já está sendo restaurado. Nada de novo foi iniciado.",
       "speaker_setting_unsupported": "Este alto-falante não faz isso.",
       "speaker_setting_not_applied": "O alto-falante não aceitou o valor. O valor antigo continua."
     },

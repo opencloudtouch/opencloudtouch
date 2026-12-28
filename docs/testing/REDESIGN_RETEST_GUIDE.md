@@ -3387,7 +3387,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
-### T139–T204 — UI-Audit Dezember 2026
+### T139–T205 — UI-Audit Dezember 2026
 
 Die folgenden Testfälle gehören zum UI-Audit ([UI_AUDIT_2026-12.md](UI_AUDIT_2026-12.md)). Sie sind auf Englisch
 geschrieben (Sprachregel in `CLAUDE.md`). Ältere Testfälle, deren Ablauf sich dadurch ändert, tragen die Zeile „Geändert durch“.
@@ -4704,6 +4704,27 @@ Result: ☐ passed ☐ failed — Note: ______________________________
 - 3: it runs once more. 4: nothing moves, the whole text shows on several lines.
 
 **Automatic:** `tests/unit/marquee.test.ts`, `tests/playwright/uiAudit.W1.spec.ts`. Hardware: none, no speaker behaviour involved.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T205 — A second restore of the same speaker is refused (UA-039)
+
+| | |
+|---|---|
+| **What changed** | While a restore runs, OCT refuses another one for the same speaker, also when the first browser tab was closed. The page says "Restore already running", that nothing new was started, and to wait 15 minutes. Other speakers can be restored at the same time. |
+| **Old behaviour** | The second restore started as well, and both wrote to the speaker at the same time. |
+
+**Steps**
+1. Start a restore of the test speaker.
+2. Open OCT in a second tab, start a restore of the same speaker there and confirm it.
+3. In the second tab look at the restart in the header, press "Restore again", then "Cancel", then "Back".
+4. Close the first tab. Start and confirm the restore in the second tab once more.
+5. Wait until the speaker has restarted by itself and is connected again. Start and confirm a restore.
+
+**Expected**
+- 2: "Restore already running" at once, not "failed". 3: the restart is locked with its reason; the question opens, "Cancel" sends nothing, "Back" returns to the choice. 4: refused again, because the first restore goes on without its tab. 5: the restore starts.
+
+**Automatic:** none on a speaker yet; the server and the page are covered by unit and integration tests.
 
 Result: ☐ passed ☐ failed — Note: ______________________________
 

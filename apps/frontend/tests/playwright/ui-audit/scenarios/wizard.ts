@@ -745,6 +745,12 @@ const restore = group(
     actions: steps(clean, click(".restore-execution__lost .btn")),
     ready: sees("dialog[open]"),
   },
+  "restore-run-already": {
+    title: "Restore: another restore of the speaker already runs",
+    mocks: { [RUN]: problem(409, "restore_already_running") },
+    actions: clean,
+    ready: sees(".restore-execution__already"),
+  },
   "restore-check-waiting": {
     title: "Restore: waiting for the restart",
     mocks: restored,

@@ -811,6 +811,7 @@
       "lost": "De verbinding met OCT is verbroken. Het herstel loopt misschien nog op de speaker.",
       "lostWait": "Wacht 15 minuten.",
       "lostCheck": "Aan het einde van een volledig herstel start de speaker vanzelf opnieuw op. Controleer daarna of hij verbonden is en of de presets kloppen.",
+      "alreadyRunningTitle": "Herstel al bezig",
       "again": "Opnieuw herstellen",
       "doneTitle": "Resultaat van het herstel",
       "doneFromBackup": "Uit de back-up van {{when}}. Teruggaan voert niets opnieuw uit.",
@@ -932,6 +933,7 @@
       "stereo_pair_invalid_request": "Het stereopaar kon zo niet worden gewijzigd. Controleer de twee speakers en de naam.",
       "stereo_pair_operation_not_found": "Het resultaat van deze actie is onbekend. Controleer de lijst met stereoparen.",
       "speaker_not_set_up": "Deze speaker is nog niet ingesteld voor OpenCloudTouch. Stel hem eerst in met de installatiewizard.",
+      "restore_already_running": "Deze speaker wordt al hersteld. Er is niets nieuws gestart.",
       "speaker_setting_unsupported": "Deze speaker kan dat niet.",
       "speaker_setting_not_applied": "De speaker heeft de waarde niet overgenomen. De oude waarde blijft."
     },

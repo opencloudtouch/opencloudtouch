@@ -811,6 +811,7 @@
       "lost": "La connexion à OCT a été perdue. La restauration est peut-être encore en cours sur l'enceinte.",
       "lostWait": "Attendez 15 minutes.",
       "lostCheck": "À la fin d'une restauration complète, l'enceinte redémarre d'elle-même. Vérifiez ensuite qu'elle est connectée et que ses préréglages sont corrects.",
+      "alreadyRunningTitle": "Restauration déjà en cours",
       "again": "Restaurer à nouveau",
       "doneTitle": "Résultat de la restauration",
       "doneFromBackup": "À partir de la sauvegarde du {{when}}. Revenir en arrière ne relance rien.",
@@ -932,6 +933,7 @@
       "stereo_pair_invalid_request": "La paire stéréo n'a pas pu être modifiée ainsi. Vérifiez les deux enceintes et le nom.",
       "stereo_pair_operation_not_found": "Le résultat de cette action est inconnu. Vérifiez la liste des paires stéréo.",
       "speaker_not_set_up": "Cette enceinte n'est pas encore configurée pour OpenCloudTouch. Configurez-la d'abord avec l'assistant de configuration.",
+      "restore_already_running": "Cette enceinte est déjà en cours de restauration. Rien de nouveau n'a été lancé.",
       "speaker_setting_unsupported": "Cette enceinte ne sait pas faire cela.",
       "speaker_setting_not_applied": "L’enceinte n’a pas pris la valeur. L’ancienne valeur reste."
     },

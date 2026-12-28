@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode, type ReactElement } from "react";
 import { MemoryRouter } from "react-router";
 import SetupWizard from "../../src/pages/SetupWizard";
+import { ApiError } from "../../src/api/types";
 import type { Device } from "../../src/api/devices";
 import * as devicesApi from "../../src/api/devices";
 import * as restoreApi from "../../src/api/restore";
@@ -215,6 +216,27 @@ describe("restore: the outcome is stated, never assumed", () => {
     await press(button("Restore again"));
     await press(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Restore" }));
     expect(restoreApi.executeRestore).toHaveBeenCalledTimes(2);
+  });
+
+  it("a restore that already runs keeps the restart locked, and asks before it is sent again (UA-039)", async () => {
+    vi.mocked(restoreApi.executeRestore).mockRejectedValue(
+      new ApiError("raw", { status: 409, code: "restore_already_running" })
+    );
+    await start();
+    expect(await screen.findByText("Restore already running")).toBeInTheDocument();
+    expectReadOnce();
+    expect(button("Reboot device")).toBeDisabled();
+    expect(button("Reboot device")).toHaveAccessibleDescription(/this step/);
+
+    await press(button("Restore again"));
+    const dialog = screen.getByRole("alertdialog");
+    expect(dialog).toHaveTextContent(/All presets on the speaker are deleted/);
+    await press(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(restoreApi.executeRestore).toHaveBeenCalledTimes(1);
+
+    await press(button("Back"));
+    expect(screen.getByRole("radio", { name: /Clean restore/ })).toBeInTheDocument();
+    expect(restoreApi.executeRestore).toHaveBeenCalledTimes(1);
   });
 
   describe("one confirmation sends one restore, whatever changes around it", () => {

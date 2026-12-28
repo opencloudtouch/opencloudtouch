@@ -811,6 +811,7 @@
       "lost": "Anslutningen till OCT bröts. Återställningen kan fortfarande pågå på högtalaren.",
       "lostWait": "Vänta 15 minuter.",
       "lostCheck": "När en återställning är klar startar högtalaren om av sig själv. Kontrollera sedan att den är ansluten och att förvalen är som väntat.",
+      "alreadyRunningTitle": "Återställning pågår redan",
       "again": "Återställ igen",
       "doneTitle": "Resultat av återställningen",
       "doneFromBackup": "Från säkerhetskopian från {{when}}. Att gå tillbaka kör ingenting igen.",
@@ -932,6 +933,7 @@
       "stereo_pair_invalid_request": "Stereoparet kunde inte ändras så. Kontrollera de två högtalarna och namnet.",
       "stereo_pair_operation_not_found": "Resultatet av åtgärden är okänt. Kontrollera listan med stereopar.",
       "speaker_not_set_up": "Den här högtalaren är inte konfigurerad för OpenCloudTouch ännu. Konfigurera den först med installationsguiden.",
+      "restore_already_running": "Den här högtalaren återställs redan. Inget nytt har startats.",
       "speaker_setting_unsupported": "Den här högtalaren kan inte det.",
       "speaker_setting_not_applied": "Högtalaren tog inte emot värdet. Det gamla värdet ligger kvar."
     },
