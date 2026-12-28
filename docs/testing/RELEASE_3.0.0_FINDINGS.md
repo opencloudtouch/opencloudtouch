@@ -1,14 +1,15 @@
 # Release 3.0.0: findings and rework
 
 Every bug reported after release 3.0.0, with its analysis and its progress. New reports are
-added here, and all fixes land on the branch `fix/release-3.0.0-findings`.
+added here. Fixes land on the branch `fix/release-3.0.0-findings` unless another open branch
+already contains them; the history of the finding then names that branch.
 
 ## Overview
 
 | ID | Finding | Area | Reported | Status |
 |----|---------|------|----------|--------|
-| [F-01](#f-01-retry-button-in-the-playback-error-is-misplaced) | Retry button in the playback error is misplaced | Play dialog, status dock | 2026-12-26 | Analysed |
-| [F-02](#f-02-list-text-shows-through-a-slit-above-the-search-field) | List text shows through a slit above the search field | Play dialog, DLNA tab | 2026-12-26 | Open |
+| [F-01](#f-01-retry-button-in-the-playback-error-is-misplaced) | Retry button in the playback error is misplaced | Play dialog, status dock | 2026-12-26 | Fixed (PR #735) |
+| [F-02](#f-02-list-text-shows-through-a-slit-above-the-search-field) | List text shows through a slit above the search field | Play dialog, DLNA tab | 2026-12-26 | Open, check PR #735 on iPhone |
 
 ## How this document is kept
 
@@ -26,9 +27,9 @@ on). `Rejected` needs a reason in the history.
 
 ## F-01: Retry button in the playback error is misplaced
 
-**Status:** Analysed · **Reported:** 2026-12-26 · **Version:** 3.0.0
+**Status:** Fixed · **Reported:** 2026-12-26 · **Version:** 3.0.0
 
-- [ ] Fix the button layout in the playback error box
+- [x] Fix the button layout in the playback error box
 
 **Description:** In the error box "Wiedergabe nicht möglich", the content of the button
 "Erneut versuchen" does not fit its frame. The icon sits on the left border, the label wraps to
@@ -74,13 +75,19 @@ space is short. `SpeakerSettings.css` already does this for `.ss-offline-retry`
 affected: `RecentsSection.tsx`, `Step8Verification.tsx`, `DlnaPane.tsx`, `DlnaServerList.tsx`,
 `DlnaBrowser.tsx`.
 
+**Fix:** The play dock uses the shared error box (`LoadError`, `variant="inline"`), whose button
+keeps its width and moves below the text. The same box replaces the error boxes of
+`DlnaServerList.tsx` and `DlnaBrowser.tsx`; the warning of `DlnaPane.tsx`, which has two buttons,
+wraps in the same way. All three were affected. `RecentsSection.tsx` and `Step8Verification.tsx`
+follow with their own changes. The shared button has no icon.
+
 **Acceptance criteria:**
 
-- [ ] At 320, 360, 402, 600 and 768 px, icon and label are inside the button frame.
-- [ ] This holds for the retry label of all 10 locales.
-- [ ] The touch target stays at least 44 x 44 px.
-- [ ] An e2e test compares the button and content bounds with the long media server error text
-      (failed play in `play-now.cy.ts`).
+- [x] At 320, 360, 402, 600 and 768 px, icon and label are inside the button frame.
+- [x] This holds for the retry label of all 10 locales.
+- [x] The touch target stays at least 44 x 44 px.
+- [x] An e2e test compares the button and content bounds (failed play in `play-now.cy.ts`; the
+      check in all locales is `tests/playwright/uiAudit.W2.spec.ts`).
 - [ ] Checked on the reporting iPhone; re-test guide and hardware spec updated.
 
 **History:**
@@ -90,6 +97,8 @@ affected: `RecentsSection.tsx`, `Step8Verification.tsx`, `DlnaPane.tsx`, `DlnaSe
 | 2026-12-26 | Open | Reported with two screenshots |
 | 2026-12-26 | Analysed | Reproduced at 320, 360 and 402 px, cause proven |
 | 2026-12-28 | Analysed | Confirmed in WebKit 26.6 in the running app; depends on the text length |
+| 2026-12-28 | Fixed | Commit e204290 on `fix/ui-audit` (PR #735, not merged yet); test "F-01: the retry button of a failed start" in `tests/playwright/uiAudit.W2.spec.ts` (10 locales, 5 widths) |
+| 2026-12-28 | Fixed | Checked on `fix/ui-audit` (63d3068) in WebKit 26.6 with the long media server error text: label inside the button and button inside the box at 320, 360, 402, 600 and 768 px |
 
 ---
 
@@ -135,10 +144,18 @@ The 09:03 screenshot, with the list at the top, shows a clean divider.
   different device pixels. iOS scrolls and composites natively, which WebKit on Linux does not
   reproduce, so only a real iPhone or the iOS simulator can prove it.
 
-**Next step:** Try the fix candidate on the reporting iPhone. If the slit is gone, the hypothesis
-is supported; if not, inspect `.rs-scroll` and `.dlb-filter` with the Safari Web Inspector.
+**Next step:** Check `fix/ui-audit` (PR #735) on the reporting iPhone. If the slit is gone, the
+hypothesis is supported; if not, inspect `.rs-scroll` and `.dlb-filter` with the Safari Web Inspector.
 
-**Fix candidate:** extend the opaque background of `.dlb-filter` 2 px past its top edge with a
+**Expected to be solved by PR #735, not proven:** `fix/ui-audit` puts a label above the search
+field and lets it scroll away (`top: calc(-12px - 1.5 * var(--fs-md))` on `.dlb-filter`). The
+opaque background of the stuck search area then starts 32 px above the divider instead of on its
+lower edge, so a rounding difference of a few pixels can no longer uncover a row. Measured in
+WebKit 26.6 at 402 px on 63d3068: no row visible at 16 subpixel positions with 66 scroll
+positions each; the control without the background detects the rows. Below 320 px height of the
+scroll area the search field is not sticky there and scrolls away with the list.
+
+**Fix candidate, only if the slit has to be closed before PR #735 is merged:** extend the opaque background of `.dlb-filter` 2 px past its top edge with a
 pseudo-element. The scroll area clips it at the same edge as the rows, so it should cover
 whatever part of a row is still drawn there. In WebKit on Linux the screenshot with it is
 pixel-identical to the one without it. Alternative: move the search area out of the scroll area;
@@ -161,6 +178,7 @@ where the whole dialog scrolls.
 |------|--------|------|
 | 2026-12-26 | Open | Reported with screenshot; not reproducible in Chromium, WebKit check pending |
 | 2026-12-28 | Open | Not reproducible in WebKit 26.6 on Linux either; check on an iPhone needed |
+| 2026-12-28 | Open | The new search area of `fix/ui-audit` (PR #735) should cover the slit; no separate fix, iPhone check pending |
 
 ---
 
