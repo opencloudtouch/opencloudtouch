@@ -19,10 +19,11 @@ from opencloudtouch.core.dependencies import (
     get_device_repo,
     get_device_service,
     get_device_state_manager,
+    get_recents_service,
     get_restore_service,
     get_wizard_service,
 )
-from opencloudtouch.core.speaker_lock import SpeakerLock
+from opencloudtouch.core.speaker_lock import RESTART_GRACE_SECONDS, SpeakerLock
 from opencloudtouch.main import app, lifespan
 from opencloudtouch.setup.account_pairing_service import AccountPairingResult
 from opencloudtouch.setup.restore_models import RestoreStep, RestoreStepName, StepStatus
@@ -80,7 +81,38 @@ CHANGES = {
     ),
     "device reboot": (f"/api/devices/{DEVICE.lower()}/reboot", None),
     "server backup": (f"/api/devices/{DEVICE}/backups", None),
+    "save preset": (
+        "/api/presets/set",
+        {
+            "device_id": DEVICE,
+            "preset_number": 1,
+            "station_uuid": "u",
+            "station_name": "n",
+            "station_url": "http://example.com/s",
+        },
+    ),
+    "save media preset": (
+        "/api/presets/dlna",
+        {"device_id": DEVICE, "preset_number": 1, "server_id": "s", "object_id": "o"},
+    ),
+    "save recent as preset": (
+        "/api/presets/dlna/from-recent",
+        {"device_id": DEVICE, "preset_number": 1, "recent_id": 1},
+    ),
+    "delete preset": (f"/api/presets/{DEVICE}/1", None, "DELETE"),
+    "delete all presets": (f"/api/presets/{DEVICE}", None, "DELETE"),
+    "load presets": (f"/api/presets/{DEVICE}/sync", None),
 }
+PRESET_CALLS = (
+    "adopt_speaker_presets",
+    "set_preset",
+    "set_dlna_preset",
+    "set_dlna_preset_from_recent",
+    "clear_preset",
+    "clear_all_presets",
+    "sync_presets_from_device",
+)
+RESTARTS = ("wizard reboot", "device reboot")
 
 
 def _same(service, /):
@@ -104,10 +136,15 @@ class Speaker:
         self.go_on = asyncio.Event()
         self.contacts = 0
         self.rebooted = AsyncMock()
+        self.now = 1000.0
 
     async def contact(self, *_args, **_kwargs) -> None:
         self.contacts += 1
         await self.go_on.wait()
+
+    async def reboot_device(self, _device_id: str) -> None:
+        await self.contact()
+        await self.rebooted(IP)
 
     async def pair(self, **_kwargs) -> AccountPairingResult:
         await self.contact()
@@ -149,7 +186,7 @@ async def speaker(tmp_path):
     repo = AsyncMock()
     repo.get_all.return_value = [device]
     repo.get_by_device_id.return_value = device
-    lock = SpeakerLock(repo)
+    lock = SpeakerLock(repo, clock=lambda: fake.now)
     wizard = WizardService(audit_repo=AsyncMock(), device_repo=repo)
     restore = RestoreService(wizard, repo, AsyncMock(), speaker_lock=lock)
     presets = RestoreStep(name=RestoreStepName.PRESETS, status=StepStatus.COMPLETED)
@@ -158,8 +195,11 @@ async def speaker(tmp_path):
     backups._now = lambda: BACKUP_ID
     services = {
         get_device_repo: repo,
-        get_device_service: MagicMock(reboot_device=fake.contact),
+        get_device_service: MagicMock(
+            reboot_device=fake.reboot_device, press_key=AsyncMock()
+        ),
         get_device_state_manager: AsyncMock(),
+        get_recents_service: MagicMock(get_recents=AsyncMock(return_value=[])),
         get_restore_service: restore,
         get_wizard_service: wizard,
         get_server_backup_service: backups,
@@ -171,7 +211,7 @@ async def speaker(tmp_path):
         patch.object(
             app.state,
             "preset_service",
-            MagicMock(adopt_speaker_presets=fake.contact),
+            MagicMock(**dict.fromkeys(PRESET_CALLS, fake.contact)),
             create=True,
         ),
         patch("opencloudtouch.setup.routes.SoundTouchSSHClient", fake.ssh_client),
@@ -207,8 +247,8 @@ async def client():
 
 
 def _post(client: AsyncClient, request: tuple) -> asyncio.Task:
-    url, body = request
-    return asyncio.create_task(client.post(url, json=body))
+    url, body, *method = request
+    return asyncio.create_task(client.request(*(method or ["POST"]), url, json=body))
 
 
 async def _assert_refused(client, speaker, request: tuple, code: str) -> None:
@@ -254,8 +294,49 @@ async def test_no_restore_starts_while_a_change_runs(client, speaker, change, re
 
     speaker.go_on.set()
     await running
+    if change in RESTARTS:
+        speaker.now += RESTART_GRACE_SECONDS
     answer = await _post(client, RESTORES[restore])  # free again
     assert answer.status_code == 200
+
+
+@pytest.mark.parametrize("restore", RESTORES)
+@pytest.mark.parametrize("restarted_by", [*RESTARTS, *RESTORES])
+async def test_no_restore_starts_on_a_speaker_that_goes_down(
+    client, speaker, restarted_by, restore
+):
+    """The restart command is answered at once, the speaker is away for longer."""
+    speaker.go_on.set()
+    answer = await _post(client, {**CHANGES, **RESTORES}[restarted_by])
+    assert answer.status_code == 200
+    speaker.rebooted.reset_mock()
+    refusal = (client, speaker, RESTORES[restore], "speaker_change_running")
+
+    await _assert_refused(*refusal)
+    speaker.now += RESTART_GRACE_SECONDS - 1
+    await _assert_refused(*refusal)
+    # the setup goes on after its restart
+    for change in ("finalize", "pair-account", "save preset"):
+        assert (await _post(client, CHANGES[change])).status_code != 409
+
+    speaker.now += 1
+    assert (await _post(client, RESTORES[restore])).status_code == 200
+
+
+@pytest.mark.parametrize("restore", RESTORES)
+@pytest.mark.parametrize("failed", [*RESTARTS, *RESTORES])
+async def test_a_restart_that_was_not_sent_leaves_no_hold(
+    client, speaker, failed, restore
+):
+    speaker.go_on.set()
+    speaker.rebooted.side_effect = OSError("refused")
+    await _post(client, {**CHANGES, **RESTORES}[failed])
+    speaker.rebooted.assert_awaited_once()
+
+    speaker.rebooted.side_effect = None
+    answer = await _post(client, RESTORES[restore])
+    assert answer.status_code == 200
+    assert answer.json()["success"] is True
 
 
 async def test_changes_do_not_block_each_other(client, speaker):
@@ -276,6 +357,10 @@ async def test_checks_stay_possible_while_a_restore_runs(client, speaker):
         checked = await _post(
             client, (f"{SETUP}/wizard/check-ports", {"device_ip": IP, "timeout": 3})
         )
+    played = await client.post(
+        f"/api/devices/{DEVICE}/key", params={"key": "PRESET_1", "state": "both"}
+    )
+    assert played.status_code == 200
     listed = await client.get(f"/api/devices/{DEVICE}/backups")
     # answers without touching the speaker
     temporary = await _post(

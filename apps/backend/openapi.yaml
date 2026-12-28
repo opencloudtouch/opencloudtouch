@@ -1824,6 +1824,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PresetResponse'
+        '409':
+          description: A restore of this speaker is running (restore_already_running);
+            nothing was changed or started
         '400':
           description: Invalid preset data
         '404':
@@ -1856,6 +1859,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PresetResponse'
+        '409':
+          description: dlna_folder_no_audio_first (unless confirm) or restore_already_running
         '422':
           description: Validation Error
           content:
@@ -1887,7 +1892,7 @@ paths:
           description: Device not found, recent_not_saveable, dlna_server_not_found
             or dlna_object_not_found
         '409':
-          description: dlna_folder_no_audio_first (unless confirm)
+          description: dlna_folder_no_audio_first (unless confirm) or restore_already_running
         '502':
           description: Speaker or media server error
         '504':
@@ -1965,6 +1970,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/opencloudtouch__presets__api__routes__MessageResponse'
+        '409':
+          description: A restore of this speaker is running (restore_already_running);
+            nothing was changed or started
         '500':
           description: Failed to clear presets
         '422':
@@ -2056,6 +2064,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/opencloudtouch__presets__api__routes__MessageResponse'
+        '409':
+          description: A restore of this speaker is running (restore_already_running);
+            nothing was changed or started
         '404':
           description: Preset not found
         '500':
@@ -2095,6 +2106,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PresetSyncResponse'
+        '409':
+          description: A restore of this speaker is running (restore_already_running);
+            nothing was changed or started
         '404':
           description: Device not found
         '502':
@@ -3959,8 +3973,8 @@ paths:
                 $ref: '#/components/schemas/RestoreWizardResponse'
         '409':
           description: A restore of this speaker (restore_already_running) or another
-            change to it (speaker_change_running) is running; nothing was changed
-            or started
+            change or a restart of it (speaker_change_running) is running; nothing
+            was changed or started
         '500':
           description: Restore wizard execution failed
         '422':
@@ -4576,8 +4590,8 @@ paths:
                 $ref: '#/components/schemas/RestoreWizardResponse'
         '409':
           description: A restore of this speaker (restore_already_running) or another
-            change to it (speaker_change_running) is running; nothing was changed
-            or started
+            change or a restart of it (speaker_change_running) is running; nothing
+            was changed or started
         '422':
           description: Validation Error
           content:

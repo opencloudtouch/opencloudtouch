@@ -26,6 +26,7 @@ describe("getDeviceActionError", () => {
 
   it.each([
     ["speaker_not_set_up", "errors.api.speaker_not_set_up"],
+    ["restore_already_running", "errors.api.restore_already_running"],
     ["dlna_server_timeout", "errors.api.dlna_server_timeout"],
     ["stereo_pair_device_unreachable", "stereo.err.stereo_pair_device_unreachable"],
     ["brand_new_code", "errors.unknown"],

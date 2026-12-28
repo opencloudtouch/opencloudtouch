@@ -12,6 +12,7 @@ from httpx import ASGITransport, AsyncClient, Timeout
 os.environ.setdefault("OCT_MOCK_MODE", "true")
 
 from opencloudtouch.core.config import init_config
+from opencloudtouch.core.speaker_lock import SpeakerLock
 from opencloudtouch.db import DeviceRepository
 from opencloudtouch.devices.adapter import BoseDeviceDiscoveryAdapter
 from opencloudtouch.devices.service import DeviceService
@@ -149,6 +150,7 @@ async def real_api_client(real_db):
 
     # Set in app.state for dependency injection
     test_app.state.device_repo = device_repo
+    test_app.state.speaker_lock = SpeakerLock(device_repo)
     test_app.state.settings_repo = settings_repo
     test_app.state.preset_repo = preset_repo
     test_app.state.device_service = device_service

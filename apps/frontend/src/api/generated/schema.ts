@@ -8229,6 +8229,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description A restore of this speaker is running (restore_already_running); nothing was changed or started */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Validation Error */
       422: {
         headers: {
@@ -8268,6 +8275,13 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["PresetResponse"];
         };
+      };
+      /** @description dlna_folder_no_audio_first (unless confirm) or restore_already_running */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {
@@ -8309,7 +8323,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description dlna_folder_no_audio_first (unless confirm) */
+      /** @description dlna_folder_no_audio_first (unless confirm) or restore_already_running */
       409: {
         headers: {
           [name: string]: unknown;
@@ -8400,6 +8414,13 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["opencloudtouch__presets__api__routes__MessageResponse"];
         };
+      };
+      /** @description A restore of this speaker is running (restore_already_running); nothing was changed or started */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {
@@ -8497,6 +8518,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description A restore of this speaker is running (restore_already_running); nothing was changed or started */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Validation Error */
       422: {
         headers: {
@@ -8538,6 +8566,13 @@ export interface operations {
       };
       /** @description Device not found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A restore of this speaker is running (restore_already_running); nothing was changed or started */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -10508,7 +10543,7 @@ export interface operations {
           "application/json": components["schemas"]["RestoreWizardResponse"];
         };
       };
-      /** @description A restore of this speaker (restore_already_running) or another change to it (speaker_change_running) is running; nothing was changed or started */
+      /** @description A restore of this speaker (restore_already_running) or another change or a restart of it (speaker_change_running) is running; nothing was changed or started */
       409: {
         headers: {
           [name: string]: unknown;
@@ -11252,7 +11287,7 @@ export interface operations {
           "application/json": components["schemas"]["RestoreWizardResponse"];
         };
       };
-      /** @description A restore of this speaker (restore_already_running) or another change to it (speaker_change_running) is running; nothing was changed or started */
+      /** @description A restore of this speaker (restore_already_running) or another change or a restart of it (speaker_change_running) is running; nothing was changed or started */
       409: {
         headers: {
           [name: string]: unknown;
