@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router";
 import DlnaServerList from "../../src/components/dlna/DlnaServerList";
 import { ApiError } from "../../src/api/types";
 import * as api from "../../src/api/dlna";
@@ -32,7 +33,9 @@ function setup(
 ) {
   const view = render(
     <QueryClientProvider client={client}>
-      <DlnaServerList deviceId="dev1" onOpenServer={onOpenServer} />
+      <MemoryRouter>
+        <DlnaServerList deviceId="dev1" onOpenServer={onOpenServer} />
+      </MemoryRouter>
     </QueryClientProvider>
   );
   return Object.assign(onOpenServer, { client, unmount: view.unmount });
@@ -260,7 +263,7 @@ describe("DlnaServerList", () => {
     expect(screen.getByRole("button", { name: "Remove Gerbera" })).toBeInTheDocument();
   });
 
-  it("enable calls the API and refreshes the list", async () => {
+  it("enable calls the API, refreshes the list and opens the server", async () => {
     let enabled = false;
     vi.mocked(api.getNativeServers).mockImplementation(async () =>
       list([native("b", "Beta", enabled ? "ready" : "not_enabled")])
@@ -269,13 +272,11 @@ describe("DlnaServerList", () => {
       enabled = true;
       return native("b", "Beta", "ready");
     });
-    setup();
+    const onOpen = setup();
     await userEvent.click(await screen.findByRole("button", { name: "Set up Beta" }));
     expect(api.enableNativeServer).toHaveBeenCalledWith("dev1", "b");
     expect(await screen.findByText("Ready")).toBeInTheDocument();
-    expect(
-      screen.getByText("Beta is set up. Open the server to choose a folder or title.")
-    ).toBeInTheDocument();
+    expect(onOpen).toHaveBeenCalledWith("b", "Beta");
     expect(screen.getByRole("button", { name: "Open Beta" })).toHaveTextContent("Open");
   });
 
@@ -351,13 +352,19 @@ describe("DlnaServerList", () => {
     expect(screen.queryByText("Speaker is not set up")).toBeNull();
   });
 
-  it("migration failure shows the reason and disables enable", async () => {
+  it("migration failure says what to do, keeps the reason for the console and disables enable", async () => {
     vi.mocked(api.getNativeServers).mockResolvedValue(
       list([native("b", "Beta", "not_enabled")], "step 1 failed")
     );
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     setup();
-    expect(await screen.findByRole("alert")).toHaveTextContent("step 1 failed");
-    expect(screen.getByRole("button", { name: "Set up Beta" })).toBeDisabled();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Unplug it for a moment");
+    expect(document.body).not.toHaveTextContent("step 1 failed");
+    expect(log).toHaveBeenCalledWith(expect.any(String), "step 1 failed");
+    const enable = screen.getByRole("button", { name: "Set up Beta" });
+    expect(enable).toBeDisabled();
+    expect(enable).toHaveAccessibleDescription(/Media servers cannot be set up on this speaker/);
+    log.mockRestore();
   });
 
   it("two servers on one host show the hint", async () => {
@@ -415,7 +422,7 @@ describe("DlnaServerList", () => {
     );
     setup();
     expect(await screen.findByText(/Searching for more media servers/)).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite");
+    expect(screen.getByRole("status")).toHaveTextContent("Searching for more media servers");
     expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
       expect.stringContaining("Alpha"),
       expect.stringContaining("Beta"),

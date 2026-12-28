@@ -9,6 +9,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { ApiError } from "../../src/api/types";
 import { MemoryRouter } from "react-router";
+import * as dlnaApi from "../../src/api/dlna";
+import DlnaRemoveDialog from "../../src/components/dlna/DlnaRemoveDialog";
+import DlnaServerList from "../../src/components/dlna/DlnaServerList";
 import RadioSearch, { SlotPicker } from "../../src/components/RadioSearch";
 import StationDetail from "../../src/components/StationDetail";
 
@@ -443,5 +446,142 @@ describe("play dock", () => {
     expect(screen.getByRole("button", { name: "Play" })).toContainElement(
       spinners[0] as HTMLElement
     );
+  });
+});
+
+/** The media server functions of the API, mocked per test. */
+const spyDlna = <K extends "getNativeServers" | "enableNativeServer" | "disableNativeServer">(
+  name: K
+) => vi.spyOn(dlnaApi, name);
+
+describe("media server list", () => {
+  const nas = (state: dlnaApi.NativeServer["state"] = "not_enabled"): dlnaApi.NativeServer => ({
+    server_id: "n",
+    name: "Nas",
+    state,
+    discovered: true,
+    host: null,
+  });
+  const answer = (servers: dlnaApi.NativeServer[], extra = {}) =>
+    spyDlna("getNativeServers").mockResolvedValue({
+      servers,
+      migration_failed: false,
+      migration_reason: null,
+      ...extra,
+    });
+  const onOpen = vi.fn();
+  const show = (props: Partial<React.ComponentProps<typeof DlnaServerList>> = {}) =>
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <MemoryRouter>
+          <DlnaServerList deviceId="AB CD" onOpenServer={onOpen} {...props} />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+  beforeEach(() => {
+    onOpen.mockReset();
+    vi.spyOn(dlnaApi, "getSearchSettings").mockResolvedValue([]);
+  });
+  afterEach(() => void vi.restoreAllMocks());
+
+  it("shows the progress in the button, how long it takes, and sends one request (UA-009, UA-048, UA-182)", async () => {
+    answer([nas()]);
+    const enable = spyDlna("enableNativeServer").mockReturnValue(new Promise(() => {}));
+    show();
+    const button = await screen.findByRole("button", { name: "Set up Nas" });
+    expect(button).toHaveClass("btn-outline"); // UA-117
+    await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
+    await userEvent.click(button);
+    expect(button).toHaveTextContent("Setting up …");
+    expect(button).toHaveFocus();
+    expect(screen.getByText("Can take up to 15 seconds.")).toBeInTheDocument();
+    expect(document.querySelectorAll(".spinner-small, .wz-spinner")).toHaveLength(1);
+    await userEvent.click(button);
+    expect(enable).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not open a server that got ready after the list was left (UA-048)", async () => {
+    answer([nas()]);
+    let done: (s: dlnaApi.NativeServer) => void = () => {};
+    spyDlna("enableNativeServer").mockReturnValue(new Promise((r) => (done = r)));
+    const { unmount } = show();
+    await userEvent.click(await screen.findByRole("button", { name: "Set up Nas" }));
+    unmount();
+    await act(async () => done(nas("ready")));
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it("leads a speaker that is not set up to its setup (UA-083)", async () => {
+    answer([nas()], { speaker_has_account: false });
+    const onLeave = vi.fn();
+    show({ onLeave });
+    const link = await screen.findByRole("link", { name: "Start setup" });
+    expect(link).toHaveAttribute("href", "/setup-wizard?deviceId=AB%20CD&mode=setup");
+    await userEvent.click(link);
+    expect(onLeave).toHaveBeenCalled();
+  });
+
+  it("links to the hidden servers without a reload (UA-049, UA-178)", async () => {
+    answer([nas("ready")]);
+    vi.spyOn(dlnaApi, "getSearchSettings").mockResolvedValue([
+      { server_id: "n", hidden: true } as dlnaApi.DlnaSearchSetting,
+    ]);
+    show();
+    const link = await screen.findByRole("link", { name: "Show in settings" });
+    expect(link).toHaveClass("ui-link");
+    // Link of the router answers the click itself: the browser does not load the page
+    expect(fireEvent.click(link)).toBe(false);
+  });
+
+  it("has an icon and Rescan when there is no server, and keeps the focus (UA-066, UA-126)", async () => {
+    const list = answer([]);
+    const { container } = show();
+    const text = await screen.findByText("No media servers found");
+    expect(text.closest(".ui-state")!.querySelector("svg")).not.toBeNull();
+    list.mockReturnValue(new Promise(() => {}));
+    await userEvent.click(screen.getByRole("button", { name: "Rescan" }));
+    expect(container.querySelector(".dsl")).toHaveFocus();
+    expect(screen.getByRole("status")).toHaveTextContent("Loading media servers");
+  });
+
+  it("gives the focus back to the server the user came from (UA-019)", async () => {
+    answer([nas("ready")]);
+    show({ focusServerId: "n" });
+    expect(await screen.findByRole("button", { name: "Open Nas" })).toHaveFocus();
+  });
+
+  describe("removal (UA-048)", () => {
+    const remove = (onClose = vi.fn()) => {
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <DlnaRemoveDialog deviceId="d" serverId="s" serverName="Nas" onClose={onClose} />
+        </QueryClientProvider>
+      );
+      return screen.getByTestId("confirm-dialog-confirm");
+    };
+
+    it("sends one request for two clicks and shows that it runs", async () => {
+      const api = spyDlna("disableNativeServer").mockReturnValue(new Promise(() => {}));
+      const confirm = remove();
+      await userEvent.click(confirm);
+      expect(confirm).toHaveTextContent("Removing …");
+      await userEvent.click(confirm);
+      expect(api).toHaveBeenCalledTimes(1);
+    });
+
+    it("alerts about presets in use and starts on Cancel again", async () => {
+      spyDlna("disableNativeServer").mockRejectedValue(
+        new ApiError("x", {
+          status: 409,
+          code: "dlna_native_slots_affected",
+          extra: { slots: [2] },
+        })
+      );
+      await userEvent.click(remove());
+      expect(await screen.findByRole("alert")).toHaveTextContent("Presets on slots 2");
+      expect(screen.getByTestId("confirm-dialog-cancel")).toHaveFocus();
+    });
   });
 });

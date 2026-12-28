@@ -9,10 +9,11 @@ interface Props {
   deviceId: string;
   serverId: string;
   serverName: string;
-  onClose: () => void;
+  /** `removed`: the server is gone; otherwise the user cancelled. */
+  onClose: (removed: boolean) => void;
 }
 
-/** Confirm removal; when presets still use the server, list their slots and offer "remove anyway" (decision 29). */
+/** Confirm removal, busy until the speaker answered; when presets still use the server, list their slots and offer "remove anyway" (decision 29). */
 export default function DlnaRemoveDialog({
   deviceId,
   serverId,
@@ -27,9 +28,10 @@ export default function DlnaRemoveDialog({
   const [force, setForce] = useState(false);
 
   const remove = async () => {
+    setFailed(false);
     try {
       await disable.mutateAsync({ serverId, force });
-      onClose();
+      onClose(true);
     } catch (e) {
       const slots =
         isApiErrorInstance(e) && e.code === "dlna_native_slots_affected" ? e.extra?.slots : null;
@@ -44,16 +46,21 @@ export default function DlnaRemoveDialog({
 
   return (
     <ConfirmDialog
+      // The stronger question is a new one: it starts on Cancel again
+      key={String(force)}
       open
       destructive
       title={t("dlna.servers.removeTitle", { name: serverName })}
-      message={failed ? t("dlna.servers.removeFailed") : t("dlna.servers.removeText")}
+      message={t("dlna.servers.removeText")}
+      busy={disable.isPending}
+      busyLabel={t("dlna.servers.removing")}
+      error={failed ? t("dlna.servers.removeFailed") : null}
       confirmLabel={force ? t("dlna.servers.removeAnyway") : t("dlna.servers.remove")}
       onConfirm={() => void remove()}
-      onCancel={onClose}
+      onCancel={() => onClose(false)}
     >
       {slotsNotice && (
-        <div className="wz-status wz-status--warning">
+        <div className="wz-status wz-status--warning" role="alert">
           <span className="wz-icon" aria-hidden="true">
             {Icon.Alert(22)}
           </span>
