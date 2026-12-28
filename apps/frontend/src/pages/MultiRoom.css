@@ -217,7 +217,7 @@ fieldset.mr-grid {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--space-xs);
   padding: 11px var(--space-xs) 0 0;
 }
 .mr-dev-name {
@@ -248,7 +248,7 @@ fieldset.mr-grid {
 .mr-dev-badges {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-xs);
   max-width: 100%;
 }
 .mr-dev-badges .ui-badge {
@@ -334,6 +334,7 @@ fieldset.mr-grid {
   color: var(--primary-text);
 }
 .mr-info-title {
+  overflow-wrap: anywhere;
   margin: 0;
   font-size: var(--fs-lg);
   line-height: 1.3;
@@ -343,9 +344,9 @@ fieldset.mr-grid {
 .mr-info-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-xs);
   max-width: 70ch;
-  margin-top: 6px;
+  margin-top: var(--space-xs);
   text-wrap: pretty;
 }
 .mr-info-list li {

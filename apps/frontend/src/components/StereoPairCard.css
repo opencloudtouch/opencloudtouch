@@ -42,7 +42,7 @@
 .sp-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-xs);
 }
 .sp-members {
   display: grid;
@@ -60,7 +60,7 @@
   gap: var(--space-xs) 12px;
   min-width: 0;
   min-height: var(--touch-target-min);
-  padding: 10px 12px;
+  padding: var(--space-sm) 12px;
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius-md);
 }
@@ -73,6 +73,7 @@
   flex-direction: column;
   gap: 2px;
   flex: 1 1 8em; /* large text: the offline badge moves below the name */
+  font-size: var(--fs-body);
   min-width: 0;
 }
 .sp-member-role {
@@ -98,7 +99,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--space-sm);
 }
 .sp-bar {
   appearance: none;

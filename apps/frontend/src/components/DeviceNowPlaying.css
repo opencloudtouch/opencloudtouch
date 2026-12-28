@@ -23,7 +23,7 @@
 .dnp-text {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: var(--space-xs);
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -47,5 +47,5 @@
 }
 .dnp-title + .dnp-artist::before {
   content: "\00b7";
-  margin-right: 6px;
+  margin-right: var(--space-xs);
 }

@@ -321,6 +321,7 @@ describe("4 px grid (UA-161)", () => {
     "ui-base.css",
     "components/BackLink.css",
     "components/ConnectionBanner.css",
+    "components/DeviceNowPlaying.css",
     "components/DeviceOfflineBanner.css",
     "components/ErrorBoundary.css",
     "components/InlineRename.css",
@@ -328,9 +329,14 @@ describe("4 px grid (UA-161)", () => {
     "components/LoadingSkeleton.css",
     "components/Modal.css",
     "components/Navigation.css",
+    "components/StereoPairCard.css",
+    "components/StereoPairCreateDialog.css",
+    "components/StereoPairSection.css",
     "components/Toast.css",
     "components/VolumeSlider.css",
     "components/wizard/wizard-base.css",
+    "pages/Alarms.css",
+    "pages/MultiRoom.css",
     "pages/NotFound.css",
   ];
 
