@@ -296,12 +296,13 @@
     "createZone": "Zone aanmaken",
     "updateZone": "Zone bijwerken",
     "creating": "Aanmaken...",
+    "updating": "Bijwerken …",
     "standby": "Stand-by",
     "loadingZones": "Zones laden...",
     "errorLoading": "De zones konden niet worden geladen. Je zones zijn ongewijzigd.",
+    "refreshFailed": "De zones konden niet worden vernieuwd. De lijst is misschien verouderd.",
     "activeZones": "Actieve zones",
-    "noActiveZones": "Geen actieve zones",
-    "noActiveZonesHint": "Selecteer minimaal 2 apparaten om een zone aan te maken.",
+    "noActiveZones": "Geen actieve zones. Selecteer minimaal 2 apparaten om een zone aan te maken.",
     "editTitle": "Zone bewerken: {{name}}",
     "newTitle": "Nieuwe zone aanmaken",
     "selectedCount_one": "{{count}} apparaat geselecteerd",
@@ -310,19 +311,25 @@
     "selectedCountMin_other": "{{count}} apparaten geselecteerd (minimaal 2 vereist)",
     "infoTitle": "Meerkamers notities",
     "infoItem1": "Het eerste geselecteerde apparaat wordt automatisch de master",
-    "infoItem2": "Klik op ★ om een ander apparaat als master in te stellen",
+    "infoItem2": "De ster bij een geselecteerd apparaat maakt het de master",
     "infoItem3": "Master en slaves spelen synchroon dezelfde muziek af",
     "infoItem4": "Volume kan per apparaat individueel worden aangepast",
     "infoItem5": "Klik op de zonenaam om deze te hernoemen",
     "editZone": "Bewerken",
+    "editZoneNamed": "Bewerken: {{name}}",
     "dissolve": "Ontbinden",
+    "dissolveNamed": "Ontbinden: {{name}}",
+    "dissolving": "Wordt ontbonden …",
     "zoneUpdated": "Zone bijgewerkt",
     "zoneCreated": "Zone aangemaakt",
     "zoneCreateFailed": "Zone kon niet worden aangemaakt",
     "zoneUpdateFailed": "Zone kon niet worden bijgewerkt",
+    "partialMaster": "De nieuwe master is ingesteld, maar de andere wijzigingen zijn mislukt.",
+    "partialRemoved": "Er zijn apparaten uit de zone verwijderd, maar er kon er geen worden toegevoegd.",
+    "partialMasterRemoved": "De nieuwe master is ingesteld en er zijn apparaten verwijderd, maar er kon er geen worden toegevoegd.",
     "zoneDissolved": "Zone ontbonden",
     "zoneDissolveFailed": "Zone kon niet worden ontbonden",
-    "setMaster": "Als master instellen",
+    "setMasterNamed": "Als master instellen: {{name}}",
     "inZone": "In zone",
     "zoneNameEdit": "Zonenaam bewerken",
     "clickToEdit": "Klik om te bewerken",
@@ -1403,7 +1410,7 @@
     "createRunning": "Er wordt een stereopaar gemaakt.",
     "loading": "Stereoparen laden",
     "errorLoading": "Stereoparen konden niet worden geladen",
-    "retry": "Opnieuw laden",
+    "refreshFailed": "De stereoparen konden niet worden vernieuwd. De lijst is misschien verouderd.",
     "empty": {
       "none": {
         "title": "Geen speaker voor stereoparen",
@@ -1417,12 +1424,17 @@
         "title": "Speakers nog niet ingesteld",
         "text": "Stereoparen hebben speakers nodig die met OCT zijn ingesteld. Start de installatie voor je SoundTouch 10-speakers."
       },
+      "blocked": {
+        "title": "Te weinig vrije SoundTouch 10-speakers",
+        "text": "Deze speakers kunnen op dit moment niet worden gekoppeld:"
+      },
       "ready": {
         "title": "Nog geen stereopaar",
         "text": "{{count}} SoundTouch 10-speakers kunnen tot een stereopaar worden gekoppeld. Eén speelt links, de andere rechts."
       }
     },
     "openWizard": "Installatie starten",
+    "openWizardNamed": "Installatie starten: {{name}}",
     "status": {
       "active": "Actief",
       "creating": "Wordt gemaakt",
@@ -1435,6 +1447,7 @@
     "offline": "Offline",
     "members": "Speakers van het stereopaar",
     "dissolve": "Ontkoppelen",
+    "dissolving": "Wordt ontkoppeld …",
     "repair": "Herstellen",
     "repairing": "Wordt hersteld",
     "renameLabel": "Naam van het stereopaar",
@@ -1442,11 +1455,13 @@
     "dissolveNeedsBoth": "Beide speakers moeten bereikbaar zijn om het paar te ontkoppelen. {{name}} is offline.",
     "degradedTitle": "Slechts één speaker is gekoppeld",
     "degradedText": "Het paar werkt niet goed. Bij het herstellen worden beide speakers teruggezet naar een schone toestand. Daarna kun je het stereopaar opnieuw maken.",
-    "creatingText": "Wordt gemaakt.",
+    "duration": "Dit kan tot 2 minuten duren.",
     "showProgress": "Voortgang tonen",
     "background": "Op de achtergrond doorgaan",
     "confirmDissolveTitle": "Stereopaar ontkoppelen?",
     "confirmDissolveMessage": "‘{{name}}’ wordt ontkoppeld. {{left}} en {{right}} spelen daarna weer los van elkaar.",
+    "confirmRepairTitle": "Stereopaar herstellen?",
+    "confirmRepairMessage": "‘{{name}}’: {{left}} en {{right}} worden teruggezet en spelen los van elkaar. Daarna moet je het stereopaar opnieuw maken.",
     "inPair": "In een stereopaar",
     "defaultName": "{{left}} + {{right}}",
     "reason": {
@@ -1481,6 +1496,7 @@
       "successText": "{{left}} speelt links, {{right}} rechts. Bedien de weergave via {{left}}.",
       "failedTitle": "Het stereopaar is niet gemaakt",
       "failedNothing": "Er is niets gewijzigd.",
+      "unknownTitle": "Resultaat onbekend",
       "failedCode": "Foutcode: {{code}}",
       "degradedText": "Herstel het paar zodat beide speakers weer los kunnen worden gebruikt.",
       "retry": "Opnieuw proberen",
@@ -1507,18 +1523,25 @@
       "stereo_pair_marge_failed": "De speakers hebben de koppeling niet geaccepteerd. Controleer of beide met OCT zijn ingesteld.",
       "stereo_pair_verification_failed": "De koppeling kon niet worden bevestigd. Er is niets gewijzigd, of de bewerking is teruggedraaid.",
       "stereo_pair_degraded": "De koppeling is mislukt en kon niet volledig worden teruggedraaid. Herstel het paar.",
-      "stereo_pair_timeout": "De server was niet op tijd klaar. Controleer de lijst met stereoparen en probeer het opnieuw."
+      "stereo_pair_timeout": "De server was niet op tijd klaar. Controleer de lijst met stereoparen en probeer het opnieuw.",
+      "stereo_pair_connection_lost": "De verbinding met OCT is verbroken. Controleer in de lijst met stereoparen of het paar is gemaakt.",
+      "internal_error": "Er is een interne fout opgetreden. Controleer de lijst met stereoparen."
     },
     "toast": {
       "created": "Stereopaar gemaakt",
       "createFailed": "Het stereopaar kon niet worden gemaakt",
+      "createUnknown": "Het is onbekend of het stereopaar is gemaakt",
       "details": "Details"
     },
     "pairBadge": "L/R stereo",
     "pairModel": "2× {{model}}",
     "pairMembers": "Links: {{left}} · Rechts: {{right}}",
     "dissolved": "Stereopaar “{{name}}” ontkoppeld",
-    "dissolveFailed": "Het stereopaar kon niet worden ontkoppeld"
+    "dissolveFailed": "Het stereopaar kon niet worden ontkoppeld",
+    "failed": {
+      "repair": "Het stereopaar kon niet worden hersteld.",
+      "dissolve": "Het stereopaar kon niet worden ontkoppeld."
+    }
   },
   "dlna": {
     "servers": {
@@ -1809,6 +1832,7 @@
     "raiseVolumeOff": "Direct op het volume van de speaker",
     "deleteAlarm": "Wekker verwijderen",
     "deleteConfirm": "Verwijderen",
+    "deleting": "Verwijderen …",
     "speakers": "Speakers",
     "noSpeaker": "Geen gekozen",
     "speakerRequired": "Kies minstens één speaker.",
@@ -1828,13 +1852,18 @@
     "presetPerDevice": "Preset nr. {{n}} · per apparaat",
     "presetPerDeviceHint": "Elke speaker speelt zijn eigen preset met dit nummer.",
     "slotEmpty": "leeg",
+    "presetEmptyWarning": "Preset {{n}} is leeg op {{device}}: daar wordt niets afgespeeld.",
     "stationOn": "{{name}}: {{station}}",
     "turnOffAfter": "Uitzetten na (min.)",
     "never": "Nooit",
     "minutesShort": "{{n}} min.",
     "raiseVolumeHintOff": "Begint meteen met het eigen volume.",
     "saving": "Opslaan …",
+    "saveFailed": "De wekker kon niet worden opgeslagen. Je invoer staat er nog.",
+    "deleteFailed": "De wekker kon niet worden verwijderd. Hij is ongewijzigd.",
+    "switchFailed": "De wekker kon niet worden omgeschakeld. Hij is ongewijzigd.",
     "missing": "Deze wekker bestaat niet meer.",
+    "backToList": "Terug naar de wekkers",
     "deviceResult": {
       "played": "{{name}} gespeeld",
       "no_playback": "{{name}} speelde niets",

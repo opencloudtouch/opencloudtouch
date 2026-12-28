@@ -296,12 +296,13 @@
     "createZone": "Create zone",
     "updateZone": "Update zone",
     "creating": "Creating...",
+    "updating": "Updating …",
     "standby": "Standby",
     "loadingZones": "Loading zones...",
     "errorLoading": "The zones could not be loaded. Your zones are unchanged.",
+    "refreshFailed": "The zones could not be refreshed. The list may be out of date.",
     "activeZones": "Active zones",
-    "noActiveZones": "No active zones",
-    "noActiveZonesHint": "Select at least 2 devices to create a zone.",
+    "noActiveZones": "No active zones. Select at least 2 devices to create a zone.",
     "editTitle": "Edit zone: {{name}}",
     "newTitle": "Create new zone",
     "selectedCount_one": "{{count}} device selected",
@@ -310,19 +311,25 @@
     "selectedCountMin_other": "{{count}} devices selected (at least 2 required)",
     "infoTitle": "Multi-room notes",
     "infoItem1": "The first selected device automatically becomes the master",
-    "infoItem2": "Click ★ to set another device as master",
+    "infoItem2": "The star on a selected device makes it the master",
     "infoItem3": "Master and slaves play the same music in sync",
     "infoItem4": "Volume can be adjusted individually per device",
     "infoItem5": "Click the zone name to rename it",
     "editZone": "Edit",
+    "editZoneNamed": "Edit: {{name}}",
     "dissolve": "Dissolve",
+    "dissolveNamed": "Dissolve: {{name}}",
+    "dissolving": "Dissolving …",
     "zoneUpdated": "Zone updated",
     "zoneCreated": "Zone created",
     "zoneCreateFailed": "Zone could not be created",
     "zoneUpdateFailed": "Zone could not be updated",
+    "partialMaster": "The new master is set, but the other changes failed.",
+    "partialRemoved": "Devices were removed from the zone, but none could be added.",
+    "partialMasterRemoved": "The new master is set and devices were removed, but none could be added.",
     "zoneDissolved": "Zone dissolved",
     "zoneDissolveFailed": "Zone could not be dissolved",
-    "setMaster": "Set as master",
+    "setMasterNamed": "Set as master: {{name}}",
     "inZone": "In zone",
     "zoneNameEdit": "Edit zone name",
     "clickToEdit": "Click to edit",
@@ -1403,7 +1410,7 @@
     "createRunning": "A stereo pair is being created.",
     "loading": "Loading stereo pairs",
     "errorLoading": "Stereo pairs could not be loaded",
-    "retry": "Reload",
+    "refreshFailed": "The stereo pairs could not be refreshed. The list may be out of date.",
     "empty": {
       "none": {
         "title": "No speaker for stereo pairs",
@@ -1417,12 +1424,17 @@
         "title": "Speakers not set up yet",
         "text": "Stereo pairs need speakers that are set up with OCT. Start the setup for your SoundTouch 10 speakers."
       },
+      "blocked": {
+        "title": "Not enough free SoundTouch 10 speakers",
+        "text": "These speakers cannot be used for a pair at the moment:"
+      },
       "ready": {
         "title": "No stereo pair yet",
         "text": "{{count}} SoundTouch 10 speakers can be joined into a stereo pair. One plays left, the other right."
       }
     },
     "openWizard": "Start setup",
+    "openWizardNamed": "Start setup: {{name}}",
     "status": {
       "active": "Active",
       "creating": "Creating",
@@ -1435,6 +1447,7 @@
     "offline": "Offline",
     "members": "Speakers of the stereo pair",
     "dissolve": "Dissolve",
+    "dissolving": "Dissolving …",
     "repair": "Repair",
     "repairing": "Repairing",
     "renameLabel": "Stereo pair name",
@@ -1442,11 +1455,13 @@
     "dissolveNeedsBoth": "Both speakers must be reachable to dissolve the pair. {{name}} is offline.",
     "degradedTitle": "Only one speaker is paired",
     "degradedText": "The pair does not work properly. Repairing resets both speakers to a clean state. Afterwards you can create the stereo pair again.",
-    "creatingText": "Creating.",
+    "duration": "This can take up to 2 minutes.",
     "showProgress": "Show progress",
     "background": "Continue in background",
     "confirmDissolveTitle": "Dissolve stereo pair?",
     "confirmDissolveMessage": "“{{name}}” will be dissolved. {{left}} and {{right}} play individually again afterwards.",
+    "confirmRepairTitle": "Repair stereo pair?",
+    "confirmRepairMessage": "“{{name}}”: {{left}} and {{right}} are reset and play individually. Afterwards you have to create the stereo pair again.",
     "inPair": "In a stereo pair",
     "defaultName": "{{left}} + {{right}}",
     "reason": {
@@ -1481,6 +1496,7 @@
       "successText": "{{left}} plays left, {{right}} plays right. Control playback through {{left}}.",
       "failedTitle": "The stereo pair was not created",
       "failedNothing": "Nothing was changed.",
+      "unknownTitle": "Result unknown",
       "failedCode": "Error code: {{code}}",
       "degradedText": "Repair the pair so that both speakers can be used individually again.",
       "retry": "Try again",
@@ -1507,18 +1523,25 @@
       "stereo_pair_marge_failed": "The speakers did not accept the pairing. Check that both are set up with OCT.",
       "stereo_pair_verification_failed": "The pairing could not be confirmed. Nothing was changed, or the operation was rolled back.",
       "stereo_pair_degraded": "The pairing failed and could not be fully undone. Repair the pair.",
-      "stereo_pair_timeout": "The server did not finish in time. Check the stereo pair list and try again."
+      "stereo_pair_timeout": "The server did not finish in time. Check the stereo pair list and try again.",
+      "stereo_pair_connection_lost": "The connection to OCT was lost. Check the stereo pair list to see whether the pair was created.",
+      "internal_error": "An internal error occurred. Check the stereo pair list."
     },
     "toast": {
       "created": "Stereo pair created",
       "createFailed": "The stereo pair could not be created",
+      "createUnknown": "It is unknown whether the stereo pair was created",
       "details": "Details"
     },
     "pairBadge": "L/R stereo",
     "pairModel": "2× {{model}}",
     "pairMembers": "Left: {{left}} · Right: {{right}}",
     "dissolved": "Stereo pair “{{name}}” dissolved",
-    "dissolveFailed": "The stereo pair could not be dissolved"
+    "dissolveFailed": "The stereo pair could not be dissolved",
+    "failed": {
+      "repair": "The stereo pair could not be repaired.",
+      "dissolve": "The stereo pair could not be dissolved."
+    }
   },
   "dlna": {
     "servers": {
@@ -1809,6 +1832,7 @@
     "raiseVolumeOff": "Immediately at the speaker's volume",
     "deleteAlarm": "Delete alarm",
     "deleteConfirm": "Delete",
+    "deleting": "Deleting …",
     "speakers": "Speakers",
     "noSpeaker": "None chosen",
     "speakerRequired": "Choose at least one speaker.",
@@ -1828,13 +1852,18 @@
     "presetPerDevice": "Preset no. {{n}} · per speaker",
     "presetPerDeviceHint": "Each speaker plays its own preset with this number.",
     "slotEmpty": "empty",
+    "presetEmptyWarning": "Preset {{n}} is empty on {{device}}: nothing will play there.",
     "stationOn": "{{name}}: {{station}}",
     "turnOffAfter": "Turn off after (min)",
     "never": "Never",
     "minutesShort": "{{n}} min",
     "raiseVolumeHintOff": "Starts right away at the speaker's own volume.",
     "saving": "Saving …",
+    "saveFailed": "The alarm could not be saved. Your entries are still here.",
+    "deleteFailed": "The alarm could not be deleted. It is unchanged.",
+    "switchFailed": "The alarm could not be switched. It is unchanged.",
     "missing": "This alarm no longer exists.",
+    "backToList": "Back to alarms",
     "deviceResult": {
       "played": "{{name}} played",
       "no_playback": "{{name}} played nothing",

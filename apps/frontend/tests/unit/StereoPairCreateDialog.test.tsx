@@ -117,7 +117,7 @@ describe("StereoPairCreateDialog", () => {
     expect(screen.getByRole("button", { name: "Create stereo pair" })).toBeEnabled();
   });
 
-  it("step 3 shows the four steps while running and lets the user continue in the background", () => {
+  it("step 3 lists the finished and the running step only and lets the user continue in the background", () => {
     const onClose = vi.fn();
     const create: StereoPairCreate = {
       ...idle(),
@@ -129,13 +129,19 @@ describe("StereoPairCreateDialog", () => {
     };
     renderDialog(create, speakers(), { onClose });
 
-    expect(screen.getAllByRole("listitem")).toHaveLength(4);
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "Checking speakersDone",
+      "Setting up the left speakerRunning",
+    ]);
+    // one indicator: the bar and words, no spinner (UA-092)
+    expect(document.querySelector(".wz-spinner, .spinner-small, .ui-spin")).toBeNull();
+    expect(screen.getByText(/This can take up to 2 minutes\./)).toBeInTheDocument();
     expect(screen.getByRole("progressbar")).toHaveAttribute("value", "1");
     fireEvent.click(screen.getAllByRole("button", { name: "Continue in background" }).at(-1)!);
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("step 3 failure shows the translated reason and says nothing was changed", () => {
+  it("step 3 failure shows the translated reason and no promise about the speakers", () => {
     const create: StereoPairCreate = {
       ...idle(),
       phase: "failed",
@@ -145,7 +151,8 @@ describe("StereoPairCreateDialog", () => {
 
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent("The speakers did not accept the pairing");
-    expect(alert).toHaveTextContent("Nothing was changed.");
+    // the speakers were already written to (UA-031)
+    expect(alert).not.toHaveTextContent("Nothing was changed.");
     expect(alert).toHaveTextContent("stereo_pair_marge_failed");
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
@@ -169,7 +176,7 @@ describe("StereoPairCreateDialog", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Repair" }));
 
-    expect(onRepair).toHaveBeenCalledWith(9);
+    expect(onRepair).toHaveBeenCalledWith(create.pair);
   });
 
   it("step 3 success confirms and resets when done", () => {
@@ -193,5 +200,73 @@ describe("StereoPairCreateDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(onClose).toHaveBeenCalled();
     expect(create.reset).toHaveBeenCalled();
+  });
+
+  const failed = (code: string, over: Partial<StereoPairCreate> = {}): StereoPairCreate => ({
+    ...idle(),
+    phase: "failed",
+    error: { code, message: "raw server text" },
+    ...over,
+  });
+
+  it.each([
+    ["stereo_pair_device_not_capable", waiting, true],
+    ["stereo_pair_device_unreachable", waiting, true],
+    [
+      "stereo_pair_device_unreachable",
+      waiting.map((s, i) => ({ ...s, state: i === 0 ? "done" : i === 1 ? "failed" : "waiting" })),
+      false,
+    ],
+    ["internal_error", waiting, false],
+  ])("says that nothing was changed only when that is certain (%s)", (code, steps, certain) => {
+    renderDialog(failed(code, { steps: steps as StereoPairCreate["steps"] }), speakers());
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent?.includes("Nothing was changed.")).toBe(certain);
+    expect(alert).not.toHaveTextContent("raw server text");
+  });
+
+  it.each([
+    "stereo_pair_timeout",
+    "stereo_pair_connection_lost",
+    "stereo_pair_operation_not_found",
+  ])("an unknown result is called that, and only offers to close (%s)", (code) => {
+    renderDialog(failed(code, { phase: "unknown" }), speakers());
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Result unknown");
+    expect(alert).toHaveTextContent(/stereo pair/i);
+    expect(alert).not.toHaveTextContent("Nothing was changed.");
+    expect(alert).not.toHaveTextContent("raw server text");
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+  });
+
+  it("shows why the repair failed inside the dialog", () => {
+    renderDialog(failed("stereo_pair_degraded"), speakers(), { repairError: "Not repaired." });
+    expect(screen.getByRole("alert")).toHaveTextContent("Not repaired.");
+  });
+
+  it("the setup link names its speaker and leads to its wizard (UA-030)", () => {
+    renderDialog(idle(), [st10("A"), st10("N 1", { stereo_ineligible_reason: "not_provisioned" })]);
+    expect(screen.getByRole("link", { name: "Start setup: Speaker N 1" })).toHaveAttribute(
+      "href",
+      "/setup-wizard?deviceId=N%201&mode=setup"
+    );
+  });
+
+  it("every step change puts the focus on the title of the new step (UA-109)", () => {
+    renderDialog(idle(), speakers());
+    fireEvent.click(screen.getByRole("checkbox", { name: "Speaker A" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Speaker B" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByRole("heading", { name: "Which speaker stands where?" })).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByRole("heading", { name: "Choose two speakers" })).toHaveFocus();
+  });
+
+  it("closes on a click outside (UA-189); the close button has a tooltip (UA-074)", () => {
+    const onClose = vi.fn();
+    renderDialog(idle(), speakers(), { onClose });
+    expect(screen.getByRole("button", { name: "Close" })).toHaveAttribute("title", "Close");
+    fireEvent.click(document.querySelector(".dlg-overlay")!);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

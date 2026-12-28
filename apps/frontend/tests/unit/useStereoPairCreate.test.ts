@@ -6,6 +6,7 @@ import {
   useStereoPairCreate,
   type StereoCreateRequest,
 } from "../../src/hooks/useStereoPairCreate";
+import { ApiError } from "../../src/api/types";
 import * as api from "../../src/api/stereoPairs";
 import type { OperationStep, StereoPair, StereoPairOperation } from "../../src/api/stereoPairs";
 
@@ -126,25 +127,40 @@ describe("useStereoPairCreate", () => {
     expect(result.current.pair).toMatchObject({ id: 7, status: "degraded" });
   });
 
-  it("fails when the start request is rejected", async () => {
-    vi.mocked(api.startStereoPairCreate).mockRejectedValue(new Error("offline"));
+  it("fails when OCT refuses the start request", async () => {
+    vi.mocked(api.startStereoPairCreate).mockRejectedValue(
+      new ApiError("x", { status: 409, code: "stereo_pair_device_in_zone" })
+    );
     const { result } = renderHook(() => useStereoPairCreate());
 
     act(() => result.current.start(request));
     await tick();
 
     expect(result.current.phase).toBe("failed");
-    expect(result.current.error?.code).toBe("internal_error");
+    expect(result.current.error?.code).toBe("stereo_pair_device_in_zone");
   });
 
-  it("gives up after the polling limit", async () => {
+  it.each(["start", "poll"])("does not know the result when the %s request breaks", async (at) => {
+    const broken = new TypeError("Failed to fetch");
+    if (at === "start") vi.mocked(api.startStereoPairCreate).mockRejectedValue(broken);
+    else vi.mocked(api.getStereoPairOperation).mockRejectedValue(broken);
+    const { result } = renderHook(() => useStereoPairCreate());
+
+    act(() => result.current.start(request));
+    await tick();
+
+    expect(result.current.phase).toBe("unknown");
+    expect(result.current.error?.code).toBe("stereo_pair_connection_lost");
+  });
+
+  it("gives up after the polling limit without claiming a failure", async () => {
     vi.mocked(api.getStereoPairOperation).mockResolvedValue(operation({}));
     const { result } = renderHook(() => useStereoPairCreate());
 
     act(() => result.current.start(request));
     await tick(POLL_LIMIT_MS + 2 * POLL_INTERVAL_MS);
 
-    expect(result.current.phase).toBe("failed");
+    expect(result.current.phase).toBe("unknown");
     expect(result.current.error?.code).toBe("stereo_pair_timeout");
   });
 

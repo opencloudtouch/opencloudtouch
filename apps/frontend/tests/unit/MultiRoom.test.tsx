@@ -11,25 +11,8 @@
 import { describe, test, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode, HTMLAttributes } from "react";
 import MultiRoom from "../../src/pages/MultiRoom";
 import type { ZoneInfo } from "../../src/api/zones";
-
-// ---- Mock framer-motion ----
-vi.mock("framer-motion", () => ({
-  motion: {
-    div: ({ children, ...props }: { children: ReactNode } & HTMLAttributes<HTMLDivElement>) => (
-      <div {...props}>{children}</div>
-    ),
-    section: ({ children, ...props }: { children: ReactNode } & HTMLAttributes<HTMLElement>) => (
-      <section {...props}>{children}</section>
-    ),
-    label: ({ children, ...props }: { children: ReactNode } & HTMLAttributes<HTMLLabelElement>) => (
-      <label {...props}>{children}</label>
-    ),
-  },
-  AnimatePresence: ({ children }: { children: ReactNode }) => <>{children}</>,
-}));
 
 // ---- Mock useZones hook ----
 const mockCreateZone = vi.fn().mockResolvedValue({});
@@ -348,7 +331,7 @@ describe("MultiRoom - Zone Management", () => {
     const user = userEvent.setup();
     render(<MultiRoom devices={mockDevices} />);
 
-    const editButton = screen.getByRole("button", { name: /Edit/i });
+    const editButton = screen.getByRole("button", { name: /^Edit: / });
     await user.click(editButton);
 
     await waitFor(() => {
@@ -360,11 +343,13 @@ describe("MultiRoom - Zone Management", () => {
 
   test("a failed zone update says 'could not be updated' (not 'created')", async () => {
     const user = userEvent.setup();
+    // unticking the first speaker makes the next one the master, so that request goes first
+    mockChangeMaster.mockRejectedValueOnce(new Error("Simulated failure"));
     mockAddMembers.mockRejectedValueOnce(new Error("Simulated failure"));
     mockRemoveMembers.mockRejectedValueOnce(new Error("Simulated failure"));
     render(<MultiRoom devices={mockDevices} />);
 
-    await user.click(screen.getByRole("button", { name: /Edit/i }));
+    await user.click(screen.getByRole("button", { name: /^Edit: / }));
     await waitFor(() =>
       expect(screen.getByRole("button", { name: /Update zone/i })).toBeInTheDocument()
     );
@@ -413,7 +398,7 @@ describe("MultiRoom - Master Selection (STORY-1011)", () => {
     await user.click(checkboxes[0]!); // ST10-001 = Master
     await user.click(checkboxes[1]!); // ST30-002 = Slave
 
-    const setMasterBtn = screen.getByTitle("Set as master");
+    const setMasterBtn = screen.getByTitle(/^Set as master: /);
     await user.click(setMasterBtn);
 
     // Now create zone - ST30-002 should be first (master)
@@ -851,11 +836,11 @@ describe("MultiRoom - DeviceCard Master/Slave Interaction", () => {
     await user.click(checkboxes[0]!);
 
     // Only 1 selected → Master, no ★ button
-    expect(screen.queryByTitle("Set as master")).not.toBeInTheDocument();
+    expect(screen.queryByTitle(/^Set as master: /)).not.toBeInTheDocument();
 
     await user.click(checkboxes[1]!);
 
     // 2 selected → ★ button on slave
-    expect(screen.getByTitle("Set as master")).toBeInTheDocument();
+    expect(screen.getByTitle(/^Set as master: /)).toBeInTheDocument();
   });
 });

@@ -37,7 +37,8 @@ export interface StereoCreateRequest {
 }
 
 export interface StereoPairCreate {
-  phase: "idle" | "running" | "succeeded" | "failed";
+  /** "unknown": the operation may go on or have ended on the server, but its result did not arrive */
+  phase: "idle" | "running" | "succeeded" | "failed" | "unknown";
   /** always the 4 steps in order, all "waiting" while idle */
   steps: OperationStep[];
   /** set on succeeded; on failed it is set when a member is still paired (status "degraded") */
@@ -89,8 +90,8 @@ export function useStereoPairCreate(): StereoPairCreate {
       request,
     });
 
-    const fail = (code: string, message: string, pair: StereoPair | null = null) => {
-      if (alive()) setState((s) => ({ ...s, phase: "failed", pair, error: { code, message } }));
+    const end = (phase: "failed" | "unknown", code: string, message: string) => {
+      if (alive()) setState((s) => ({ ...s, phase, error: { code, message } }));
     };
 
     // A failed create may have left a degraded pair behind: the repair action needs its id
@@ -127,7 +128,7 @@ export function useStereoPairCreate(): StereoPairCreate {
       }
       setState((s) => ({ ...s, steps: operation.steps }));
       if (Date.now() > deadline) {
-        fail("stereo_pair_timeout", "The server did not finish in time.");
+        end("unknown", "stereo_pair_timeout", "The server did not finish in time.");
         return;
       }
       await sleep(POLL_INTERVAL_MS);
@@ -135,15 +136,27 @@ export function useStereoPairCreate(): StereoPairCreate {
     };
 
     void (async () => {
+      let started = false;
       try {
         const operationId = await startStereoPairCreate({
           left_device_id: request.left_device_id,
           right_device_id: request.right_device_id,
           name: request.name,
         });
+        started = true;
         await poll(operationId, Date.now() + POLL_LIMIT_MS);
       } catch (e) {
-        fail(isApiErrorInstance(e) && e.code ? e.code : "internal_error", userErrorMessage(e));
+        // Refused by OCT: nothing was started. Anything else says nothing about the result.
+        if (!started && isApiErrorInstance(e) && e.code) {
+          end("failed", e.code, userErrorMessage(e));
+        } else {
+          const forgotten = isApiErrorInstance(e) && e.code === "stereo_pair_operation_not_found";
+          end(
+            "unknown",
+            forgotten ? "stereo_pair_operation_not_found" : "stereo_pair_connection_lost",
+            userErrorMessage(e)
+          );
+        }
       }
     })();
   }, []);

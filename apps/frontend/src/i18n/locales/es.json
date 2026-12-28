@@ -296,12 +296,13 @@
     "createZone": "Crear zona",
     "updateZone": "Actualizar zona",
     "creating": "Creando...",
+    "updating": "Actualizando …",
     "standby": "En espera",
     "loadingZones": "Cargando zonas...",
     "errorLoading": "No se pudieron cargar las zonas. Tus zonas no han cambiado.",
+    "refreshFailed": "No se pudieron actualizar las zonas. Puede que la lista no esté al día.",
     "activeZones": "Zonas activas",
-    "noActiveZones": "No hay zonas activas",
-    "noActiveZonesHint": "Seleccione al menos 2 dispositivos para crear una zona.",
+    "noActiveZones": "No hay zonas activas. Seleccione al menos 2 dispositivos para crear una zona.",
     "editTitle": "Editar zona: {{name}}",
     "newTitle": "Crear nueva zona",
     "selectedCount_one": "{{count}} dispositivo seleccionado",
@@ -310,19 +311,25 @@
     "selectedCountMin_other": "{{count}} dispositivos seleccionados (se requieren al menos 2)",
     "infoTitle": "Notas sobre multisala",
     "infoItem1": "El primer dispositivo seleccionado se convierte automáticamente en el maestro",
-    "infoItem2": "Haga clic en ★ para establecer otro dispositivo como maestro",
+    "infoItem2": "La estrella de un dispositivo seleccionado lo convierte en maestro",
     "infoItem3": "El maestro y los esclavos reproducen la misma música sincronizadamente",
     "infoItem4": "El volumen se puede ajustar individualmente por dispositivo",
     "infoItem5": "Haga clic en el nombre de la zona para renombrarla",
     "editZone": "Editar",
+    "editZoneNamed": "Editar: {{name}}",
     "dissolve": "Disolver",
+    "dissolveNamed": "Disolver: {{name}}",
+    "dissolving": "Disolviendo …",
     "zoneUpdated": "Zona actualizada",
     "zoneCreated": "Zona creada",
     "zoneCreateFailed": "No se pudo crear la zona",
     "zoneUpdateFailed": "No se pudo actualizar la zona",
+    "partialMaster": "El nuevo maestro está establecido, pero los demás cambios fallaron.",
+    "partialRemoved": "Se quitaron dispositivos de la zona, pero no se pudo añadir ninguno.",
+    "partialMasterRemoved": "El nuevo maestro está establecido y se quitaron dispositivos, pero no se pudo añadir ninguno.",
     "zoneDissolved": "Zona disuelta",
     "zoneDissolveFailed": "No se pudo disolver la zona",
-    "setMaster": "Establecer como maestro",
+    "setMasterNamed": "Establecer como maestro: {{name}}",
     "inZone": "En zona",
     "zoneNameEdit": "Editar nombre de zona",
     "clickToEdit": "Haga clic para editar",
@@ -1403,7 +1410,7 @@
     "createRunning": "Se está creando un par estéreo.",
     "loading": "Cargando pares estéreo",
     "errorLoading": "No se pudieron cargar los pares estéreo",
-    "retry": "Volver a cargar",
+    "refreshFailed": "No se pudieron actualizar los pares estéreo. Puede que la lista no esté al día.",
     "empty": {
       "none": {
         "title": "Ningún altavoz para pares estéreo",
@@ -1417,12 +1424,17 @@
         "title": "Altavoces aún sin configurar",
         "text": "Los pares estéreo necesitan altavoces configurados con OCT. Inicia la configuración de tus SoundTouch 10."
       },
+      "blocked": {
+        "title": "No hay suficientes SoundTouch 10 libres",
+        "text": "Estos altavoces no se pueden emparejar en este momento:"
+      },
       "ready": {
         "title": "Aún no hay ningún par estéreo",
         "text": "{{count}} SoundTouch 10 se pueden unir en un par estéreo. Uno suena a la izquierda y el otro a la derecha."
       }
     },
     "openWizard": "Iniciar configuración",
+    "openWizardNamed": "Iniciar configuración: {{name}}",
     "status": {
       "active": "Activo",
       "creating": "Creando",
@@ -1435,6 +1447,7 @@
     "offline": "Sin conexión",
     "members": "Altavoces del par estéreo",
     "dissolve": "Disolver",
+    "dissolving": "Disolviendo …",
     "repair": "Reparar",
     "repairing": "Reparando",
     "renameLabel": "Nombre del par estéreo",
@@ -1442,11 +1455,13 @@
     "dissolveNeedsBoth": "Ambos altavoces deben estar accesibles para disolver el par. {{name}} no tiene conexión.",
     "degradedTitle": "Solo un altavoz está emparejado",
     "degradedText": "El par no funciona correctamente. Al repararlo, ambos altavoces vuelven a un estado limpio. Después puedes volver a crear el par estéreo.",
-    "creatingText": "Creando.",
+    "duration": "Puede tardar hasta 2 minutos.",
     "showProgress": "Mostrar progreso",
     "background": "Continuar en segundo plano",
     "confirmDissolveTitle": "¿Disolver el par estéreo?",
     "confirmDissolveMessage": "«{{name}}» se disolverá. {{left}} y {{right}} volverán a sonar por separado.",
+    "confirmRepairTitle": "¿Reparar el par estéreo?",
+    "confirmRepairMessage": "«{{name}}»: {{left}} y {{right}} se restablecen y suenan por separado. Después tendrás que volver a crear el par estéreo.",
     "inPair": "En un par estéreo",
     "defaultName": "{{left}} + {{right}}",
     "reason": {
@@ -1481,6 +1496,7 @@
       "successText": "{{left}} suena a la izquierda y {{right}} a la derecha. Controla la reproducción mediante {{left}}.",
       "failedTitle": "No se creó el par estéreo",
       "failedNothing": "No se cambió nada.",
+      "unknownTitle": "Resultado desconocido",
       "failedCode": "Código de error: {{code}}",
       "degradedText": "Repara el par para que ambos altavoces se puedan usar por separado de nuevo.",
       "retry": "Intentar de nuevo",
@@ -1507,18 +1523,25 @@
       "stereo_pair_marge_failed": "Los altavoces no aceptaron el emparejamiento. Comprueba que ambos estén configurados con OCT.",
       "stereo_pair_verification_failed": "No se pudo confirmar el emparejamiento. No se cambió nada o la operación se revirtió.",
       "stereo_pair_degraded": "El emparejamiento falló y no se pudo deshacer por completo. Repara el par.",
-      "stereo_pair_timeout": "El servidor no terminó a tiempo. Revisa la lista de pares estéreo e inténtalo de nuevo."
+      "stereo_pair_timeout": "El servidor no terminó a tiempo. Revisa la lista de pares estéreo e inténtalo de nuevo.",
+      "stereo_pair_connection_lost": "Se perdió la conexión con OCT. Comprueba en la lista de pares estéreo si se creó el par.",
+      "internal_error": "Se ha producido un error interno. Revisa la lista de pares estéreo."
     },
     "toast": {
       "created": "Par estéreo creado",
       "createFailed": "No se pudo crear el par estéreo",
+      "createUnknown": "No se sabe si se creó el par estéreo",
       "details": "Detalles"
     },
     "pairBadge": "L/R Estéreo",
     "pairModel": "2× {{model}}",
     "pairMembers": "Izquierda: {{left}} · Derecha: {{right}}",
     "dissolved": "Par estéreo «{{name}}» disuelto",
-    "dissolveFailed": "No se pudo disolver el par estéreo"
+    "dissolveFailed": "No se pudo disolver el par estéreo",
+    "failed": {
+      "repair": "No se pudo reparar el par estéreo.",
+      "dissolve": "No se pudo disolver el par estéreo."
+    }
   },
   "dlna": {
     "servers": {
@@ -1809,6 +1832,7 @@
     "raiseVolumeOff": "Enseguida con el volumen del altavoz",
     "deleteAlarm": "Eliminar alarma",
     "deleteConfirm": "Eliminar",
+    "deleting": "Eliminando …",
     "speakers": "Altavoces",
     "noSpeaker": "Ninguno elegido",
     "speakerRequired": "Elige al menos un altavoz.",
@@ -1828,13 +1852,18 @@
     "presetPerDevice": "Preset n.º {{n}} · por altavoz",
     "presetPerDeviceHint": "Cada altavoz reproduce su propio preset con este número.",
     "slotEmpty": "vacío",
+    "presetEmptyWarning": "La presintonía {{n}} está vacía en {{device}}: allí no sonará nada.",
     "stationOn": "{{name}}: {{station}}",
     "turnOffAfter": "Apagar tras (min)",
     "never": "Nunca",
     "minutesShort": "{{n}} min",
     "raiseVolumeHintOff": "Empieza directamente con el volumen propio.",
     "saving": "Guardando …",
+    "saveFailed": "No se pudo guardar la alarma. Tus datos siguen aquí.",
+    "deleteFailed": "No se pudo eliminar la alarma. No ha cambiado.",
+    "switchFailed": "No se pudo cambiar la alarma. Sigue como estaba.",
     "missing": "Esta alarma ya no existe.",
+    "backToList": "Volver a las alarmas",
     "deviceResult": {
       "played": "{{name}} reprodujo",
       "no_playback": "{{name}} sin reproducción",

@@ -300,12 +300,13 @@
     "createZone": "Utwórz strefę",
     "updateZone": "Zaktualizuj strefę",
     "creating": "Tworzenie...",
+    "updating": "Aktualizowanie …",
     "standby": "Czuwanie",
     "loadingZones": "Ładowanie stref...",
     "errorLoading": "Nie udało się wczytać stref. Twoje strefy nie zostały zmienione.",
+    "refreshFailed": "Nie udało się odświeżyć stref. Lista może być nieaktualna.",
     "activeZones": "Aktywne strefy",
-    "noActiveZones": "Brak aktywnych stref",
-    "noActiveZonesHint": "Wybierz co najmniej 2 urządzenia, aby utworzyć strefę.",
+    "noActiveZones": "Brak aktywnych stref. Wybierz co najmniej 2 urządzenia, aby utworzyć strefę.",
     "editTitle": "Edytuj strefę: {{name}}",
     "newTitle": "Utwórz nową strefę",
     "selectedCount_one": "Wybrano {{count}} urządzenie",
@@ -318,19 +319,25 @@
     "selectedCountMin_other": "Wybrano {{count}} urządzenia (wymagane co najmniej 2)",
     "infoTitle": "Informacje o wielopomieszczeniowości",
     "infoItem1": "Pierwsze wybrane urządzenie automatycznie staje się masterem",
-    "infoItem2": "Kliknij ★, aby ustawić inne urządzenie jako master",
+    "infoItem2": "Gwiazdka przy wybranym urządzeniu ustawia je jako master",
     "infoItem3": "Master i slave synchronicznie odtwarzają tę samą muzykę",
     "infoItem4": "Głośność można regulować indywidualnie dla każdego urządzenia",
     "infoItem5": "Kliknij nazwę strefy, aby ją zmienić",
     "editZone": "Edytuj",
+    "editZoneNamed": "Edytuj: {{name}}",
     "dissolve": "Rozwiąż",
+    "dissolveNamed": "Rozwiąż: {{name}}",
+    "dissolving": "Rozwiązywanie …",
     "zoneUpdated": "Strefa zaktualizowana",
     "zoneCreated": "Strefa utworzona",
     "zoneCreateFailed": "Nie można było utworzyć strefy",
     "zoneUpdateFailed": "Nie udało się zaktualizować strefy",
+    "partialMaster": "Nowy master jest ustawiony, ale pozostałe zmiany się nie powiodły.",
+    "partialRemoved": "Usunięto urządzenia ze strefy, ale nie udało się dodać żadnego.",
+    "partialMasterRemoved": "Nowy master jest ustawiony i usunięto urządzenia, ale nie udało się dodać żadnego.",
     "zoneDissolved": "Strefa rozwiązana",
     "zoneDissolveFailed": "Nie można było rozwiązać strefy",
-    "setMaster": "Ustaw jako master",
+    "setMasterNamed": "Ustaw jako master: {{name}}",
     "inZone": "W strefie",
     "zoneNameEdit": "Edytuj nazwę strefy",
     "clickToEdit": "Kliknij, aby edytować",
@@ -1413,7 +1420,7 @@
     "createRunning": "Trwa tworzenie pary stereo.",
     "loading": "Wczytywanie par stereo",
     "errorLoading": "Nie udało się wczytać par stereo",
-    "retry": "Wczytaj ponownie",
+    "refreshFailed": "Nie udało się odświeżyć par stereo. Lista może być nieaktualna.",
     "empty": {
       "none": {
         "title": "Brak głośnika dla par stereo",
@@ -1427,12 +1434,17 @@
         "title": "Głośniki nie są jeszcze skonfigurowane",
         "text": "Pary stereo wymagają głośników skonfigurowanych w OCT. Uruchom konfigurację swoich SoundTouch 10."
       },
+      "blocked": {
+        "title": "Za mało wolnych głośników SoundTouch 10",
+        "text": "Tych głośników nie można teraz połączyć w parę:"
+      },
       "ready": {
         "title": "Brak pary stereo",
         "text": "Liczba głośników SoundTouch 10, które można połączyć w parę stereo: {{count}}. Jeden gra po lewej, drugi po prawej."
       }
     },
     "openWizard": "Uruchom konfigurację",
+    "openWizardNamed": "Uruchom konfigurację: {{name}}",
     "status": {
       "active": "Aktywna",
       "creating": "Tworzenie",
@@ -1445,6 +1457,7 @@
     "offline": "Offline",
     "members": "Głośniki pary stereo",
     "dissolve": "Rozłącz",
+    "dissolving": "Rozłączanie …",
     "repair": "Napraw",
     "repairing": "Naprawianie",
     "renameLabel": "Nazwa pary stereo",
@@ -1452,11 +1465,13 @@
     "dissolveNeedsBoth": "Aby rozłączyć parę, oba głośniki muszą być osiągalne. {{name}} jest offline.",
     "degradedTitle": "Połączony jest tylko jeden głośnik",
     "degradedText": "Para nie działa prawidłowo. Naprawa przywraca oba głośniki do czystego stanu. Potem możesz utworzyć parę stereo od nowa.",
-    "creatingText": "Tworzenie.",
+    "duration": "Może to potrwać do 2 minut.",
     "showProgress": "Pokaż postęp",
     "background": "Kontynuuj w tle",
     "confirmDissolveTitle": "Rozłączyć parę stereo?",
     "confirmDissolveMessage": "Para „{{name}}” zostanie rozłączona. {{left}} i {{right}} będą potem znowu grać osobno.",
+    "confirmRepairTitle": "Naprawić parę stereo?",
+    "confirmRepairMessage": "„{{name}}”: {{left}} i {{right}} zostaną zresetowane i będą grać osobno. Potem trzeba będzie utworzyć parę stereo od nowa.",
     "inPair": "W parze stereo",
     "defaultName": "{{left}} + {{right}}",
     "reason": {
@@ -1491,6 +1506,7 @@
       "successText": "{{left}} gra po lewej, {{right}} po prawej. Steruj odtwarzaniem przez {{left}}.",
       "failedTitle": "Nie utworzono pary stereo",
       "failedNothing": "Nic nie zostało zmienione.",
+      "unknownTitle": "Wynik nieznany",
       "failedCode": "Kod błędu: {{code}}",
       "degradedText": "Napraw parę, aby oba głośniki znów mogły działać osobno.",
       "retry": "Spróbuj ponownie",
@@ -1517,18 +1533,25 @@
       "stereo_pair_marge_failed": "Głośniki nie zaakceptowały parowania. Sprawdź, czy oba są skonfigurowane w OCT.",
       "stereo_pair_verification_failed": "Nie udało się potwierdzić parowania. Nic nie zostało zmienione albo operację wycofano.",
       "stereo_pair_degraded": "Parowanie się nie powiodło i nie udało się go w pełni cofnąć. Napraw parę.",
-      "stereo_pair_timeout": "Serwer nie zakończył na czas. Sprawdź listę par stereo i spróbuj ponownie."
+      "stereo_pair_timeout": "Serwer nie zakończył na czas. Sprawdź listę par stereo i spróbuj ponownie.",
+      "stereo_pair_connection_lost": "Utracono połączenie z OCT. Sprawdź na liście par stereo, czy para została utworzona.",
+      "internal_error": "Wystąpił błąd wewnętrzny. Sprawdź listę par stereo."
     },
     "toast": {
       "created": "Utworzono parę stereo",
       "createFailed": "Nie udało się utworzyć pary stereo",
+      "createUnknown": "Nie wiadomo, czy para stereo została utworzona",
       "details": "Szczegóły"
     },
     "pairBadge": "Stereo L/P",
     "pairModel": "2× {{model}}",
     "pairMembers": "Lewy: {{left}} · Prawy: {{right}}",
     "dissolved": "Para stereo „{{name}}” rozwiązana",
-    "dissolveFailed": "Nie udało się rozwiązać pary stereo"
+    "dissolveFailed": "Nie udało się rozwiązać pary stereo",
+    "failed": {
+      "repair": "Nie udało się naprawić pary stereo.",
+      "dissolve": "Nie udało się rozłączyć pary stereo."
+    }
   },
   "dlna": {
     "servers": {
@@ -1823,6 +1846,7 @@
     "raiseVolumeOff": "Od razu z głośnością głośnika",
     "deleteAlarm": "Usuń budzik",
     "deleteConfirm": "Usuń",
+    "deleting": "Usuwanie …",
     "speakers": "Głośniki",
     "noSpeaker": "Nie wybrano",
     "speakerRequired": "Wybierz co najmniej jeden głośnik.",
@@ -1842,13 +1866,18 @@
     "presetPerDevice": "Preset nr {{n}} · na urządzenie",
     "presetPerDeviceHint": "Każdy głośnik gra własny preset o tym numerze.",
     "slotEmpty": "pusty",
+    "presetEmptyWarning": "Preset {{n}} jest pusty na {{device}}: nic tam nie zagra.",
     "stationOn": "{{name}}: {{station}}",
     "turnOffAfter": "Wyłącz po (min)",
     "never": "Nigdy",
     "minutesShort": "{{n}} min",
     "raiseVolumeHintOff": "Zaczyna od razu z własną głośnością.",
     "saving": "Zapisywanie …",
+    "saveFailed": "Nie udało się zapisać budzika. Wprowadzone dane zostały zachowane.",
+    "deleteFailed": "Nie udało się usunąć budzika. Pozostał bez zmian.",
+    "switchFailed": "Nie udało się przełączyć budzika. Pozostał bez zmian.",
     "missing": "Ten budzik już nie istnieje.",
+    "backToList": "Wróć do budzików",
     "deviceResult": {
       "played": "{{name}} grał",
       "no_playback": "{{name}} nic nie grał",

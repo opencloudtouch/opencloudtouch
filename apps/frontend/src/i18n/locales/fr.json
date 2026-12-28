@@ -296,12 +296,13 @@
     "createZone": "Créer une zone",
     "updateZone": "Mettre à jour la zone",
     "creating": "Création...",
+    "updating": "Mise à jour …",
     "standby": "Veille",
     "loadingZones": "Chargement des zones...",
     "errorLoading": "Les zones n'ont pas pu être chargées. Vos zones sont inchangées.",
+    "refreshFailed": "Les zones n'ont pas pu être actualisées. La liste n'est peut-être plus à jour.",
     "activeZones": "Zones actives",
-    "noActiveZones": "Aucune zone active",
-    "noActiveZonesHint": "Sélectionnez au moins 2 appareils pour créer une zone.",
+    "noActiveZones": "Aucune zone active. Sélectionnez au moins 2 appareils pour créer une zone.",
     "editTitle": "Modifier la zone : {{name}}",
     "newTitle": "Créer une nouvelle zone",
     "selectedCount_one": "{{count}} appareil sélectionné",
@@ -310,19 +311,25 @@
     "selectedCountMin_other": "{{count}} appareils sélectionnés (au moins 2 requis)",
     "infoTitle": "Notes multi-pièces",
     "infoItem1": "Le premier appareil sélectionné devient automatiquement le maître",
-    "infoItem2": "Cliquez sur ★ pour définir un autre appareil comme maître",
+    "infoItem2": "L'étoile d'un appareil sélectionné en fait le maître",
     "infoItem3": "Maître et esclaves jouent la même musique en synchronisation",
     "infoItem4": "Le volume peut être ajusté individuellement par appareil",
     "infoItem5": "Cliquez sur le nom de la zone pour le renommer",
     "editZone": "Modifier",
+    "editZoneNamed": "Modifier : {{name}}",
     "dissolve": "Dissoudre",
+    "dissolveNamed": "Dissoudre : {{name}}",
+    "dissolving": "Dissolution …",
     "zoneUpdated": "Zone mise à jour",
     "zoneCreated": "Zone créée",
     "zoneCreateFailed": "La zone n'a pas pu être créée",
     "zoneUpdateFailed": "La zone n'a pas pu être mise à jour",
+    "partialMaster": "Le nouveau maître est défini, mais les autres modifications ont échoué.",
+    "partialRemoved": "Des appareils ont été retirés de la zone, mais aucun n'a pu être ajouté.",
+    "partialMasterRemoved": "Le nouveau maître est défini et des appareils ont été retirés, mais aucun n'a pu être ajouté.",
     "zoneDissolved": "Zone dissoute",
     "zoneDissolveFailed": "La zone n'a pas pu être dissoute",
-    "setMaster": "Définir comme maître",
+    "setMasterNamed": "Définir comme maître : {{name}}",
     "inZone": "Dans la zone",
     "zoneNameEdit": "Modifier le nom de la zone",
     "clickToEdit": "Cliquer pour modifier",
@@ -1403,7 +1410,7 @@
     "createRunning": "Une paire stéréo est en cours de création.",
     "loading": "Chargement des paires stéréo",
     "errorLoading": "Impossible de charger les paires stéréo",
-    "retry": "Recharger",
+    "refreshFailed": "Les paires stéréo n'ont pas pu être actualisées. La liste n'est peut-être plus à jour.",
     "empty": {
       "none": {
         "title": "Aucune enceinte pour les paires stéréo",
@@ -1417,12 +1424,17 @@
         "title": "Enceintes pas encore configurées",
         "text": "Les paires stéréo nécessitent des enceintes configurées avec OCT. Lance la configuration de tes SoundTouch 10."
       },
+      "blocked": {
+        "title": "Pas assez de SoundTouch 10 libres",
+        "text": "Ces enceintes ne peuvent pas être couplées pour le moment :"
+      },
       "ready": {
         "title": "Pas encore de paire stéréo",
         "text": "{{count}} SoundTouch 10 peuvent être réunis en une paire stéréo. L'un joue à gauche, l'autre à droite."
       }
     },
     "openWizard": "Lancer la configuration",
+    "openWizardNamed": "Lancer la configuration : {{name}}",
     "status": {
       "active": "Active",
       "creating": "En création",
@@ -1435,6 +1447,7 @@
     "offline": "Hors ligne",
     "members": "Enceintes de la paire stéréo",
     "dissolve": "Dissocier",
+    "dissolving": "Dissociation …",
     "repair": "Réparer",
     "repairing": "Réparation en cours",
     "renameLabel": "Nom de la paire stéréo",
@@ -1442,11 +1455,13 @@
     "dissolveNeedsBoth": "Les deux enceintes doivent être joignables pour dissocier la paire. {{name}} est hors ligne.",
     "degradedTitle": "Une seule enceinte est couplée",
     "degradedText": "La paire ne fonctionne pas correctement. La réparation remet les deux enceintes dans un état propre. Tu pourras ensuite recréer la paire stéréo.",
-    "creatingText": "Création en cours.",
+    "duration": "Cela peut prendre jusqu'à 2 minutes.",
     "showProgress": "Afficher la progression",
     "background": "Continuer en arrière-plan",
     "confirmDissolveTitle": "Dissocier la paire stéréo ?",
     "confirmDissolveMessage": "« {{name}} » va être dissociée. {{left}} et {{right}} rejoueront ensuite chacune de leur côté.",
+    "confirmRepairTitle": "Réparer la paire stéréo ?",
+    "confirmRepairMessage": "« {{name}} » : {{left}} et {{right}} sont réinitialisées et jouent séparément. Il faudra ensuite recréer la paire stéréo.",
     "inPair": "Dans une paire stéréo",
     "defaultName": "{{left}} + {{right}}",
     "reason": {
@@ -1481,6 +1496,7 @@
       "successText": "{{left}} joue à gauche, {{right}} à droite. Commande la lecture via {{left}}.",
       "failedTitle": "La paire stéréo n'a pas été créée",
       "failedNothing": "Rien n'a été modifié.",
+      "unknownTitle": "Résultat inconnu",
       "failedCode": "Code d'erreur : {{code}}",
       "degradedText": "Répare la paire pour que les deux enceintes puissent de nouveau être utilisées séparément.",
       "retry": "Réessayer",
@@ -1507,18 +1523,25 @@
       "stereo_pair_marge_failed": "Les enceintes n'ont pas accepté le couplage. Vérifie que les deux sont configurées avec OCT.",
       "stereo_pair_verification_failed": "Le couplage n'a pas pu être confirmé. Rien n'a été modifié, ou l'opération a été annulée.",
       "stereo_pair_degraded": "Le couplage a échoué et n'a pas pu être entièrement annulé. Répare la paire.",
-      "stereo_pair_timeout": "Le serveur n'a pas terminé à temps. Vérifie la liste des paires stéréo et réessaie."
+      "stereo_pair_timeout": "Le serveur n'a pas terminé à temps. Vérifie la liste des paires stéréo et réessaie.",
+      "stereo_pair_connection_lost": "La connexion à OCT a été perdue. Vérifie dans la liste des paires stéréo si la paire a été créée.",
+      "internal_error": "Une erreur interne s'est produite. Vérifie la liste des paires stéréo."
     },
     "toast": {
       "created": "Paire stéréo créée",
       "createFailed": "Impossible de créer la paire stéréo",
+      "createUnknown": "On ne sait pas si la paire stéréo a été créée",
       "details": "Détails"
     },
     "pairBadge": "Stéréo G/D",
     "pairModel": "2× {{model}}",
     "pairMembers": "Gauche : {{left}} · Droite : {{right}}",
     "dissolved": "Paire stéréo « {{name}} » dissoute",
-    "dissolveFailed": "La paire stéréo n’a pas pu être dissoute"
+    "dissolveFailed": "La paire stéréo n’a pas pu être dissoute",
+    "failed": {
+      "repair": "La paire stéréo n'a pas pu être réparée.",
+      "dissolve": "La paire stéréo n'a pas pu être dissociée."
+    }
   },
   "dlna": {
     "servers": {
@@ -1809,6 +1832,7 @@
     "raiseVolumeOff": "Tout de suite au volume de l'enceinte",
     "deleteAlarm": "Supprimer le réveil",
     "deleteConfirm": "Supprimer",
+    "deleting": "Suppression …",
     "speakers": "Enceintes",
     "noSpeaker": "Aucune choisie",
     "speakerRequired": "Choisis au moins une enceinte.",
@@ -1828,13 +1852,18 @@
     "presetPerDevice": "Preset n° {{n}} · par enceinte",
     "presetPerDeviceHint": "Chaque enceinte joue son propre preset de ce numéro.",
     "slotEmpty": "vide",
+    "presetEmptyWarning": "Le préréglage {{n}} est vide sur {{device}} : rien n'y sera joué.",
     "stationOn": "{{name}} : {{station}}",
     "turnOffAfter": "Éteindre après (min)",
     "never": "Jamais",
     "minutesShort": "{{n}} min",
     "raiseVolumeHintOff": "Commence directement au volume de l'enceinte.",
     "saving": "Enregistrement …",
+    "saveFailed": "Le réveil n'a pas pu être enregistré. Ta saisie est toujours là.",
+    "deleteFailed": "Le réveil n'a pas pu être supprimé. Il est inchangé.",
+    "switchFailed": "Le réveil n'a pas pu être changé. Il est inchangé.",
     "missing": "Ce réveil n'existe plus.",
+    "backToList": "Retour aux réveils",
     "deviceResult": {
       "played": "{{name}} a joué",
       "no_playback": "{{name}} n'a rien joué",

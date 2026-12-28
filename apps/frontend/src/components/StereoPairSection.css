@@ -30,22 +30,26 @@
   gap: var(--space-md);
   align-items: start;
 }
-.sp-skeleton {
-  gap: 12px;
-}
-.sp-sk-line {
-  width: min(100%, 220px);
-  height: 22px;
-  border-radius: var(--border-radius-sm);
-}
-.sp-sk-block {
-  height: 72px;
-  border-radius: var(--border-radius-md);
-}
 .sp-empty .wz-status-body {
   align-items: flex-start;
 }
-.sp-wizard,
-.sp-retry {
+.sp-wizard {
   margin-top: 12px;
+}
+.sp-blocked {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: var(--space-sm) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-blocked li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+  font-size: var(--fs-body);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
 }

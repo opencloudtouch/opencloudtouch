@@ -296,12 +296,13 @@
     "createZone": "Crea zona",
     "updateZone": "Aggiorna zona",
     "creating": "Creazione...",
+    "updating": "Aggiornamento …",
     "standby": "Standby",
     "loadingZones": "Caricamento zone...",
     "errorLoading": "Impossibile caricare le zone. Le tue zone non sono cambiate.",
+    "refreshFailed": "Impossibile aggiornare le zone. L'elenco potrebbe non essere attuale.",
     "activeZones": "Zone attive",
-    "noActiveZones": "Nessuna zona attiva",
-    "noActiveZonesHint": "Seleziona almeno 2 dispositivi per creare una zona.",
+    "noActiveZones": "Nessuna zona attiva. Seleziona almeno 2 dispositivi per creare una zona.",
     "editTitle": "Modifica zona: {{name}}",
     "newTitle": "Crea nuova zona",
     "selectedCount_one": "{{count}} dispositivo selezionato",
@@ -310,19 +311,25 @@
     "selectedCountMin_other": "{{count}} dispositivi selezionati (richiesti almeno 2)",
     "infoTitle": "Note multi-stanza",
     "infoItem1": "Il primo dispositivo selezionato diventa automaticamente il master",
-    "infoItem2": "Clicca su ★ per impostare un altro dispositivo come master",
+    "infoItem2": "La stella su un dispositivo selezionato lo rende master",
     "infoItem3": "Master e slave riproducono la stessa musica in sincronia",
     "infoItem4": "Il volume può essere regolato individualmente per ogni dispositivo",
     "infoItem5": "Clicca sul nome della zona per rinominarla",
     "editZone": "Modifica",
+    "editZoneNamed": "Modifica: {{name}}",
     "dissolve": "Sciogli",
+    "dissolveNamed": "Sciogli: {{name}}",
+    "dissolving": "Scioglimento …",
     "zoneUpdated": "Zona aggiornata",
     "zoneCreated": "Zona creata",
     "zoneCreateFailed": "Impossibile creare la zona",
     "zoneUpdateFailed": "Impossibile aggiornare la zona",
+    "partialMaster": "Il nuovo master è impostato, ma le altre modifiche non sono riuscite.",
+    "partialRemoved": "Alcuni dispositivi sono stati rimossi dalla zona, ma non è stato possibile aggiungerne.",
+    "partialMasterRemoved": "Il nuovo master è impostato e alcuni dispositivi sono stati rimossi, ma non è stato possibile aggiungerne.",
     "zoneDissolved": "Zona sciolta",
     "zoneDissolveFailed": "Impossibile sciogliere la zona",
-    "setMaster": "Imposta come master",
+    "setMasterNamed": "Imposta come master: {{name}}",
     "inZone": "Nella zona",
     "zoneNameEdit": "Modifica nome zona",
     "clickToEdit": "Clicca per modificare",
@@ -1403,7 +1410,7 @@
     "createRunning": "È in corso la creazione di una coppia stereo.",
     "loading": "Caricamento delle coppie stereo",
     "errorLoading": "Impossibile caricare le coppie stereo",
-    "retry": "Ricarica",
+    "refreshFailed": "Impossibile aggiornare le coppie stereo. L'elenco potrebbe non essere attuale.",
     "empty": {
       "none": {
         "title": "Nessun altoparlante per coppie stereo",
@@ -1417,12 +1424,17 @@
         "title": "Altoparlanti non ancora configurati",
         "text": "Le coppie stereo richiedono altoparlanti configurati con OCT. Avvia la configurazione dei tuoi SoundTouch 10."
       },
+      "blocked": {
+        "title": "Non ci sono abbastanza SoundTouch 10 liberi",
+        "text": "Questi altoparlanti al momento non possono essere accoppiati:"
+      },
       "ready": {
         "title": "Ancora nessuna coppia stereo",
         "text": "{{count}} SoundTouch 10 possono essere uniti in una coppia stereo. Uno suona a sinistra, l'altro a destra."
       }
     },
     "openWizard": "Avvia la configurazione",
+    "openWizardNamed": "Avvia la configurazione: {{name}}",
     "status": {
       "active": "Attiva",
       "creating": "In creazione",
@@ -1435,6 +1447,7 @@
     "offline": "Offline",
     "members": "Altoparlanti della coppia stereo",
     "dissolve": "Scollega",
+    "dissolving": "Scollegamento …",
     "repair": "Ripara",
     "repairing": "Riparazione in corso",
     "renameLabel": "Nome della coppia stereo",
@@ -1442,11 +1455,13 @@
     "dissolveNeedsBoth": "Per sciogliere la coppia entrambi gli altoparlanti devono essere raggiungibili. {{name}} è offline.",
     "degradedTitle": "Solo un altoparlante è accoppiato",
     "degradedText": "La coppia non funziona correttamente. La riparazione riporta entrambi gli altoparlanti a uno stato pulito. Poi puoi ricreare la coppia stereo.",
-    "creatingText": "Creazione in corso.",
+    "duration": "Può richiedere fino a 2 minuti.",
     "showProgress": "Mostra avanzamento",
     "background": "Continua in background",
     "confirmDissolveTitle": "Sciogliere la coppia stereo?",
     "confirmDissolveMessage": "«{{name}}» verrà sciolta. {{left}} e {{right}} suoneranno di nuovo singolarmente.",
+    "confirmRepairTitle": "Riparare la coppia stereo?",
+    "confirmRepairMessage": "«{{name}}»: {{left}} e {{right}} vengono ripristinati e suonano singolarmente. Poi dovrai ricreare la coppia stereo.",
     "inPair": "In una coppia stereo",
     "defaultName": "{{left}} + {{right}}",
     "reason": {
@@ -1481,6 +1496,7 @@
       "successText": "{{left}} suona a sinistra, {{right}} a destra. Controlla la riproduzione tramite {{left}}.",
       "failedTitle": "La coppia stereo non è stata creata",
       "failedNothing": "Non è stato modificato nulla.",
+      "unknownTitle": "Risultato sconosciuto",
       "failedCode": "Codice errore: {{code}}",
       "degradedText": "Ripara la coppia in modo che entrambi gli altoparlanti possano essere usati di nuovo singolarmente.",
       "retry": "Riprova",
@@ -1507,18 +1523,25 @@
       "stereo_pair_marge_failed": "Gli altoparlanti non hanno accettato l'accoppiamento. Verifica che entrambi siano configurati con OCT.",
       "stereo_pair_verification_failed": "Non è stato possibile confermare l'accoppiamento. Non è stato modificato nulla, oppure l'operazione è stata annullata.",
       "stereo_pair_degraded": "L'accoppiamento non è riuscito e non è stato possibile annullarlo del tutto. Ripara la coppia.",
-      "stereo_pair_timeout": "Il server non ha terminato in tempo. Controlla l'elenco delle coppie stereo e riprova."
+      "stereo_pair_timeout": "Il server non ha terminato in tempo. Controlla l'elenco delle coppie stereo e riprova.",
+      "stereo_pair_connection_lost": "La connessione a OCT si è interrotta. Controlla nell'elenco delle coppie stereo se la coppia è stata creata.",
+      "internal_error": "Si è verificato un errore interno. Controlla l'elenco delle coppie stereo."
     },
     "toast": {
       "created": "Coppia stereo creata",
       "createFailed": "Impossibile creare la coppia stereo",
+      "createUnknown": "Non è chiaro se la coppia stereo sia stata creata",
       "details": "Dettagli"
     },
     "pairBadge": "Stereo L/R",
     "pairModel": "2× {{model}}",
     "pairMembers": "Sinistra: {{left}} · Destra: {{right}}",
     "dissolved": "Coppia stereo «{{name}}» sciolta",
-    "dissolveFailed": "Impossibile sciogliere la coppia stereo"
+    "dissolveFailed": "Impossibile sciogliere la coppia stereo",
+    "failed": {
+      "repair": "Impossibile riparare la coppia stereo.",
+      "dissolve": "Impossibile sciogliere la coppia stereo."
+    }
   },
   "dlna": {
     "servers": {
@@ -1809,6 +1832,7 @@
     "raiseVolumeOff": "Subito al volume dell'altoparlante",
     "deleteAlarm": "Elimina sveglia",
     "deleteConfirm": "Elimina",
+    "deleting": "Eliminazione …",
     "speakers": "Altoparlanti",
     "noSpeaker": "Nessuno scelto",
     "speakerRequired": "Scegli almeno un altoparlante.",
@@ -1828,13 +1852,18 @@
     "presetPerDevice": "Preset n. {{n}} · per dispositivo",
     "presetPerDeviceHint": "Ogni altoparlante riproduce il proprio preset con questo numero.",
     "slotEmpty": "vuoto",
+    "presetEmptyWarning": "Il preset {{n}} è vuoto su {{device}}: lì non verrà riprodotto nulla.",
     "stationOn": "{{name}}: {{station}}",
     "turnOffAfter": "Spegni dopo (min)",
     "never": "Mai",
     "minutesShort": "{{n}} min",
     "raiseVolumeHintOff": "Inizia subito al volume dell'altoparlante.",
     "saving": "Salvataggio …",
+    "saveFailed": "Impossibile salvare la sveglia. I dati inseriti sono ancora qui.",
+    "deleteFailed": "Impossibile eliminare la sveglia. È rimasta invariata.",
+    "switchFailed": "Impossibile cambiare la sveglia. È rimasta invariata.",
     "missing": "Questa sveglia non esiste più.",
+    "backToList": "Torna alle sveglie",
     "deviceResult": {
       "played": "{{name}} ha suonato",
       "no_playback": "{{name}} senza riproduzione",

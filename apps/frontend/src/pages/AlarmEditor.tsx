@@ -7,7 +7,10 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { AlarmIn } from "../api/alarms";
-import { getErrorMessage } from "../api/types";
+import SettingRow from "../components/SettingRow";
+import Switch from "../components/Switch";
+import { busyProps } from "../utils/busy";
+import { failedAction } from "../utils/failedAction";
 import { Icon } from "../components/Icon";
 import {
   DURATIONS,
@@ -16,6 +19,7 @@ import {
   REPEAT_DAYS,
   WEEKDAYS,
   browserZone,
+  firstFilledSlot,
   joinNames,
   nextOnce,
   pad,
@@ -60,10 +64,12 @@ function SummaryRow({
         onClick={onToggle}
         data-testid={`alarm-row-${id}`}
       >
-        <span className="al-sum-k" id={`${baseId}-label`}>
-          {label}
+        <span className="al-sum-text">
+          <span className="al-sum-k" id={`${baseId}-label`}>
+            {label}
+          </span>
+          <span className={`al-sum-v${invalid ? " al-sum-v--invalid" : ""}`}>{value}</span>
         </span>
-        <span className={`al-sum-v${invalid ? " al-sum-v--invalid" : ""}`}>{value}</span>
         <span className="al-sum-chev" aria-hidden="true">
           {open ? Icon.ChevronDown(18) : Icon.ChevronRight(18)}
         </span>
@@ -98,7 +104,8 @@ export default function AlarmEditor({
 }>) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
-  const [alarm, setAlarm] = useState(initial);
+  const [draft, setDraft] = useState(initial);
+  const [presetChosen, setPresetChosen] = useState(!isNew);
   const [repeat, setRepeat] = useState<Repeat>(() => repeatOf(initial.days ?? []));
   const [open, setOpen] = useState<Row | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -111,14 +118,21 @@ export default function AlarmEditor({
   const confirmId = useId();
   const raiseId = useId();
 
-  const set = (change: Partial<AlarmIn>) => setAlarm((a) => ({ ...a, ...change }));
+  const set = (change: Partial<AlarmIn>) => setDraft((a) => ({ ...a, ...change }));
+  const names = usePresetNames(draft.device_ids);
+  // A new alarm starts on a slot that holds a station, until the user picks one
+  const alarm = presetChosen
+    ? draft
+    : { ...draft, preset: firstFilledSlot(draft.device_ids, names) };
   const days = alarm.days ?? [];
   const chosen = devices.filter((d) => alarm.device_ids.includes(d.device_id));
-  // a speaker that OCT no longer knows stays in the alarm until it is unticked
-  const unknown = alarm.device_ids.filter((id) => !devices.some((d) => d.device_id === id));
-  const names = usePresetNames(alarm.device_ids);
   const offlineIds = useOfflineIds(devices.map((d) => d.device_id));
   const offlineChosen = chosen.filter((d) => offlineIds.has(d.device_id));
+  // Only where the presets are known: an offline speaker has its own warning
+  const silent = chosen.filter((d) => {
+    const slots = names[d.device_id];
+    return slots && !slots[alarm.preset];
+  });
   const noSpeaker = alarm.device_ids.length === 0;
   const noDay = repeat === "custom" && days.length === 0;
 
@@ -155,9 +169,13 @@ export default function AlarmEditor({
       : t(`alarms.repeatChoice.${repeat}`);
   const speakerValue = noSpeaker
     ? t("alarms.noSpeaker")
-    : joinNames([...chosen.map((d) => d.name), ...unknown], lang);
+    : joinNames(
+        chosen.map((d) => d.name),
+        lang
+      );
   const single = alarm.device_ids.length === 1 ? alarm.device_ids[0] : undefined;
-  const singleStation = single ? names[single]?.[alarm.preset] : undefined;
+  const singleSlots = single ? names[single] : undefined;
+  const singleStation = singleSlots && (singleSlots[alarm.preset] ?? t("alarms.slotEmpty"));
   let presetValue = t("alarms.presetNo", { n: alarm.preset });
   if (alarm.device_ids.length > 1) presetValue = t("alarms.presetNoPerDevice", { n: alarm.preset });
   else if (singleStation)
@@ -178,24 +196,25 @@ export default function AlarmEditor({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (busy) return;
     setBusy(true);
     setError(null);
     try {
       await onSave({ ...alarm, time_zone: browserZone() });
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(failedAction(t, err, "alarms.saveFailed"));
       setBusy(false);
     }
   }
 
   async function confirmDelete() {
-    if (!onDelete) return;
+    if (!onDelete || deleting) return;
     setDeleting(true);
     setDeleteError(null);
     try {
       await onDelete();
     } catch (err) {
-      setDeleteError(getErrorMessage(err));
+      setDeleteError(failedAction(t, err, "alarms.deleteFailed"));
       setDeleting(false);
     }
   }
@@ -287,7 +306,7 @@ export default function AlarmEditor({
                   <button
                     key={day}
                     type="button"
-                    className="al-chip al-chip--btn"
+                    className="ui-chip al-chip--btn"
                     aria-pressed={days.includes(day)}
                     aria-label={weekday(day, lang, "long")}
                     onClick={() => toggleDay(day)}
@@ -329,19 +348,19 @@ export default function AlarmEditor({
                 <span className="al-option-text">
                   <span className="al-option-name">{d.name}</span>
                   {offline && (
+                    <span className="ui-badge ui-badge--warning ui-badge--small">
+                      <span className="ui-badge-icon" aria-hidden="true">
+                        {Icon.WifiOff(12)}
+                      </span>
+                      <span>{t("alarms.offline")}</span>
+                    </span>
+                  )}
+                  {offline && (
                     <span className="ui-field-hint">
                       {t("alarms.offlineHint", { name: d.name })}
                     </span>
                   )}
                 </span>
-                {offline && (
-                  <span className="ui-badge ui-badge--warning ui-badge--small">
-                    <span className="ui-badge-icon" aria-hidden="true">
-                      {Icon.WifiOff(12)}
-                    </span>
-                    <span>{t("alarms.offline")}</span>
-                  </span>
-                )}
               </label>
             );
           })}
@@ -372,7 +391,10 @@ export default function AlarmEditor({
                   className="al-radio"
                   name={`${raiseId}-preset`}
                   checked={alarm.preset === n}
-                  onChange={() => set({ preset: n })}
+                  onChange={() => {
+                    setPresetChosen(true);
+                    set({ preset: n });
+                  }}
                   data-testid={`alarm-preset-${n}`}
                 />
                 <span className="al-option-text">
@@ -396,7 +418,7 @@ export default function AlarmEditor({
               <button
                 key={minutes}
                 type="button"
-                className="al-dur"
+                className="ui-chip al-dur"
                 aria-pressed={alarm.duration === minutes}
                 aria-label={t("timer.minutes", { value: minutes })}
                 onClick={() => set({ duration: minutes })}
@@ -407,7 +429,7 @@ export default function AlarmEditor({
             ))}
             <button
               type="button"
-              className="al-dur"
+              className="ui-chip al-dur"
               aria-pressed={alarm.duration == null}
               onClick={() => set({ duration: null })}
               data-testid="alarm-duration-none"
@@ -422,25 +444,21 @@ export default function AlarmEditor({
           </p>
         </SummaryRow>
 
-        <label className="al-switch al-switch--row al-sum-switch">
-          <span className="al-switch-text al-switch-text--start">
-            <span className="al-switch-label" id={`${raiseId}-label`}>
-              {t("alarms.raiseVolume")}
+        <div className="al-sum-switch">
+          <SettingRow
+            label={t("alarms.raiseVolume")}
+            labelId={`${raiseId}-label`}
+            hint={t(alarm.raise_volume ? "alarms.raiseVolumeHint" : "alarms.raiseVolumeHintOff")}
+          >
+            <span className="al-switch" data-testid="alarm-raise">
+              <Switch
+                checked={alarm.raise_volume ?? false}
+                labelledBy={`${raiseId}-label`}
+                onToggle={() => set({ raise_volume: !alarm.raise_volume })}
+              />
             </span>
-            <span className="ui-field-hint" id={`${raiseId}-hint`}>
-              {t(alarm.raise_volume ? "alarms.raiseVolumeHint" : "alarms.raiseVolumeHintOff")}
-            </span>
-          </span>
-          <input
-            type="checkbox"
-            role="switch"
-            aria-labelledby={`${raiseId}-label`}
-            aria-describedby={`${raiseId}-hint`}
-            checked={alarm.raise_volume ?? false}
-            onChange={(e) => set({ raise_volume: e.target.checked })}
-            data-testid="alarm-raise"
-          />
-        </label>
+          </SettingRow>
+        </div>
       </div>
 
       {open !== "speakers" &&
@@ -451,9 +469,25 @@ export default function AlarmEditor({
           </p>
         ))}
 
+      {silent.length > 0 && (
+        <p className="al-warnline" data-testid="alarm-empty-preset">
+          {Icon.Alert(16)}
+          <span>
+            {t("alarms.presetEmptyWarning", {
+              n: alarm.preset,
+              device: joinNames(
+                silent.map((d) => d.name),
+                lang
+              ),
+            })}
+          </span>
+        </p>
+      )}
+
       {error && (
         <p className="ui-field-error" role="alert">
-          {error}
+          {Icon.CircleX(16)}
+          <span>{error}</span>
         </p>
       )}
       <div className="al-actions al-actions--split">
@@ -468,8 +502,8 @@ export default function AlarmEditor({
         <button
           type="submit"
           className="btn btn-primary"
-          disabled={busy || noDay || noSpeaker}
-          aria-busy={busy}
+          disabled={noDay || noSpeaker}
+          {...busyProps(busy)}
           data-testid="alarm-save"
         >
           {busy && <span className="ui-spin">{Icon.Loader(18)}</span>}
@@ -495,7 +529,8 @@ export default function AlarmEditor({
               </p>
               {deleteError && (
                 <p className="ui-field-error" role="alert">
-                  {deleteError}
+                  {Icon.CircleX(16)}
+                  <span>{deleteError}</span>
                 </p>
               )}
               <div className="al-actions al-actions--split">
@@ -515,13 +550,12 @@ export default function AlarmEditor({
                 <button
                   type="button"
                   className="btn btn-danger"
-                  disabled={deleting}
-                  aria-busy={deleting}
+                  {...busyProps(deleting)}
                   onClick={() => void confirmDelete()}
                   data-testid="alarm-delete-yes"
                 >
                   {deleting && <span className="ui-spin">{Icon.Loader(18)}</span>}
-                  {t("alarms.deleteConfirm")}
+                  {t(deleting ? "alarms.deleting" : "alarms.deleteConfirm")}
                 </button>
               </div>
             </fieldset>

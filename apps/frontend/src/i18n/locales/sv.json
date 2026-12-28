@@ -296,12 +296,13 @@
     "createZone": "Skapa zon",
     "updateZone": "Uppdatera zon",
     "creating": "Skapar...",
+    "updating": "Uppdaterar …",
     "standby": "Standby",
     "loadingZones": "Laddar zoner...",
     "errorLoading": "Zonerna kunde inte laddas. Dina zoner är oförändrade.",
+    "refreshFailed": "Zonerna kunde inte uppdateras. Listan kan vara inaktuell.",
     "activeZones": "Aktiva zoner",
-    "noActiveZones": "Inga aktiva zoner",
-    "noActiveZonesHint": "Välj minst 2 enheter för att skapa en zon.",
+    "noActiveZones": "Inga aktiva zoner. Välj minst 2 enheter för att skapa en zon.",
     "editTitle": "Redigera zon: {{name}}",
     "newTitle": "Skapa ny zon",
     "selectedCount_one": "{{count}} enhet vald",
@@ -310,19 +311,25 @@
     "selectedCountMin_other": "{{count}} enheter valda (minst 2 krävs)",
     "infoTitle": "Om flersrumsläge",
     "infoItem1": "Den första valda enheten blir automatiskt master",
-    "infoItem2": "Klicka på ★ för att ange en annan enhet som master",
+    "infoItem2": "Stjärnan på en vald enhet gör den till master",
     "infoItem3": "Master och slavar spelar synkroniserat samma musik",
     "infoItem4": "Volymen kan justeras individuellt för varje enhet",
     "infoItem5": "Klicka på zonnamnet för att byta namn",
     "editZone": "Redigera",
+    "editZoneNamed": "Redigera: {{name}}",
     "dissolve": "Upplös",
+    "dissolveNamed": "Upplös: {{name}}",
+    "dissolving": "Löses upp …",
     "zoneUpdated": "Zon uppdaterad",
     "zoneCreated": "Zon skapad",
     "zoneCreateFailed": "Det gick inte att skapa zonen",
     "zoneUpdateFailed": "Zonen kunde inte uppdateras",
+    "partialMaster": "Den nya mastern är satt, men de andra ändringarna misslyckades.",
+    "partialRemoved": "Enheter togs bort från zonen, men inga kunde läggas till.",
+    "partialMasterRemoved": "Den nya mastern är satt och enheter togs bort, men inga kunde läggas till.",
     "zoneDissolved": "Zon upplöst",
     "zoneDissolveFailed": "Det gick inte att upplösa zonen",
-    "setMaster": "Sätt som master",
+    "setMasterNamed": "Sätt som master: {{name}}",
     "inZone": "I zon",
     "zoneNameEdit": "Redigera zonnamn",
     "clickToEdit": "Klicka för att redigera",
@@ -1403,7 +1410,7 @@
     "createRunning": "Ett stereopar skapas just nu.",
     "loading": "Laddar stereopar",
     "errorLoading": "Stereoparen kunde inte laddas",
-    "retry": "Ladda om",
+    "refreshFailed": "Stereoparen kunde inte uppdateras. Listan kan vara inaktuell.",
     "empty": {
       "none": {
         "title": "Ingen högtalare för stereopar",
@@ -1417,12 +1424,17 @@
         "title": "Högtalare ännu inte konfigurerade",
         "text": "Stereopar kräver högtalare som är konfigurerade med OCT. Starta installationen för dina SoundTouch 10."
       },
+      "blocked": {
+        "title": "För få lediga SoundTouch 10",
+        "text": "De här högtalarna kan inte kopplas ihop just nu:"
+      },
       "ready": {
         "title": "Inget stereopar ännu",
         "text": "{{count}} SoundTouch 10 kan kopplas ihop till ett stereopar. En spelar till vänster, den andra till höger."
       }
     },
     "openWizard": "Starta installationen",
+    "openWizardNamed": "Starta installationen: {{name}}",
     "status": {
       "active": "Aktivt",
       "creating": "Skapas",
@@ -1435,6 +1447,7 @@
     "offline": "Offline",
     "members": "Stereoparets högtalare",
     "dissolve": "Lös upp",
+    "dissolving": "Löses upp …",
     "repair": "Reparera",
     "repairing": "Repareras",
     "renameLabel": "Stereoparets namn",
@@ -1442,11 +1455,13 @@
     "dissolveNeedsBoth": "Båda högtalarna måste vara nåbara för att lösa upp paret. {{name}} är offline.",
     "degradedTitle": "Bara en högtalare är ihopkopplad",
     "degradedText": "Paret fungerar inte som det ska. Vid reparation återställs båda högtalarna till ett rent tillstånd. Sedan kan du skapa stereoparet igen.",
-    "creatingText": "Skapas.",
+    "duration": "Det kan ta upp till 2 minuter.",
     "showProgress": "Visa förlopp",
     "background": "Fortsätt i bakgrunden",
     "confirmDissolveTitle": "Lösa upp stereoparet?",
     "confirmDissolveMessage": "”{{name}}” löses upp. {{left}} och {{right}} spelar därefter var för sig igen.",
+    "confirmRepairTitle": "Reparera stereoparet?",
+    "confirmRepairMessage": "”{{name}}”: {{left}} och {{right}} återställs och spelar var för sig. Sedan måste du skapa stereoparet igen.",
     "inPair": "I ett stereopar",
     "defaultName": "{{left}} + {{right}}",
     "reason": {
@@ -1481,6 +1496,7 @@
       "successText": "{{left}} spelar till vänster, {{right}} till höger. Styr uppspelningen via {{left}}.",
       "failedTitle": "Stereoparet skapades inte",
       "failedNothing": "Inget har ändrats.",
+      "unknownTitle": "Resultatet är okänt",
       "failedCode": "Felkod: {{code}}",
       "degradedText": "Reparera paret så att båda högtalarna kan användas var för sig igen.",
       "retry": "Försök igen",
@@ -1507,18 +1523,25 @@
       "stereo_pair_marge_failed": "Högtalarna godtog inte ihopkopplingen. Kontrollera att båda är konfigurerade med OCT.",
       "stereo_pair_verification_failed": "Ihopkopplingen kunde inte bekräftas. Inget har ändrats, eller så har åtgärden rullats tillbaka.",
       "stereo_pair_degraded": "Ihopkopplingen misslyckades och kunde inte ångras helt. Reparera paret.",
-      "stereo_pair_timeout": "Servern blev inte klar i tid. Kontrollera listan över stereopar och försök igen."
+      "stereo_pair_timeout": "Servern blev inte klar i tid. Kontrollera listan över stereopar och försök igen.",
+      "stereo_pair_connection_lost": "Anslutningen till OCT bröts. Kontrollera i listan över stereopar om paret skapades.",
+      "internal_error": "Ett internt fel uppstod. Kontrollera listan över stereopar."
     },
     "toast": {
       "created": "Stereopar skapat",
       "createFailed": "Stereoparet kunde inte skapas",
+      "createUnknown": "Det är okänt om stereoparet skapades",
       "details": "Detaljer"
     },
     "pairBadge": "L/R-stereo",
     "pairModel": "2× {{model}}",
     "pairMembers": "Vänster: {{left}} · Höger: {{right}}",
     "dissolved": "Stereopar ”{{name}}” upplöst",
-    "dissolveFailed": "Stereoparet kunde inte upplösas"
+    "dissolveFailed": "Stereoparet kunde inte upplösas",
+    "failed": {
+      "repair": "Stereoparet kunde inte repareras.",
+      "dissolve": "Stereoparet kunde inte lösas upp."
+    }
   },
   "dlna": {
     "servers": {
@@ -1809,6 +1832,7 @@
     "raiseVolumeOff": "Direkt med högtalarens volym",
     "deleteAlarm": "Ta bort larm",
     "deleteConfirm": "Ta bort",
+    "deleting": "Tar bort …",
     "speakers": "Högtalare",
     "noSpeaker": "Ingen vald",
     "speakerRequired": "Välj minst en högtalare.",
@@ -1828,13 +1852,18 @@
     "presetPerDevice": "Förinställning nr {{n}} · per enhet",
     "presetPerDeviceHint": "Varje högtalare spelar sin egen förinställning med detta nummer.",
     "slotEmpty": "tom",
+    "presetEmptyWarning": "Förinställning {{n}} är tom på {{device}}: inget spelas där.",
     "stationOn": "{{name}}: {{station}}",
     "turnOffAfter": "Stäng av efter (min)",
     "never": "Aldrig",
     "minutesShort": "{{n}} min",
     "raiseVolumeHintOff": "Börjar direkt med högtalarens egen volym.",
     "saving": "Sparar …",
+    "saveFailed": "Larmet kunde inte sparas. Dina uppgifter finns kvar.",
+    "deleteFailed": "Larmet kunde inte tas bort. Det är oförändrat.",
+    "switchFailed": "Larmet kunde inte växlas. Det är oförändrat.",
     "missing": "Det här larmet finns inte längre.",
+    "backToList": "Tillbaka till larmen",
     "deviceResult": {
       "played": "{{name}} spelade",
       "no_playback": "{{name}} spelade inget",
