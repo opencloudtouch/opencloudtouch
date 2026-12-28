@@ -991,6 +991,12 @@ const restart = group(
     actions: confirmRestart,
     ready: says("main", "restartPage.errorTitle"),
   },
+  "restart-in-use": {
+    title: "Restart refused, a restore works on the speaker",
+    mocks: { [REBOOT]: problem(409, "restore_already_running") },
+    actions: confirmRestart,
+    ready: says("main", "errors.api.restore_already_running"),
+  },
 });
 
 /* ---------- system pages ---------- */
@@ -1185,6 +1191,19 @@ const system = [
       },
       actions: restoreBackup,
       ready: says(".bk-notice--error", "backups.restoreFailed"),
+    },
+    "backups-create-in-use": {
+      title: "Backup refused, a restore works on the speaker",
+      matrix: "compact",
+      mocks: { ...single, "POST /api/devices/*/backups": problem(409, "restore_already_running") },
+      actions: click('[data-testid="backup-create"]'),
+      ready: says(".bk-notice--error", "errors.api.restore_already_running"),
+    },
+    "backups-restore-in-use": {
+      title: "Restore of a backup refused, another change of the speaker runs",
+      mocks: { ...single, [RESTORE]: problem(409, "speaker_change_running") },
+      actions: restoreBackup,
+      ready: says(".bk-notice--error", "errors.api.speaker_change_running"),
     },
     "backups-restarting": {
       title: "Restored: waiting for the speaker's restart",

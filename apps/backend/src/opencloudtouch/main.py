@@ -30,6 +30,7 @@ from opencloudtouch.core.exception_handlers import (
 from opencloudtouch.core.logging import setup_logging
 from opencloudtouch.core.logs_routes import router as logs_router
 from opencloudtouch.core.openapi import install_error_schemas
+from opencloudtouch.core.speaker_lock import SpeakerLock
 from opencloudtouch.devices.api.event_models import EVENT_MODELS
 from opencloudtouch.diagnostics.api.routes import router as device_diagnostics_router
 from opencloudtouch.api.diagnostics import router as diagnostics_router
@@ -228,6 +229,9 @@ async def _init_services(
     preset_repo = repos["preset_repo"]
     recents_repo = repos["recents_repo"]
 
+    # One lock for all services and routes that change a speaker (UA-039)
+    app.state.speaker_lock = SpeakerLock(device_repo)
+
     # Recents service
     app.state.recents_service = RecentsService(recents_repo)
     logger.info("RecentsService initialized")
@@ -285,7 +289,9 @@ async def _init_services(
     if not cfg.mock_mode:
         app.state.alarm_service.start()
     app.state.server_backup_service = ServerBackupService(
-        backup_root(cfg.effective_db_path), device_repo
+        backup_root(cfg.effective_db_path),
+        device_repo,
+        speaker_lock=app.state.speaker_lock,
     )
     if cfg.discovery_enabled and cfg.discovery_listen and not cfg.mock_mode:
         app.state.notify_listener = _notify_listener(device_repo, sync_service, cfg)
@@ -368,6 +374,7 @@ async def _init_services(
         wizard_service=app.state.wizard_service,
         device_repo=device_repo,
         audit_repo=repos["wizard_audit_repo"],
+        speaker_lock=app.state.speaker_lock,
     )
     logger.info("RestoreService initialized")
 

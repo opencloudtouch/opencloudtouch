@@ -10,7 +10,7 @@ import StepNotice from "./StepNotice";
 import { Icon } from "./Icon";
 import "./wizard-base.css";
 import "./Step7NtpPatch.css";
-import { userErrorMessage } from "../../utils/errorMessages";
+import { speakerInUseMessage, userErrorMessage } from "../../utils/errorMessages";
 import { useWizardState } from "../../hooks/useWizardState";
 import { busyProps } from "../../utils/busy";
 import RepeatPanel from "./RepeatPanel";
@@ -19,7 +19,7 @@ interface Step7Props {
   readonly deviceIp: string;
   readonly onNext: (ntpServer: string | null) => void;
   readonly onPrevious: () => void;
-  /** Called after every patch attempt: the speaker needs a new restart and check. */
+  /** Called after every attempt that may have changed the speaker: it needs a new restart and check. */
   readonly onPatched?: () => void;
 }
 
@@ -44,6 +44,7 @@ export default function Step7NtpPatch({
     if (patching) return;
     setPatching(true);
     setError("");
+    let refused = false;
     try {
       const trimmed = ntpServer.trim();
       const res = await patchNtp({ device_ip: deviceIp, ntp_server: trimmed });
@@ -51,10 +52,11 @@ export default function Step7NtpPatch({
       if (res.success) setAppliedServer(trimmed);
       else setError(t("errors.unknown"));
     } catch (err) {
+      refused = speakerInUseMessage(err) !== null;
       setError(userErrorMessage(err));
     } finally {
       setPatching(false);
-      onPatched?.();
+      if (!refused) onPatched?.();
     }
   };
 

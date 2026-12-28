@@ -7,7 +7,8 @@ from urllib.parse import urlparse
 from fastapi import APIRouter
 
 from opencloudtouch.core.config import get_config
-from opencloudtouch.core.dependencies import WizardServiceDep
+from opencloudtouch.core.dependencies import SpeakerLockDep, WizardServiceDep
+from opencloudtouch.core.speaker_lock import SHARED_RESPONSES
 from opencloudtouch.setup.api_models import ConfigModifyRequest, ConfigModifyResponse
 from opencloudtouch.setup.config_service import SoundTouchConfigService
 from opencloudtouch.setup.hosts_service import SoundTouchHostsService
@@ -78,17 +79,23 @@ class Step5ConfigMixin:
             }
 
 
-@step5_router.post("/wizard/modify-config", response_model=ConfigModifyResponse)
+@step5_router.post(
+    "/wizard/modify-config",
+    response_model=ConfigModifyResponse,
+    responses=SHARED_RESPONSES,
+)
 async def wizard_modify_config(
     request: ConfigModifyRequest,
     wizard: WizardServiceDep,
+    speaker_lock: SpeakerLockDep,
 ):
     """Modify OverrideSdkPrivateCfg.xml (Wizard Step 5)."""
     logger.info(
         "Modifying config on %s (OCT: %s)", request.device_ip, request.target_addr
     )
 
-    result = await wizard.modify_config(request.device_ip, request.target_addr)
+    async with speaker_lock.shared(device_ip=request.device_ip):
+        result = await wizard.modify_config(request.device_ip, request.target_addr)
 
     if not result["success"]:
         return ConfigModifyResponse(success=False, message=result["message"])

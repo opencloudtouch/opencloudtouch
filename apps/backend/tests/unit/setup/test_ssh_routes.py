@@ -11,6 +11,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from opencloudtouch.core.speaker_lock import SpeakerLock
 from opencloudtouch.devices.repository import Device
 from opencloudtouch.setup.api_models import EnablePermanentSSHRequest
 from opencloudtouch.setup.routes import enable_permanent_ssh
@@ -60,7 +61,7 @@ async def test_enable_permanent_ssh_persists_flag_to_repository():
         "opencloudtouch.setup.routes.SoundTouchSSHClient",
         _make_ssh_client_cls(),
     ):
-        await enable_permanent_ssh(request, device_repo)
+        await enable_permanent_ssh(request, device_repo, SpeakerLock())
 
     device_repo.update_setup_status.assert_awaited_once_with(
         "ABC123", "configured", ssh_permanent=True
@@ -79,7 +80,7 @@ async def test_enable_permanent_ssh_skips_repository_update_when_device_unknown(
         "opencloudtouch.setup.routes.SoundTouchSSHClient",
         _make_ssh_client_cls(),
     ):
-        result = await enable_permanent_ssh(request, device_repo)
+        result = await enable_permanent_ssh(request, device_repo, SpeakerLock())
 
     assert result["success"] is True
     device_repo.update_setup_status.assert_not_awaited()

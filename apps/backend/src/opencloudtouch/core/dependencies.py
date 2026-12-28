@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Annotated
 from fastapi import Depends, Request
 
 from opencloudtouch.alarms.service import AlarmService
+from opencloudtouch.core.speaker_lock import SpeakerLock
 from opencloudtouch.dlna.native_service import DlnaNativeService
 from opencloudtouch.dlna.service import DlnaService
 from opencloudtouch.devices.repository import DeviceRepository
@@ -84,6 +85,11 @@ def get_device_state_manager(request: Request) -> DeviceStateManager:
     return (
         getattr(request.app.state, "device_state_manager", None) or DeviceStateManager()
     )
+
+
+def get_speaker_lock(request: Request) -> SpeakerLock:
+    """Get the lock between restores and other speaker changes (FastAPI dependency)."""
+    return request.app.state.speaker_lock
 
 
 def get_dlna_service(request: Request) -> DlnaService:
@@ -186,6 +192,7 @@ SpeakerMigrationServiceDep = Annotated[
 ]
 SettingsServiceDep = Annotated[SettingsService, Depends(get_settings_service)]
 DeviceStateManagerDep = Annotated[DeviceStateManager, Depends(get_device_state_manager)]
+SpeakerLockDep = Annotated[SpeakerLock, Depends(get_speaker_lock)]
 WizardServiceDep = Annotated["WizardService", Depends(get_wizard_service)]
 
 

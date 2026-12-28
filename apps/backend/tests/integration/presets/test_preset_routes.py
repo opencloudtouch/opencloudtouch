@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from httpx import ASGITransport, AsyncClient
 
+from opencloudtouch.core.speaker_lock import SpeakerLock
 from opencloudtouch.main import app
 from opencloudtouch.presets.repository import PresetRepository
 from opencloudtouch.presets.service import PresetService
@@ -49,6 +50,7 @@ async def preset_service():
 
         # Set in app.state for dependency injection
         app.state.preset_service = service
+        app.state.speaker_lock = SpeakerLock(device_repo)
 
         yield service
 
@@ -101,6 +103,36 @@ async def test_set_preset_invalid_number(preset_service):
         )
 
     assert response.status_code == 422  # Validation error
+
+
+async def test_a_restore_keeps_the_stored_presets(preset_service):
+    """Refused before the database: OCT and the speaker keep the same preset (UA-039)."""
+    body = {
+        "device_id": "AABBCC112233",
+        "preset_number": 1,
+        "station_uuid": "old",
+        "station_name": "Old",
+        "station_url": "http://example.com/old",
+    }
+    url = "/api/presets/AABBCC112233"
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        assert (await client.post("/api/presets/set", json=body)).status_code == 201
+        async with app.state.speaker_lock.exclusive(device_id="aa:bb:cc:11:22:33"):
+            refused = [
+                await client.post(
+                    "/api/presets/set", json={**body, "station_name": "New"}
+                ),
+                await client.delete(f"{url}/1"),
+                await client.delete(url),
+                await client.post(f"{url}/sync"),
+            ]
+    for response in refused:
+        assert response.status_code == 409
+        assert response.json()["code"] == "restore_already_running"
+    stored = await preset_service.get_all_presets("AABBCC112233")
+    assert [p.station_name for p in stored] == ["Old"]
 
 
 @pytest.mark.asyncio

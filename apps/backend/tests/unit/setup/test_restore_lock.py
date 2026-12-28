@@ -51,6 +51,12 @@ class Speakers:
                 await asyncio.sleep(0)
 
 
+@pytest.fixture(autouse=True)
+def no_restart_grace(monkeypatch):
+    """The time after a restart has its own tests (test_speaker_lock*.py)."""
+    monkeypatch.setattr("opencloudtouch.core.speaker_lock.RESTART_GRACE_SECONDS", 0)
+
+
 @pytest.fixture
 def speakers():
     fake = Speakers()
@@ -81,8 +87,8 @@ def restore(service: RestoreService, ip: str = IP, device_id: str = DEVICE):
 
 
 async def assert_refused(service: RestoreService, ip: str, device_id: str) -> None:
-    with pytest.raises(CodedApiError) as refused:
-        async with asyncio.timeout(2):  # not refused: it would wait like the first one
+    async with asyncio.timeout(2):  # not refused: it would wait like the first one
+        with pytest.raises(CodedApiError) as refused:
             await restore(service, ip, device_id)
     assert refused.value.status_code == 409
     assert refused.value.code == RESTORE_ALREADY_RUNNING

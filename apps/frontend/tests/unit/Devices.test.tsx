@@ -2299,6 +2299,68 @@ describe("Devices Page", () => {
       expect(document.activeElement).toHaveAttribute("data-test", "dv-presets");
     });
 
+    describe("while a restore works on the speaker, presets stay as they are (UA-039)", () => {
+      const TEXT = /being restored right now\. Nothing was changed/;
+      const refusal = new ApiError("raw", { status: 409, code: "restore_already_running" });
+      beforeEach(() => {
+        vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
+        mockShowToast.mockClear();
+      });
+      const expectUnchanged = () => {
+        expect(screen.getByTestId("preset-1-name")).toHaveTextContent("SWR3");
+        expect(mockShowToast).not.toHaveBeenCalled();
+        expect(screen.queryByText("raw")).toBeNull();
+      };
+
+      it("deleting", async () => {
+        vi.mocked(presetsApi.clearPreset).mockRejectedValue(refusal);
+        await renderDevices();
+        fireEvent.click(await screen.findByTestId("preset-1-change"));
+        fireEvent.click(screen.getByTestId("search-delete-preset"));
+        fireEvent.click(screen.getByTestId("confirm-dialog-confirm"));
+        expect(await screen.findByTestId("error-message")).toHaveTextContent(TEXT);
+        expectUnchanged();
+      });
+
+      it("saving a station: the dialog stays open", async () => {
+        vi.mocked(presetsApi.setPreset).mockRejectedValue(refusal);
+        await renderDevices();
+        fireEvent.click(await screen.findByTestId("preset-1-change"));
+        await act(async () => {
+          fireEvent.click(screen.getByTestId("select-station"));
+        });
+        expect(screen.getByTestId("radio-search-modal")).toBeInTheDocument();
+        expect(screen.getByTestId("search-save-error")).toHaveTextContent("raw"); // handed over
+        expect(mockShowToast).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByTestId("search-close"));
+        expectUnchanged();
+      });
+
+      it("saving a media library entry", async () => {
+        vi.mocked(dlnaApi.saveDlnaPreset).mockRejectedValue(refusal);
+        await renderDevices();
+        fireEvent.click(await screen.findByTestId("preset-1-change"));
+        fireEvent.click(screen.getByTestId("dlna-save"));
+        expect(await screen.findByTestId("error-message")).toHaveTextContent(TEXT);
+        expectUnchanged();
+      });
+
+      it("loading from the speaker: the reason stands under the button, Retry works", async () => {
+        vi.mocked(presetsApi.syncPresetsFromDevice).mockRejectedValue(refusal);
+        await renderDevices();
+        await screen.findByTestId("preset-1-play");
+        fireEvent.click(screen.getByRole("button", { name: "Load presets from speaker" }));
+        fireEvent.click(screen.getByRole("button", { name: "Replace" }));
+        const result = await screen.findByTestId("sync-result");
+        expect(result).toHaveTextContent(TEXT);
+        expect(result).not.toHaveTextContent(/did not answer/);
+        expect(screen.queryByTestId("error-message")).toBeNull();
+        expectUnchanged();
+        expect(presetsApi.syncPresetsFromDevice).toHaveBeenCalledTimes(1);
+        expect(within(result).getByRole("button", { name: "Retry" })).toBeEnabled();
+      });
+    });
+
     it("asks before loading presets from the speaker replaces stored ones (UA-069)", async () => {
       vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
       await renderDevices();

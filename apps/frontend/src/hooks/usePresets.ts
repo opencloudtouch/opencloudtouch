@@ -26,7 +26,7 @@ import {
   type DlnaRecentSaveRequest,
   type DlnaSaveRequest,
 } from "../api/dlna";
-import { userErrorMessage } from "../utils/errorMessages";
+import { speakerInUseMessage, userErrorMessage } from "../utils/errorMessages";
 import { isApiErrorInstance } from "../api/types";
 import { isDeviceOffline } from "../api/offlineDeviceStore";
 import { getCachedDeviceData, setCachedDeviceData } from "../utils/deviceDataCache";
@@ -69,7 +69,8 @@ export interface UsePresetsResult {
   reload: () => void;
   /** Resolves to true when the presets were synced, false when the sync failed (the error is set). */
   /** The sync answer, or null when it failed (the error state is set). */
-  syncPresets: () => Promise<PresetSyncResponse | null>;
+  /** null: it failed; `refused`: why OCT did not start it (a restore works on the speaker). */
+  syncPresets: () => Promise<PresetSyncResponse | { refused: string } | null>;
   assignStation: (
     presetNumber: number,
     station: RadioStation,
@@ -209,7 +210,7 @@ export function usePresets(deviceId: string | undefined): UsePresetsResult {
   // ------------------------------------------------------------------
   // Manual sync
   // ------------------------------------------------------------------
-  const syncPresets = async (): Promise<PresetSyncResponse | null> => {
+  const syncPresets = async (): Promise<PresetSyncResponse | { refused: string } | null> => {
     if (!deviceId) return null;
 
     setSyncing(true);
@@ -233,7 +234,8 @@ export function usePresets(deviceId: string | undefined): UsePresetsResult {
     } catch (err) {
       console.error("[usePresets] Failed to sync presets:", err);
       setError(getDeviceActionError(i18next.t, err, "errors.presetsSyncFailed"));
-      return null;
+      const refused = speakerInUseMessage(err);
+      return refused === null ? null : { refused };
     } finally {
       setSyncing(false);
     }

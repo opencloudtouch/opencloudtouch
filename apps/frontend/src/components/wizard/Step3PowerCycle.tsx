@@ -15,7 +15,7 @@ import StepNotice from "./StepNotice";
 import { Icon } from "./Icon";
 import "./wizard-base.css";
 import "./Step3PowerCycle.css";
-import { isUnanswered, userErrorMessage } from "../../utils/errorMessages";
+import { isUnanswered, speakerInUseMessage, userErrorMessage } from "../../utils/errorMessages";
 import { useWizardState } from "../../hooks/useWizardState";
 import { busyProps } from "../../utils/busy";
 
@@ -49,6 +49,8 @@ export default function Step3PowerCycle({
 
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  // Why OCT refused to change the speaker, when it said so
+  const [refusal, setRefusal] = useState<string | null>(null);
   // A request got no answer: the speaker may have permanent SSH, whatever a later one says
   const [sshLost, setSshLost] = useWizardState("power:sshLost", false);
 
@@ -68,6 +70,7 @@ export default function Step3PowerCycle({
     } catch (error) {
       console.error("enable-permanent-ssh failed:", error);
       if (isUnanswered(error)) setSshLost(true);
+      setRefusal(speakerInUseMessage(error));
       setSaveFailed(true);
     } finally {
       setSaving(false);
@@ -239,9 +242,10 @@ export default function Step3PowerCycle({
                   tone="error"
                   className="ssh-decision-error"
                   title={t(`setup.wizard.step3.${sshLost ? "sshSaveUnknown" : "sshSaveFailed"}`)}
-                  text={t(
-                    `setup.wizard.step3.${sshLost ? "sshSaveUnknownHint" : "sshSaveFailedHint"}`
-                  )}
+                  text={
+                    refusal ??
+                    t(`setup.wizard.step3.${sshLost ? "sshSaveUnknownHint" : "sshSaveFailedHint"}`)
+                  }
                 >
                   <button className="btn btn-outline" onClick={retrySave}>
                     {t("common.retry")}

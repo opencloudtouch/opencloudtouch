@@ -12,6 +12,7 @@ from fastapi import APIRouter, HTTPException
 from opencloudtouch.core import device_timing
 from opencloudtouch.core.dependencies import RestoreServiceDep
 from opencloudtouch.core.exceptions import CodedApiError
+from opencloudtouch.core.speaker_lock import EXCLUSIVE_RESPONSES
 from opencloudtouch.setup.api_models import (
     BackupFileInfoResponse,
     BackupSetResponse,
@@ -92,10 +93,7 @@ async def wizard_scan_backups(
     "/wizard/restore-wizard",
     response_model=RestoreWizardResponse,
     responses={
-        409: {
-            "description": "A restore for this speaker is already running "
-            "(restore_already_running); nothing new was started",
-        },
+        **EXCLUSIVE_RESPONSES,
         500: {"description": "Restore wizard execution failed"},
     },
 )
@@ -103,7 +101,7 @@ async def wizard_restore_wizard(
     request: RestoreWizardRequest,
     restore: RestoreServiceDep,
 ):
-    """Execute full restore wizard sequence. At most one restore per speaker runs at a time."""
+    """Execute full restore wizard sequence. Nothing else changes the speaker meanwhile."""
     logger.info(
         "Executing %s restore on %s (device %s)",
         request.restore_type,

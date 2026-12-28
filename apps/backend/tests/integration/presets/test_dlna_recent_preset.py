@@ -4,6 +4,7 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from opencloudtouch.core.dependencies import get_preset_service, get_recents_service
+from opencloudtouch.core.speaker_lock import SpeakerLock
 from opencloudtouch.devices.repository import Device, DeviceRepository
 from opencloudtouch.dlna.mock import MOCK_SERVER
 from opencloudtouch.dlna.repository import DlnaSearchProbeRepository
@@ -40,6 +41,7 @@ async def client(monkeypatch, tmp_path):
         )
     )
     service = PresetService(presets, devices, DlnaService(probe_repo=probes))
+    app.state.speaker_lock = SpeakerLock(devices)
     app.dependency_overrides[get_preset_service] = lambda: service
     app.dependency_overrides[get_recents_service] = lambda: recents
     try:

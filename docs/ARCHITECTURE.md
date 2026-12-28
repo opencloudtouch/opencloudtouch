@@ -107,6 +107,10 @@ Speakers sync their account with OCT's Marge emulation (`marge/`) instead of the
 - **IP update.** When the token identifies a speaker that calls from a different IP, OCT stores the new IP and logs the change.
 - **Household media servers.** Media-server sources are stored per account (`media_server_sources`), so a server set up on one speaker is listed in `/full` for every speaker of the household. Each change pushes `sourcesUpdated` to all speakers of the account, which then re-read `/full`. Per speaker, `/api/dlna/native` reports `ready`, `not_enabled`, `unavailable` (listed but not ready, or speaker unreachable) or `pending` (stored for the account but not yet listed by this speaker; "Set up" registers it there now). Removing a server removes it from the account and pushes to every speaker, so it disappears on all of them; presets are never rewritten.
 
+## One restore, or other changes, per speaker
+
+`core/speaker_lock.py` keeps a restore and the other operations that write to a speaker's file system, store or remove its presets, change its account or restart it apart. A restore (restore wizard, server backup) holds the speaker exclusively; the other operations share it. What does not fit is refused at once with 409: `restore_already_running` while a restore runs, `speaker_change_running` for a restore while another change runs or within 180 s after a restart command (`Hold.restarting`). There is one lock per process (`app.state.speaker_lock`). The two restore services take it themselves, the routes of the other operations through `SpeakerLockDep`; steps inside a restore call the services directly. Playback, volume, speaker settings, checks and the calls that the speaker itself makes (`/marge`) take no lock. A new operation of this kind, a migration step or a background job for example, has to take it too.
+
 ## What OCT does not replace
 
 OCT replaces the Bose servers for radio, presets, recents, media servers, multiroom and the account (see the Marge section above). The speaker keeps contacting a few outside servers that OCT neither replaces nor redirects:

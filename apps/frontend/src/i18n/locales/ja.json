@@ -812,6 +812,7 @@
       "lostWait": "15 分待ってください。",
       "lostCheck": "復元が完了すると、スピーカーは自動で再起動します。その後、接続されているか、プリセットが想定どおりかを確認してください。",
       "alreadyRunningTitle": "復元はすでに実行中です",
+      "notStartedTitle": "復元は開始されませんでした",
       "again": "もう一度復元",
       "doneTitle": "復元の結果",
       "doneFromBackup": "{{when}}のバックアップから。戻っても何も再実行されません。",
@@ -933,7 +934,8 @@
       "stereo_pair_invalid_request": "この内容ではステレオペアを変更できませんでした。2 台のスピーカーと名前を確認してください。",
       "stereo_pair_operation_not_found": "この操作の結果は不明です。ステレオペアの一覧を確認してください。",
       "speaker_not_set_up": "このスピーカーはまだOpenCloudTouch用に設定されていません。まずセットアップウィザードで設定してください。",
-      "restore_already_running": "このスピーカーはすでに復元中です。新しい復元は開始されていません。",
+      "restore_already_running": "このスピーカーは現在復元中です。何も変更されていません。15 分ほど待ってから、もう一度お試しください。",
+      "speaker_change_running": "このスピーカーは現在、変更中または再起動中です。復元は開始されていません。終わるまで待ってから、もう一度お試しください。",
       "speaker_setting_unsupported": "このスピーカーではできません。",
       "speaker_setting_not_applied": "スピーカーが値を反映しませんでした。元の値のままです。"
     },

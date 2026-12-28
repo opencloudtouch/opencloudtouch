@@ -12,7 +12,8 @@ from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter
 
-from opencloudtouch.core.dependencies import WizardServiceDep
+from opencloudtouch.core.dependencies import SpeakerLockDep, WizardServiceDep
+from opencloudtouch.core.speaker_lock import SHARED_RESPONSES
 from opencloudtouch.setup.api_models import NtpPatchRequest, NtpPatchResponse
 from opencloudtouch.setup.ntp_service import SoundTouchNtpService
 from opencloudtouch.setup.wizard_helpers import snapshot_config_files, ssh_operation
@@ -73,17 +74,21 @@ class NtpPatchMixin:
             }
 
 
-@ntp_patch_router.post("/wizard/patch-ntp", response_model=NtpPatchResponse)
+@ntp_patch_router.post(
+    "/wizard/patch-ntp", response_model=NtpPatchResponse, responses=SHARED_RESPONSES
+)
 async def wizard_patch_ntp(
     request: NtpPatchRequest,
     wizard: WizardServiceDep,
+    speaker_lock: SpeakerLockDep,
 ):
     """Patch NTP server on device (Wizard Step — NTP)."""
     logger.info(
         "Patching NTP on %s (server: %s)", request.device_ip, request.ntp_server
     )
 
-    result = await wizard.patch_ntp(request.device_ip, request.ntp_server)
+    async with speaker_lock.shared(device_ip=request.device_ip):
+        result = await wizard.patch_ntp(request.device_ip, request.ntp_server)
 
     if not result["success"]:
         return NtpPatchResponse(success=False, message=result["message"])

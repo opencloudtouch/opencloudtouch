@@ -15,6 +15,7 @@ from opencloudtouch.core.dependencies import (
     get_setup_service,
     get_wizard_service,
 )
+from opencloudtouch.core.speaker_lock import SpeakerLock
 from opencloudtouch.setup import wizard_helpers
 from opencloudtouch.setup.models import (
     SetupProgress,
@@ -69,6 +70,7 @@ def app(mock_setup_service, mock_device_repo):
     from opencloudtouch.core.exception_handlers import register_exception_handlers
 
     app = FastAPI()
+    app.state.speaker_lock = SpeakerLock()
     register_exception_handlers(app)
     app.include_router(router)
     app.include_router(wizard_router)

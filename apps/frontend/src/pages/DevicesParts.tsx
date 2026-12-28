@@ -219,6 +219,7 @@ function PresetSync({
   syncing,
   disabled,
   result,
+  refused,
   deviceName,
   onSync,
   onRetry,
@@ -226,6 +227,8 @@ function PresetSync({
   syncing: boolean;
   disabled: boolean;
   result: SyncResult | null;
+  /** Why OCT did not start it, when it said so (with result "failed"). */
+  refused?: string;
   deviceName: string;
   onSync: () => void;
   onRetry: () => void;
@@ -278,7 +281,7 @@ function PresetSync({
               <span className="wz-status-text">
                 {result === "kept"
                   ? t("presets.keptOtherServer", { name })
-                  : t("presets.keptUnreadable", { name })}
+                  : (refused ?? t("presets.keptUnreadable", { name }))}
               </span>
               {/* only the unreadable case: retrying a wrong server changes nothing */}
               {result === "failed" && (
@@ -318,6 +321,7 @@ export function PresetsSection({
   onSync,
   onSyncRetry,
   syncResult = null,
+  syncRefused,
   deviceName = "",
   onToggle,
   onChange,
@@ -339,6 +343,7 @@ export function PresetsSection({
   /** Sync again after a failure, without a second question */
   onSyncRetry: () => void;
   syncResult?: SyncResult | null;
+  syncRefused?: string;
   deviceName?: string;
   onToggle: (num: number) => void;
   onChange: (num: number) => void;
@@ -433,6 +438,7 @@ export function PresetsSection({
         syncing={syncing}
         disabled={loading}
         result={syncResult}
+        refused={syncRefused}
         deviceName={deviceName}
         onSync={onSync}
         onRetry={onSyncRetry}

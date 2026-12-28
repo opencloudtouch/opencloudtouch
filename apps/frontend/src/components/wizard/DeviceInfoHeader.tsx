@@ -6,6 +6,7 @@ import { Device, rebootDevice } from "../../api/devices";
 import ConfirmDialog from "../ConfirmDialog";
 import { Icon } from "./Icon";
 import StepNotice from "./StepNotice";
+import { speakerInUseMessage } from "../../utils/errorMessages";
 import "./wizard-base.css";
 
 interface DeviceInfoHeaderProps {
@@ -20,6 +21,8 @@ export default function DeviceInfoHeader({
 }: Readonly<DeviceInfoHeaderProps>) {
   const { t } = useTranslation();
   const [rebootState, setRebootState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  // Why OCT refused the restart, when it said so
+  const [refusal, setRefusal] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const name = device.name || device.device_id;
   const sending = rebootState === "sending";
@@ -36,6 +39,7 @@ export default function DeviceInfoHeader({
       setRebootState("sent");
     } catch (error) {
       console.error("reboot failed:", error);
+      setRefusal(speakerInUseMessage(error));
       setRebootState("error");
     }
   };
@@ -81,7 +85,7 @@ export default function DeviceInfoHeader({
       )}
       {rebootState === "sent" && <StepNotice tone="success" text={t("deviceHeader.sent")} />}
       {rebootState === "error" && (
-        <StepNotice tone="error" text={t("deviceHeader.failed")}>
+        <StepNotice tone="error" text={refusal ?? t("deviceHeader.failed")}>
           <button className="btn btn-outline" onClick={ask}>
             {t("common.retry")}
           </button>

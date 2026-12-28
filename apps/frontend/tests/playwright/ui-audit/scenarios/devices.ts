@@ -417,6 +417,7 @@ const presetStates = group("presets")({
         ["synced", { json: { message: "ok", kept_stored_presets: false } }, "presets.syncedTitle"],
         ["kept", { json: { message: "ok", kept_stored_presets: true } }, "presets.keptTitle"],
         ["failed", problem(502, "device_unreachable"), "presets.keptTitle"],
+        ["in-use", problem(409, "restore_already_running"), "errors.api.restore_already_running"],
       ] as const
     ).map(([name, reply, text]): [string, State] => [
       `preset-sync-${name}`,

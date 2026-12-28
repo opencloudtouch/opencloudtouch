@@ -14,6 +14,7 @@ import pytest
 import yaml
 from httpx import ASGITransport, AsyncClient, Timeout
 
+from opencloudtouch.core.speaker_lock import SpeakerLock
 from opencloudtouch.main import app
 
 # ---------------------------------------------------------------------------
@@ -42,6 +43,7 @@ async def client():
     from opencloudtouch.setup.wizard import WizardService
 
     app.state.wizard_service = WizardService()
+    app.state.speaker_lock = SpeakerLock()
     transport = ASGITransport(app=app)
     timeout = Timeout(5.0, connect=2.0)
     async with AsyncClient(

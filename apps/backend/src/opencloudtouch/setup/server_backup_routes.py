@@ -7,6 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
+from opencloudtouch.core.speaker_lock import EXCLUSIVE_RESPONSES, SHARED_RESPONSES
 from opencloudtouch.setup.api_models import RestoreStepResponse, RestoreWizardResponse
 from opencloudtouch.setup.server_backup import (
     BackupInfo,
@@ -49,7 +50,7 @@ def _not_found(exc: LookupError) -> HTTPException:
 @router.post(
     "",
     status_code=201,
-    responses={413: {"description": "Backup too large"}},
+    responses={**SHARED_RESPONSES, 413: {"description": "Backup too large"}},
 )
 async def create_backup(device_id: str, backups: Backups) -> ServerBackupResponse:
     """Read the speaker's settings and persistence over SSH and keep them on the server."""
@@ -78,7 +79,7 @@ async def delete_backup(device_id: str, backup_id: str, backups: Backups) -> Non
         raise _not_found(exc) from exc
 
 
-@router.post("/{backup_id}/restore")
+@router.post("/{backup_id}/restore", responses=EXCLUSIVE_RESPONSES)
 async def restore_backup(
     device_id: str, backup_id: str, backups: Backups
 ) -> RestoreWizardResponse:

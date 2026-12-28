@@ -3387,7 +3387,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
-### T139–T208 — UI-Audit Dezember 2026
+### T139–T209 — UI-Audit Dezember 2026
 
 Die folgenden Testfälle gehören zum UI-Audit ([UI_AUDIT_2026-12.md](UI_AUDIT_2026-12.md)). Sie sind auf Englisch
 geschrieben (Sprachregel in `CLAUDE.md`). Ältere Testfälle, deren Ablauf sich dadurch ändert, tragen die Zeile „Geändert durch“.
@@ -4711,7 +4711,7 @@ Result: ☐ passed ☐ failed — Note: ______________________________
 
 | | |
 |---|---|
-| **What changed** | While a restore runs, OCT refuses another one for the same speaker, also when the first browser tab was closed. The page says "Restore already running", that nothing new was started, and to wait 15 minutes. Other speakers can be restored at the same time. |
+| **What changed** | While a restore runs, OCT refuses another one for the same speaker, also when the first browser tab was closed. The page says "Restore already running", that nothing was changed, and to wait about 15 minutes. Other speakers can be restored at the same time. T209 covers the other changes. |
 | **Old behaviour** | The second restore started as well, and both wrote to the speaker at the same time. |
 
 **Steps**
@@ -4789,6 +4789,46 @@ Result: ☐ passed ☐ failed — Note: ______________________________
 **What applies on phones:** Safari on the iPhone has no setting for the font size that web pages can follow: neither "Display & Brightness > Text Size" nor "Accessibility > Larger Text" changes OCT, before or after this change ([WebKit bug 260880](https://bugs.webkit.org/show_bug.cgi?id=260880)). The page menu of Safari and pinch zoom are the way there. That is the behaviour of the browser, not a failed test.
 
 **Automatic:** `tests/playwright/browser-font-size.spec.ts`, `tests/unit/cssTokens.test.ts`, profiles `text75` to `text200` of `npm run audit:ui`. Hardware: none, no speaker involved.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T209 — A restore and other changes of the same speaker exclude each other (UA-039)
+
+| | |
+|---|---|
+| **What changed** | While a restore runs, OCT refuses every other change and restart of that speaker, also saving and deleting presets: "This speaker is being restored right now. Nothing was changed. Wait about 15 minutes, then try again." While another change runs, and for three minutes after a restart, OCT refuses a restore: "This speaker is being changed or restarted right now. The restore was not started." Playing (also a preset), volume and checks go on as before. |
+| **Old behaviour** | A restart or a setup step in a second tab cut into the running restore; a change that ended during a restore could make its files unwritable; a restore right after a restart broke off when the speaker went down. |
+
+**Before you start:** Use a test speaker with a USB stick and a backup you trust (chapter 2), never your only speaker. If OCT does not refuse a restore in part B or C, that restore really runs: then do not unplug the speaker, wait 15 minutes, and note "failed".
+
+**Steps, part A: a restore runs (8 to 9 minutes)**
+1. Open the setup wizard for the test speaker in tab 1, do the steps up to "Backup", and leave the tab open. Do not start the backup.
+2. Open OCT in tab 2 and start a restore of the same speaker in the restore wizard. Go on at once.
+3. In tab 1 start the backup of the wizard.
+4. In tab 1 press "Reboot device" in the header and confirm it.
+5. Open tab 3: gear menu of the speaker > "Restart", confirm it. Then Info > Diagnostics > "Backups on the OCT server" > "Back up now".
+6. In tab 3 open the speaker and save another station on preset 1. Then delete preset 1.
+7. In tab 3 change the volume of the speaker and play a preset. If you have a second speaker, restart that one.
+8. Wait until the speaker has restarted by itself and is connected again. Then restart it on the restart page.
+
+**Steps, part B: another change runs**
+1. Set the speaker up again with the setup wizard and create a server backup of it.
+2. In tab 1 start the backup in the setup wizard again. It runs for a few minutes; do the next two steps while it says so.
+3. In tab 2 open "Backups on the OCT server", press "Restore" at the backup and confirm it.
+4. In tab 2 open the restore wizard, choose the clean restore and confirm it.
+5. Wait until the backup in tab 1 is finished. In tab 2 press "Retry", then "Cancel" in the question.
+
+**Steps, part C: a restore right after a restart**
+1. Open "Backups on the OCT server" in tab 2 and the restart page of the speaker in tab 1.
+2. Restart the speaker in tab 1. At once, within a few seconds, press "Restore" in tab 2 and confirm it.
+3. Wait until the speaker is back and at least three minutes have passed. Press "Restore" in tab 2 again and confirm it. This restore really runs.
+
+**Expected**
+- A3 to A5: each one is refused at once with the text about the running restore; no page says "restarting", "done" or "sent", and the speaker does not restart early. A6: both are refused with the same text, no "saved" or "deleted" appears, and the old preset stays in the list and on the button. A7: all work (the restore may delete a preset before you play it). A8: the restart is sent and the page waits for the speaker.
+- B3 and B4: refused at once with the text about the other change; the wizard says "Restore not started" and not "failed"; the speaker does not restart, and the backup in tab 1 ends normally. B5: the question opens again, "Cancel" sends nothing.
+- C2: refused at once with the text that the speaker is being changed or restarted; the speaker restarts only once. C3: the restore runs and the page waits for the restart.
+
+**Automatic:** `tests/integration/test_speaker_lock_api.py` (every route in both directions), `tests/unit/speakerInUse.test.tsx` (every page), `tests/unit/Devices.test.tsx` (presets). None on a speaker yet.
 
 Result: ☐ passed ☐ failed — Note: ______________________________
 

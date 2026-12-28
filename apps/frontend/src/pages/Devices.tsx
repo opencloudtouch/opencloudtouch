@@ -426,7 +426,11 @@ export default function Devices({
   }, [runningPreset, setLastPreset]);
 
   // The result stays inline under the sync button, for the device it was run on
-  const [syncResult, setSyncResult] = useState<{ deviceId: string; kind: SyncResult } | null>(null);
+  const [syncResult, setSyncResult] = useState<{
+    deviceId: string;
+    kind: SyncResult;
+    refused?: string;
+  } | null>(null);
   /** Stored presets (or presets nobody could read) are replaced only after a yes. */
   const askSync = () => {
     if (Object.keys(presets).length > 0 || presetsLoadError !== null) setConfirmingSync(true);
@@ -438,10 +442,11 @@ export default function Devices({
     setSyncResult(null);
     const result = await syncPresets();
     if (!isCurrent(id)) return;
-    if (!result) clearError(); // the warning under the button names it; no second error box
+    const refused = result && "refused" in result ? result.refused : undefined;
+    if (!result || refused) clearError(); // the warning under the button names it; no second error box
     let kind: SyncResult = "failed";
-    if (result) kind = result.kept_stored_presets ? "kept" : "synced";
-    setSyncResult({ deviceId: id, kind });
+    if (result && !("refused" in result)) kind = result.kept_stored_presets ? "kept" : "synced";
+    setSyncResult({ deviceId: id, kind, refused });
   };
 
   const handleAssignClick = (presetNumber: number) => {
@@ -919,6 +924,7 @@ export default function Devices({
                     onSync={askSync}
                     onSyncRetry={() => void handleSyncPresets()}
                     syncResult={syncResult?.deviceId === deviceId ? syncResult?.kind : null}
+                    syncRefused={syncResult?.refused}
                     deviceName={currentDevice?.name ?? ""}
                     onToggle={handlePresetToggle}
                     onChange={handleAssignClick}
