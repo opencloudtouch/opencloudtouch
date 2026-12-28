@@ -1089,6 +1089,9 @@ paths:
           content:
             application/json:
               schema: {}
+        '409':
+          description: A restore of this speaker is running (restore_already_running);
+            nothing was changed or started
         '404':
           description: Device not found
         '503':
@@ -3404,6 +3407,9 @@ paths:
                 type: object
                 title: Response Enable Permanent Ssh Api Setup Ssh Enable Permanent
                   Post
+        '409':
+          description: A restore of this speaker is running (restore_already_running);
+            nothing was changed or started
         '422':
           description: Validation Error
           content:
@@ -3600,6 +3606,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BackupResponse'
+        '409':
+          description: A restore of this speaker is running (restore_already_running);
+            nothing was changed or started
         '422':
           description: Validation Error
           content:
@@ -3626,6 +3635,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ConfigModifyResponse'
+        '409':
+          description: A restore of this speaker is running (restore_already_running);
+            nothing was changed or started
         '422':
           description: Validation Error
           content:
@@ -3652,6 +3664,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HostsModifyResponse'
+        '409':
+          description: A restore of this speaker is running (restore_already_running);
+            nothing was changed or started
         '422':
           description: Validation Error
           content:
@@ -3678,6 +3693,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/NtpPatchResponse'
+        '409':
+          description: A restore of this speaker is running (restore_already_running);
+            nothing was changed or started
         '422':
           description: Validation Error
           content:
@@ -3708,6 +3726,9 @@ paths:
                 type: object
                 title: Response Wizard Reboot Device Api Setup Wizard Reboot Device
                   Post
+        '409':
+          description: A restore of this speaker is running (restore_already_running);
+            nothing was changed or started
         '422':
           description: Validation Error
           content:
@@ -3780,6 +3801,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FinalizeResponse'
+        '409':
+          description: A restore of this speaker is running (restore_already_running);
+            nothing was changed or started
         '500':
           description: Finalization failed
         '422':
@@ -3816,6 +3840,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PairAccountResponse'
+        '409':
+          description: A restore of this speaker is running (restore_already_running);
+            nothing was changed or started
         '422':
           description: Validation Error
           content:
@@ -3914,8 +3941,8 @@ paths:
       tags:
       - Setup Wizard
       summary: Wizard Restore Wizard
-      description: Execute full restore wizard sequence. At most one restore per speaker
-        runs at a time.
+      description: Execute full restore wizard sequence. Nothing else changes the
+        speaker meanwhile.
       operationId: wizard_restore_wizard_api_setup_wizard_restore_wizard_post
       requestBody:
         content:
@@ -3931,8 +3958,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/RestoreWizardResponse'
         '409':
-          description: A restore for this speaker is already running (restore_already_running);
-            nothing new was started
+          description: A restore of this speaker (restore_already_running) or another
+            change to it (speaker_change_running) is running; nothing was changed
+            or started
         '500':
           description: Restore wizard execution failed
         '422':
@@ -4449,6 +4477,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ServerBackupResponse'
+        '409':
+          description: A restore of this speaker is running (restore_already_running);
+            nothing was changed or started
         '413':
           description: Backup too large
         '422':
@@ -4543,6 +4574,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RestoreWizardResponse'
+        '409':
+          description: A restore of this speaker (restore_already_running) or another
+            change to it (speaker_change_running) is running; nothing was changed
+            or started
         '422':
           description: Validation Error
           content:

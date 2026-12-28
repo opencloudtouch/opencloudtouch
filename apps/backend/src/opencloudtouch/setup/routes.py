@@ -11,7 +11,13 @@ from typing import Annotated, Any, Dict
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi import status as http_status
 
-from opencloudtouch.core.dependencies import DeviceRepoDep, get_setup_service
+from opencloudtouch.core.dependencies import (
+    DeviceRepoDep,
+    SpeakerLockDep,
+    get_setup_service,
+)
+from opencloudtouch.core.speaker_lock import SHARED_RESPONSES
+from opencloudtouch.devices.repository import DeviceRepository
 from opencloudtouch.setup.api_models import (
     ConnectivityCheckRequest,
     DeviceIP,
@@ -75,10 +81,11 @@ async def get_status(
     return progress.to_dict()
 
 
-@router.post("/ssh/enable-permanent")
+@router.post("/ssh/enable-permanent", responses=SHARED_RESPONSES)
 async def enable_permanent_ssh(
     request: EnablePermanentSSHRequest,
     device_repo: DeviceRepoDep,
+    speaker_lock: SpeakerLockDep,
 ) -> Dict[str, Any]:
     """
     Enable permanent SSH access on SoundTouch device.
@@ -98,6 +105,14 @@ async def enable_permanent_ssh(
             "message": "SSH remains temporary (USB stick required)",
         }
 
+    async with speaker_lock.shared(device_id=request.device_id, device_ip=request.ip):
+        return await _make_ssh_permanent(request, device_repo)
+
+
+async def _make_ssh_permanent(
+    request: EnablePermanentSSHRequest, device_repo: DeviceRepository
+) -> Dict[str, Any]:
+    """Create /mnt/nv/remote_services on the speaker and remember it in the database."""
     ssh_client = SoundTouchSSHClient(host=request.ip, port=22)
 
     try:

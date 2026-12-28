@@ -8,7 +8,8 @@ from urllib.parse import urlparse
 from fastapi import APIRouter, HTTPException
 from fastapi import status as http_status
 
-from opencloudtouch.core.dependencies import WizardServiceDep
+from opencloudtouch.core.dependencies import SpeakerLockDep, WizardServiceDep
+from opencloudtouch.core.speaker_lock import SHARED_RESPONSES
 from opencloudtouch.setup.api_models import HostsModifyRequest, HostsModifyResponse
 from opencloudtouch.setup.hosts_service import SoundTouchHostsService
 from opencloudtouch.setup.wizard_helpers import snapshot_config_files, ssh_operation
@@ -80,10 +81,15 @@ class Step6HostsMixin:
             }
 
 
-@step6_router.post("/wizard/modify-hosts", response_model=HostsModifyResponse)
+@step6_router.post(
+    "/wizard/modify-hosts",
+    response_model=HostsModifyResponse,
+    responses=SHARED_RESPONSES,
+)
 async def wizard_modify_hosts(
     request: HostsModifyRequest,
     wizard: WizardServiceDep,
+    speaker_lock: SpeakerLockDep,
 ):
     """Modify /etc/hosts (Wizard Step 6)."""
     logger.info(
@@ -91,9 +97,10 @@ async def wizard_modify_hosts(
     )
 
     try:
-        result = await wizard.modify_hosts(
-            request.device_ip, request.target_addr, request.include_optional
-        )
+        async with speaker_lock.shared(device_ip=request.device_ip):
+            result = await wizard.modify_hosts(
+                request.device_ip, request.target_addr, request.include_optional
+            )
     except ValueError as e:
         raise HTTPException(
             status_code=http_status.HTTP_400_BAD_REQUEST,

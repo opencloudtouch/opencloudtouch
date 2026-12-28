@@ -17,6 +17,7 @@ from opencloudtouch.core.config import AppConfig, get_config
 from opencloudtouch.core.dependencies import (
     PlayServiceDep,
     RecentsServiceDep,
+    SpeakerLockDep,
     get_device_service,
     get_device_state_manager,
     get_preset_service,
@@ -31,6 +32,7 @@ from opencloudtouch.core.exceptions import (
     DeviceNotFoundError,
     DomainValidationError,
 )
+from opencloudtouch.core.speaker_lock import SHARED_RESPONSES
 from opencloudtouch.core.image_url import is_image_url as _is_image_url
 from opencloudtouch.devices.api.event_models import DeviceCapabilitiesResponse
 from opencloudtouch.devices.client import (
@@ -820,6 +822,7 @@ async def select_source(
 @router.post(
     "/{device_id}/reboot",
     responses={
+        **SHARED_RESPONSES,
         404: {"description": "Device not found"},
         503: {"description": "Device unreachable"},
     },
@@ -828,14 +831,16 @@ async def reboot_device(
     device_id: str,
     device_service: Annotated[DeviceService, Depends(get_device_service)],
     state_manager: Annotated[DeviceStateManager, Depends(get_device_state_manager)],
+    speaker_lock: SpeakerLockDep,
 ):
     """Reboot a device."""
-    await _device_op(
-        device_id,
-        "reboot device",
-        device_service.reboot_device(device_id),
-        state_manager=state_manager,
-    )
+    async with speaker_lock.shared(device_id=device_id):
+        await _device_op(
+            device_id,
+            "reboot device",
+            device_service.reboot_device(device_id),
+            state_manager=state_manager,
+        )
     return {"message": "Reboot command sent", "device_id": device_id}
 
 

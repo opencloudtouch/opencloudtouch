@@ -17,7 +17,8 @@ from defusedxml import ElementTree as ET
 from fastapi import APIRouter, HTTPException, Request
 from fastapi import status as http_status
 
-from opencloudtouch.core.dependencies import WizardServiceDep
+from opencloudtouch.core.dependencies import SpeakerLockDep, WizardServiceDep
+from opencloudtouch.core.speaker_lock import SHARED_RESPONSES
 from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.devices.adapter import get_device_client
 from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
@@ -53,6 +54,9 @@ from opencloudtouch.setup.speaker_language import ensure_sys_language
 from opencloudtouch.setup.ssh_client import SoundTouchSSHClient
 from opencloudtouch.setup.wizard.base import _ERR_DEVICE_REPO_UNAVAILABLE
 from opencloudtouch.setup.wizard_helpers import ssh_operation
+
+if TYPE_CHECKING:
+    from opencloudtouch.setup.wizard.service import WizardService
 
 logger = logging.getLogger(__name__)
 
@@ -673,15 +677,17 @@ class Step8FinalizeVerifyMixin:
         )
 
 
-@step8_router.post("/wizard/reboot-device")
+@step8_router.post("/wizard/reboot-device", responses=SHARED_RESPONSES)
 async def wizard_reboot_device(
     request: ConnectivityCheckRequest,
     wizard: WizardServiceDep,
+    speaker_lock: SpeakerLockDep,
 ) -> Dict[str, Any]:
     """Reboot the speaker with the firmware's ``sys reboot`` after a sync (Wizard Step 8)."""
     logger.info("Sending reboot command to %s", request.ip)
 
-    result = await wizard.reboot_device(request.ip)
+    async with speaker_lock.shared(device_ip=request.ip):
+        result = await wizard.reboot_device(request.ip)
 
     if not result["success"]:
         error_msg = result["error"]
@@ -747,11 +753,12 @@ async def _speaker_media_servers(device_ip: str) -> list[tuple[str, str]]:
 @step8_router.post(
     "/wizard/finalize",
     response_model=FinalizeResponse,
-    responses={500: {"description": "Finalization failed"}},
+    responses={**SHARED_RESPONSES, 500: {"description": "Finalization failed"}},
 )
 async def wizard_finalize(
     request: FinalizeRequest,
     wizard: WizardServiceDep,
+    speaker_lock: SpeakerLockDep,
     http_request: Request,
 ):
     """Prepare the speaker before the setup reboot (Issue #184).
@@ -763,6 +770,17 @@ async def wizard_finalize(
     reboot (POST /wizard/pair-account). A speaker without a language (0, it would wake into
     setup) gets the UI language; a set one is kept. Safe to call multiple times (idempotent).
     """
+    # The whole step: OCT's own preset list and the speaker's language are changed here too
+    async with speaker_lock.shared(
+        device_id=request.device_id, device_ip=request.device_ip
+    ):
+        return await _finalize(request, wizard, http_request)
+
+
+async def _finalize(
+    request: FinalizeRequest, wizard: "WizardService", http_request: Request
+) -> FinalizeResponse:
+    """The finalize step while the speaker is held for it."""
     logger.info("Finalizing device %s (%s)", request.device_id, request.device_ip)
     presets = getattr(http_request.app.state, "preset_service", None)
     marge = getattr(http_request.app.state, "marge_service", None)
@@ -809,10 +827,15 @@ async def wizard_finalize(
     )
 
 
-@step8_router.post("/wizard/pair-account", response_model=PairAccountResponse)
+@step8_router.post(
+    "/wizard/pair-account",
+    response_model=PairAccountResponse,
+    responses=SHARED_RESPONSES,
+)
 async def wizard_pair_account(
     request: FinalizeRequest,
     wizard: WizardServiceDep,
+    speaker_lock: SpeakerLockDep,
 ):
     """Pair the speaker with OCT's household account after the setup reboot (GAP-03).
 
@@ -821,7 +844,10 @@ async def wizard_pair_account(
     the household account is left alone.
     """
     logger.info("Pairing account for %s (%s)", request.device_id, request.device_ip)
-    result = await wizard.pair_account(request.device_ip, request.device_id)
+    async with speaker_lock.shared(
+        device_id=request.device_id, device_ip=request.device_ip
+    ):
+        result = await wizard.pair_account(request.device_ip, request.device_id)
     return PairAccountResponse(**result)
 
 
