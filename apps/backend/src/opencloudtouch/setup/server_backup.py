@@ -24,6 +24,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
+from opencloudtouch.core.speaker_lock import SpeakerLock
 from opencloudtouch.setup.config_service import validate_override_config
 from opencloudtouch.setup.persistence_service import _write_file_atomic
 from opencloudtouch.setup.restore_models import (
@@ -92,12 +93,14 @@ class ServerBackupService:
         ssh_factory=ssh_operation,
         write_atomic=_write_file_atomic,
         reboot=_firmware_reboot,
+        speaker_lock: SpeakerLock | None = None,
     ) -> None:
         self._root = Path(data_dir) / "backups"
         self._device_repo = device_repo
         self._ssh = ssh_factory
         self._write = write_atomic
         self._reboot = reboot
+        self._speaker_lock = speaker_lock or SpeakerLock(device_repo)
         self._now = lambda: datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
 
     def _folder(self, device_id: str) -> Path:
@@ -117,6 +120,16 @@ class ServerBackupService:
         return device.ip
 
     async def create(self, device_id: str) -> BackupInfo:
+        """Back the speaker up, never in the middle of a restore: a half-restored state would
+        be stored as a good backup and could push the oldest one out.
+
+        Raises:
+            CodedApiError: 409 ``restore_already_running`` while a restore of the speaker runs
+        """
+        async with self._speaker_lock.shared(device_id=device_id):
+            return await self._create(device_id)
+
+    async def _create(self, device_id: str) -> BackupInfo:
         ip = await self._ip(device_id)
         async with self._ssh(ip, "server-backup") as ssh:
             result = await ssh.execute(
@@ -179,6 +192,16 @@ class ServerBackupService:
         path.with_suffix(".json").unlink(missing_ok=True)
 
     async def restore(self, device_id: str, backup_id: str) -> RestoreResult:
+        """Write the backup back and restart; the speaker is changed by nothing else meanwhile.
+
+        Raises:
+            CodedApiError: 409 ``restore_already_running`` while a restore of the speaker runs,
+                409 ``speaker_change_running`` while another change of the speaker runs
+        """
+        async with self._speaker_lock.exclusive(device_id=device_id):
+            return await self._restore(device_id, backup_id)
+
+    async def _restore(self, device_id: str, backup_id: str) -> RestoreResult:
         start = time.time()
         path = self._path(device_id, backup_id)
         if not path.is_file():

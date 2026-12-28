@@ -4,21 +4,17 @@ Handles backup scanning and restore execution for undoing all OCT
 modifications on a SoundTouch device.
 """
 
-import ipaddress
 import json
 import logging
 import re
 import time
 import xml.etree.ElementTree as StdET  # serialising only; parsing uses defusedxml
-from collections.abc import Iterator
-from contextlib import contextmanager
 from typing import Optional
 
 import httpx
 from defusedxml import ElementTree as ET
 
-from opencloudtouch.core.error_codes import RESTORE_ALREADY_RUNNING
-from opencloudtouch.core.exceptions import raise_coded
+from opencloudtouch.core.speaker_lock import SpeakerLock
 from opencloudtouch.oct_core.cli import sys_reboot
 from opencloudtouch.setup.config_service import validate_override_config
 from opencloudtouch.setup.hosts_service import require_localhost_entry
@@ -97,19 +93,6 @@ _VOLUME_MAP = {
 }
 
 
-def _speaker_keys(device_id: str, device_ip: str) -> set[str]:
-    """What identifies a speaker: its id in any spelling, and its address (an id may be wrong)."""
-    keys = set()
-    if plain_id := re.sub(r"[^0-9A-Za-z]", "", device_id).upper():
-        keys.add(f"id:{plain_id}")
-    try:
-        address = ipaddress.ip_address(device_ip.strip())
-        keys.add(f"ip:{getattr(address, 'ipv4_mapped', None) or address}")
-    except ValueError:
-        keys.add(f"ip:{device_ip.strip().lower()}")
-    return keys
-
-
 class RestoreService:
     """Orchestrates the Restore Wizard steps.
 
@@ -117,31 +100,17 @@ class RestoreService:
     for filename parsing) and adds restore-specific logic.
     """
 
-    def __init__(self, wizard_service=None, device_repo=None, audit_repo=None) -> None:
+    def __init__(
+        self,
+        wizard_service=None,
+        device_repo=None,
+        audit_repo=None,
+        speaker_lock: SpeakerLock | None = None,
+    ) -> None:
         self._wizard_service = wizard_service
         self._device_repo = device_repo
         self._audit_repo = audit_repo
-        # Keys of the speakers being restored. In memory is enough: OCT is one process.
-        self._restoring: set[str] = set()
-
-    @contextmanager
-    def _only_restore_of(self, device_id: str, device_ip: str) -> Iterator[None]:
-        """Hold the speaker for one restore, or refuse with a coded 409.
-
-        No ``await`` between the check and the entry, so requests cannot slip in between.
-        """
-        keys = _speaker_keys(device_id, device_ip)
-        if keys & self._restoring:
-            raise_coded(
-                409,
-                RESTORE_ALREADY_RUNNING,
-                "A restore for this speaker is already running; nothing new was started",
-            )
-        self._restoring |= keys
-        try:
-            yield
-        finally:
-            self._restoring -= keys
+        self._speaker_lock = speaker_lock or SpeakerLock(device_repo)
 
     async def _record(self, device_id: str, event: str, **detail: object) -> None:
         """Record a restore state in the wizard audit log (a reloaded page reads it back).
@@ -344,14 +313,17 @@ class RestoreService:
         backup_set: Optional[dict] = None,
         skip_snapshot: bool = False,
     ) -> RestoreResult:
-        """Execute full restore sequence, at most once per speaker at a time.
+        """Execute full restore sequence; the speaker is changed by nothing else meanwhile.
 
         Sequence: pre-snapshot → config → presets → hosts → ntp → remote_services → reboot.
 
         Raises:
-            CodedApiError: 409 ``restore_already_running`` while a restore of the speaker runs
+            CodedApiError: 409 ``restore_already_running`` while a restore of the speaker runs,
+                409 ``speaker_change_running`` while another change of the speaker runs
         """
-        with self._only_restore_of(device_id, device_ip):
+        async with self._speaker_lock.exclusive(
+            device_id=device_id, device_ip=device_ip
+        ):
             return await self._run_restore(
                 device_ip, device_id, restore_type, backup_set, skip_snapshot
             )
