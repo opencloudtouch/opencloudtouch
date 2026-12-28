@@ -1192,7 +1192,7 @@
   "deviceRename": {
     "clickToEdit": "Clicca per rinominare",
     "inputLabel": "Nome dispositivo",
-    "tooLong": "Il nome deve avere al massimo 30 caratteri",
+    "tooLong": "Il nome deve avere al massimo {{max}} caratteri",
     "failed": "Rinominazione non riuscita"
   },
   "deviceHeader": {

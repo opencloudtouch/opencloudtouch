@@ -161,3 +161,15 @@ describe("touch and busy controls", () => {
     expect(read("index.css")).toMatch(/button:where\(\[aria-disabled="true"\]/);
   });
 });
+
+describe("movement ends (UA-016)", () => {
+  it("no text scrolls or shines forever", () => {
+    // NowPlaying and About follow with their components
+    expect(
+      offenders(/animation: [^;]*(?:marquee|sheen)[^;]*;/, [
+        "components/NowPlaying.css",
+        "pages/About.css",
+      ]).filter((hit) => hit.includes("infinite"))
+    ).toEqual([]);
+  });
+});

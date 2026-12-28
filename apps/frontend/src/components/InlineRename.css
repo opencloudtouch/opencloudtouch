@@ -1,7 +1,7 @@
-/* dne-: device name editor. The name is centred (with the pencil) at a fixed size. A name that does not fit scrolls like the track title in
-   NowPlaying; it never wraps or shrinks. Reduced motion: ellipsis. The full name stays in title and aria-label. */
+/* dne-: name that is changed in place (InlineRename.tsx). The name (with the pencil) has a fixed size and is centred; a parent can set
+   --rename-fs and --rename-align. A name that does not fit scrolls once out and back, then rests with an ellipsis; hover or focus runs
+   it again. It never wraps or shrinks. Reduced motion: ellipsis only. The full name stays in aria-label. */
 .dne {
-  --dne-fs: 22px;
   min-width: 0;
   width: 100%;
   display: flex;
@@ -9,12 +9,11 @@
   gap: var(--space-sm);
 }
 .dne-heading {
-  --dne-fs: 22px;
   margin: 0;
   min-width: 0;
   width: 100%;
   display: flex;
-  justify-content: center;
+  justify-content: var(--rename-align, center);
   font-size: inherit;
   font-weight: inherit;
   line-height: inherit;
@@ -31,7 +30,7 @@
   padding: 0 6px;
   border-radius: var(--border-radius-sm);
   color: var(--color-text-primary);
-  font-size: var(--dne-fs);
+  font-size: var(--rename-fs, 22px);
   font-weight: var(--font-weight-bold);
   line-height: 1.2;
   transition: background var(--motion-base);
@@ -46,16 +45,16 @@
   white-space: nowrap;
 }
 .dne-text {
-  display: inline-block;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .dne-text--scrolling {
-  animation: dne-marquee 8s linear infinite alternate;
+  display: inline-block;
+  overflow: visible;
+  animation: dne-marquee 8s linear 2 alternate; /* out and back */
 }
-.dne-btn:hover .dne-text--scrolling,
-.dne-btn:focus-visible .dne-text--scrolling {
-  animation-play-state: paused;
-} /* readable on hover / keyboard focus */
 @keyframes dne-marquee {
   0%,
   12% {
@@ -65,6 +64,13 @@
   100% {
     transform: translateX(var(--marquee-distance));
   }
+}
+.dne-btn:disabled {
+  color: var(--color-text-primary);
+  cursor: default;
+}
+.dne-btn:disabled .dne-icon {
+  display: none;
 }
 .dne-icon {
   flex: none;

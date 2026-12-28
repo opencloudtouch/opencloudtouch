@@ -1192,8 +1192,8 @@
   "deviceRename": {
     "clickToEdit": "Click to rename",
     "inputLabel": "Device name",
-    "tooLong": "Name must be 30 characters or fewer",
-    "failed": "Failed to rename device"
+    "tooLong": "Name must be {{max}} characters or fewer",
+    "failed": "The name could not be changed"
   },
   "deviceHeader": {
     "reboot": "Reboot device",

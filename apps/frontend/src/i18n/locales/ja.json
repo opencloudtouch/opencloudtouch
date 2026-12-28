@@ -1192,7 +1192,7 @@
   "deviceRename": {
     "clickToEdit": "クリックして名前を変更",
     "inputLabel": "デバイス名",
-    "tooLong": "名前は30文字以内にする必要があります",
+    "tooLong": "名前は{{max}}文字以内にする必要があります",
     "failed": "名前の変更に失敗しました"
   },
   "deviceHeader": {

@@ -1192,8 +1192,8 @@
   "deviceRename": {
     "clickToEdit": "Haz clic para renombrar",
     "inputLabel": "Nombre del dispositivo",
-    "tooLong": "El nombre debe tener 30 caracteres o menos",
-    "failed": "Error al renombrar el dispositivo"
+    "tooLong": "El nombre debe tener {{max}} caracteres o menos",
+    "failed": "No se pudo cambiar el nombre"
   },
   "deviceHeader": {
     "reboot": "Reiniciar dispositivo",

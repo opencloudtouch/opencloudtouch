@@ -1192,7 +1192,7 @@
   "deviceRename": {
     "clickToEdit": "Klicka för att byta namn",
     "inputLabel": "Enhetsnamn",
-    "tooLong": "Namnet får ha max 30 tecken",
+    "tooLong": "Namnet får ha max {{max}} tecken",
     "failed": "Det gick inte att byta namn"
   },
   "deviceHeader": {

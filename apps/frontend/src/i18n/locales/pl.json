@@ -1192,7 +1192,7 @@
   "deviceRename": {
     "clickToEdit": "Kliknij, aby zmienić nazwę",
     "inputLabel": "Nazwa urządzenia",
-    "tooLong": "Nazwa musi mieć maksymalnie 30 znaków",
+    "tooLong": "Nazwa musi mieć maksymalnie {{max}} znaków",
     "failed": "Nie udało się zmienić nazwy"
   },
   "deviceHeader": {

@@ -76,7 +76,8 @@ describe("DeviceNameEditor", () => {
   it("enters edit mode on Enter key", async () => {
     render(<DeviceNameEditor deviceId="ABC123" name="Living Room" />);
 
-    fireEvent.keyDown(screen.getByRole("button"), { key: "Enter" });
+    screen.getByRole("button").focus();
+    await userEvent.keyboard("{Enter}");
 
     expect(screen.getByLabelText("Device name")).toBeInTheDocument();
   });
@@ -168,7 +169,7 @@ describe("DeviceNameEditor", () => {
     });
   });
 
-  it("disables input while saving", async () => {
+  it("makes the input read-only while saving, so it keeps the focus", async () => {
     // Never-resolving promise to keep saving state
     mockRenameDevice.mockReturnValue(new Promise(() => {}));
 
@@ -181,8 +182,9 @@ describe("DeviceNameEditor", () => {
     fireEvent.keyDown(input, { key: "Enter" });
 
     await waitFor(() => {
-      expect(screen.getByLabelText("Device name")).toBeDisabled();
+      expect(screen.getByLabelText("Device name")).toHaveAttribute("readonly");
     });
+    expect(screen.getByLabelText("Device name")).toHaveFocus();
   });
 
   // REGRESSION TESTS for onBlur auto-save (added 2026-06-05)
