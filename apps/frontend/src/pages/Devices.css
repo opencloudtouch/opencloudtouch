@@ -2,7 +2,7 @@
 .rp-card-head {
   display: grid;
   grid-template-columns: var(--touch-target-min) minmax(0, 1fr) var(--touch-target-min); /* equal side columns: the name is centred on the CARD */
-  grid-template-areas: "power name setup" ". model ." ". ip .";
+  grid-template-areas: "power name setup" "error error error" "model model model" "ip ip ip";
   align-items: start;
   column-gap: var(--space-sm);
   row-gap: 2px;
@@ -13,8 +13,14 @@
 .rp-power {
   grid-area: power;
 }
-.rp-device-info > .dne,
-.rp-device-info > .dne-heading,
+/* while the name is edited: the field sits between the buttons, its error under them on the whole width */
+.rp-device-info > .dne {
+  display: contents;
+}
+.rp-device-info .dne-error {
+  grid-area: error;
+}
+.rp-device-info .dne-heading,
 .rp-device-info > .rp-device-name {
   grid-area: name;
   min-width: 0;
@@ -71,30 +77,21 @@
   border-color: rgba(var(--success-rgb), 0.7);
   color: var(--color-success);
 }
-.rp-power--on:hover:not(:disabled) {
+.rp-power--on:hover:not(:disabled, [aria-disabled="true"]) {
   background: rgba(var(--success-rgb), 0.24);
 }
-.rp-power--off:hover:not(:disabled) {
+.rp-power--off:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--bg-tertiary);
   color: var(--color-text-primary);
-}
-
-/* status rows */
-.rp-loading {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  font-size: var(--fs-md);
-  color: var(--color-text-secondary);
-}
-.rp-loading-spinner {
-  border-color: rgba(var(--primary-rgb), 0.3);
-  border-top-color: var(--primary-color);
 }
 
 /* info box */
 .rp-info {
   align-items: flex-start;
+  /* Long words of a translation or at 200 % text break with a hyphen instead of running out of their box */
+  overflow-wrap: break-word;
+  hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
 }
 .rp-info .wz-icon {
   color: var(--primary-text);
@@ -109,16 +106,18 @@
 .rp-info-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-top: 6px;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
 }
 .rp-info-list li {
   position: relative;
+  max-width: 70ch;
   padding-left: var(--space-md);
   font-size: var(--fs-md);
   line-height: 1.5;
   color: var(--text-primary);
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 .rp-info-list li::before {
   content: "";

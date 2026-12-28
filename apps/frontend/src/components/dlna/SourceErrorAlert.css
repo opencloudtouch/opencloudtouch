@@ -12,3 +12,20 @@
   color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
+/* phones: icon, tag and close button share the first row, the message takes the whole width under it */
+@media (max-width: 480px) {
+  .pn-alert {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: var(--space-xs);
+  }
+  .pn-alert .wz-status-body {
+    display: contents;
+  }
+  .pn-alert :is(.wz-status-title, .wz-status-text) {
+    grid-column: 1 / -1;
+  }
+  .pn-alert .ui-alert-close {
+    grid-area: 1 / 3;
+  }
+}

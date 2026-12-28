@@ -9,8 +9,11 @@
   list-style: none;
 }
 .rc-row {
-  height: auto;
   min-height: 60px;
+}
+/* state, source and time may take a second line: the rows of this list have no fixed height */
+.rc-row .pr-state {
+  flex-wrap: wrap;
 }
 .rc-cov {
   width: 44px;
@@ -45,7 +48,11 @@
 }
 .rc-empty p {
   margin: 0;
+  font-size: var(--fs-body);
   text-wrap: pretty;
+}
+.rc-empty p.ui-small {
+  font-size: var(--fs-small);
 }
 .rc-btn {
   align-self: flex-start;

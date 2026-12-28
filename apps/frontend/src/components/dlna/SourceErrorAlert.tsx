@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { focusSurroundings } from "../../utils/focus";
 import { Icon } from "../Icon";
 import "./SourceErrorAlert.css";
 
@@ -48,9 +49,18 @@ export default function SourceErrorAlert({
   const warning = !lost && WARNING.has(code);
   // A warning is a polite <output> (implicit role=status); an error interrupts (role=alert)
   const Box = warning ? "output" : "div";
+  /** The button goes away with the alert: the card takes its focus. */
+  const close = (button: HTMLElement) => {
+    const card = button.closest<HTMLElement>("section, .dv-main");
+    if (card) {
+      card.tabIndex = -1;
+      card.focus({ preventScroll: true });
+    } else focusSurroundings(button);
+    onDismiss();
+  };
   return (
     <Box
-      className={`wz-status wz-status--${warning ? "warning" : "error"}`}
+      className={`wz-status wz-status--${warning ? "warning" : "error"} pn-alert`}
       role={warning ? undefined : "alert"}
       data-testid="source-error"
     >
@@ -71,9 +81,10 @@ export default function SourceErrorAlert({
       {/* The close button is the alert's only focusable element, so Escape is handled on it. */}
       <button
         className="ui-alert-close"
-        onClick={onDismiss}
-        onKeyDown={(e) => e.key === "Escape" && onDismiss()}
+        onClick={(e) => close(e.currentTarget)}
+        onKeyDown={(e) => e.key === "Escape" && close(e.currentTarget)}
         aria-label={t("common.close")}
+        title={t("common.close")}
       >
         {Icon.X(18)}
       </button>
