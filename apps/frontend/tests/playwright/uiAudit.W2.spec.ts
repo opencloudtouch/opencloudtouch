@@ -80,3 +80,135 @@ test.describe("F-01: the retry button of a failed start", () => {
       }
     });
 });
+
+const SERVER = { server_id: "n", name: "Nas", state: "ready", discovered: true, host: null };
+const DLNA: Answers = {
+  "/api/dlna/native": {
+    json: {
+      servers: [SERVER, { ...SERVER, server_id: "h", name: "TV" }],
+      migration_failed: false,
+      migration_reason: null,
+    },
+  },
+  "/api/dlna/search-settings": {
+    json: [{ server_id: "h", name: "TV", hidden: true, state: "ok", enabled: true }],
+  },
+  "/browse": {
+    json: {
+      server_id: "n",
+      object_id: "0",
+      items: Array.from({ length: 40 }, (_, i) => ({
+        id: `t${i}`,
+        parent_id: "0",
+        title: `Track ${i}`,
+        is_container: false,
+      })),
+      starting_index: 0,
+      number_returned: 40,
+      total_matches: 40,
+      next_index: 40,
+      has_more: false,
+    },
+  },
+};
+const STATIONS: Answers = {
+  "/api/radio/search": {
+    json: {
+      stations: Array.from({ length: 10 }, (_, i) => ({
+        uuid: `s${i}`,
+        name: `Radio ${i}`,
+        country: "Germany",
+      })),
+      has_more: false,
+    },
+  },
+};
+const openMediaServers = async (page: Page) => {
+  await openPlayDialog(page);
+  await page.locator('[data-test="dlna-mode"]').press("Space");
+  await expect(page.locator(".dsl-row")).toBeVisible();
+};
+
+test("the sticky filter never covers the focused row (UA-020)", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await open(page, "en", DLNA);
+  await openMediaServers(page);
+  await page.getByRole("button", { name: "Open Nas" }).click();
+  const filter = page.locator(".dlb-filter");
+  await page.locator(".dlb-row button").last().focus();
+  await expect(filter).toHaveCSS("position", "sticky");
+  for (let i = 0; i < 60; i++) {
+    await page.keyboard.press("Shift+Tab");
+    const gap = await filter.evaluate(
+      (el) =>
+        document.activeElement!.getBoundingClientRect().top - el.getBoundingClientRect().bottom
+    );
+    expect(gap, `stop ${i}`).toBeGreaterThanOrEqual(0);
+  }
+});
+
+test("hidden labels do not lengthen the scroll area of the dialog", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await open(page, "de", STATIONS);
+  await openPlayDialog(page);
+  await page.locator(".rs-search").fill("radio");
+  await expect(page.locator(".rs-item")).toHaveCount(10);
+  const extra = await page
+    .locator(".dlg-overlay")
+    .evaluate((el) => el.scrollHeight - el.clientHeight);
+  expect(extra).toBeLessThanOrEqual(1);
+});
+
+test("links in the media server list look like links and are 44 px high (UA-049)", async ({
+  page,
+}) => {
+  await open(page, "en", DLNA);
+  await openMediaServers(page);
+  const link = page.getByRole("link", { name: "Show in settings" });
+  await expect(link).toHaveCSS("text-decoration-line", "underline");
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+});
+
+test("one Escape closes only the confirmation over the dialog (UA-050)", async ({ page }) => {
+  await open(page, "en", DLNA);
+  await openMediaServers(page);
+  await page.getByRole("button", { name: "Remove Nas" }).click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Remove Nas" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("forced colours keep the chosen search type and the saved station (UA-010, UA-175)", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await open(page, "en", {
+    ...STATIONS,
+    [`/api/presets/${DEVICE.device_id}`]: {
+      json: [
+        {
+          preset_number: 1,
+          device_id: DEVICE.device_id,
+          station_uuid: "s2",
+          station_name: "Radio 2",
+          station_url: "http://radio.example/2",
+          source_tab: "radiobrowser",
+        },
+      ],
+    },
+  });
+  await page.getByTestId("preset-change-1").click();
+  const saved = page.locator('.rs-open[aria-current="true"]');
+  await expect(saved).toHaveCSS("border-left-width", "3px");
+  await expect(page.locator(".rs-open").first()).toHaveCSS("border-left-width", "0px");
+  const underline = await page
+    .locator('.rs-sub-seg button[aria-pressed="true"]')
+    .evaluate((el) => getComputedStyle(el, "::after").backgroundColor);
+  const card = await page
+    .locator(".dlg-panel")
+    .evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(underline).not.toBe(card);
+});
