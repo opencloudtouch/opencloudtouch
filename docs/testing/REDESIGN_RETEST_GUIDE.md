@@ -4661,6 +4661,27 @@ Result: ☐ passed ☐ failed — Note: ______________________________
 
 Result: ☐ passed ☐ failed — Note: ______________________________
 
+### T-LOCK — A second restore of the same speaker is refused (UA-039)
+
+| | |
+|---|---|
+| **What changed** | While a restore runs, OCT refuses another one for the same speaker, also when the first browser tab was closed. The page says "Restore already running", that nothing new was started, and to wait 15 minutes. Other speakers can be restored at the same time. |
+| **Old behaviour** | The second restore started as well, and both wrote to the speaker at the same time. |
+
+**Steps**
+1. Start a restore of the test speaker.
+2. Open OCT in a second tab, start a restore of the same speaker there and confirm it.
+3. In the second tab look at the restart in the header, press "Restore again", then "Cancel", then "Back".
+4. Close the first tab. Start and confirm the restore in the second tab once more.
+5. Wait until the speaker has restarted by itself and is connected again. Start and confirm a restore.
+
+**Expected**
+- 2: "Restore already running" at once, not "failed". 3: the restart is locked with its reason; the question opens, "Cancel" sends nothing, "Back" returns to the choice. 4: refused again, because the first restore goes on without its tab. 5: the restore starts.
+
+**Automatic:** none on a speaker yet; the server and the page are covered by unit and integration tests.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
