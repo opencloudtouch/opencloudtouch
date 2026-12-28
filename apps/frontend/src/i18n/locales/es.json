@@ -1355,7 +1355,7 @@
     "createRunning": "Se está creando un par estéreo.",
     "loading": "Cargando pares estéreo",
     "errorLoading": "No se pudieron cargar los pares estéreo",
-    "retry": "Volver a cargar",
+    "refreshFailed": "No se pudieron actualizar los pares estéreo. Puede que la lista no esté al día.",
     "empty": {
       "none": {
         "title": "Ningún altavoz para pares estéreo",
@@ -1369,12 +1369,17 @@
         "title": "Altavoces aún sin configurar",
         "text": "Los pares estéreo necesitan altavoces configurados con OCT. Inicia la configuración de tus SoundTouch 10."
       },
+      "blocked": {
+        "title": "No hay suficientes SoundTouch 10 libres",
+        "text": "Estos altavoces no se pueden emparejar en este momento:"
+      },
       "ready": {
         "title": "Aún no hay ningún par estéreo",
         "text": "{{count}} SoundTouch 10 se pueden unir en un par estéreo. Uno suena a la izquierda y el otro a la derecha."
       }
     },
     "openWizard": "Iniciar configuración",
+    "openWizardNamed": "Iniciar configuración: {{name}}",
     "status": {
       "active": "Activo",
       "creating": "Creando",
@@ -1387,6 +1392,7 @@
     "offline": "Sin conexión",
     "members": "Altavoces del par estéreo",
     "dissolve": "Disolver",
+    "dissolving": "Disolviendo …",
     "repair": "Reparar",
     "repairing": "Reparando",
     "renameLabel": "Nombre del par estéreo",
@@ -1394,11 +1400,13 @@
     "dissolveNeedsBoth": "Ambos altavoces deben estar accesibles para disolver el par. {{name}} no tiene conexión.",
     "degradedTitle": "Solo un altavoz está emparejado",
     "degradedText": "El par no funciona correctamente. Al repararlo, ambos altavoces vuelven a un estado limpio. Después puedes volver a crear el par estéreo.",
-    "creatingText": "Creando.",
+    "duration": "Puede tardar hasta 2 minutos.",
     "showProgress": "Mostrar progreso",
     "background": "Continuar en segundo plano",
     "confirmDissolveTitle": "¿Disolver el par estéreo?",
     "confirmDissolveMessage": "«{{name}}» se disolverá. {{left}} y {{right}} volverán a sonar por separado.",
+    "confirmRepairTitle": "¿Reparar el par estéreo?",
+    "confirmRepairMessage": "«{{name}}»: {{left}} y {{right}} se restablecen y suenan por separado. Después tendrás que volver a crear el par estéreo.",
     "inPair": "En un par estéreo",
     "defaultName": "{{left}} + {{right}}",
     "reason": {
@@ -1433,6 +1441,7 @@
       "successText": "{{left}} suena a la izquierda y {{right}} a la derecha. Controla la reproducción mediante {{left}}.",
       "failedTitle": "No se creó el par estéreo",
       "failedNothing": "No se cambió nada.",
+      "unknownTitle": "Resultado desconocido",
       "failedCode": "Código de error: {{code}}",
       "degradedText": "Repara el par para que ambos altavoces se puedan usar por separado de nuevo.",
       "retry": "Intentar de nuevo",
@@ -1459,18 +1468,25 @@
       "stereo_pair_marge_failed": "Los altavoces no aceptaron el emparejamiento. Comprueba que ambos estén configurados con OCT.",
       "stereo_pair_verification_failed": "No se pudo confirmar el emparejamiento. No se cambió nada o la operación se revirtió.",
       "stereo_pair_degraded": "El emparejamiento falló y no se pudo deshacer por completo. Repara el par.",
-      "stereo_pair_timeout": "El servidor no terminó a tiempo. Revisa la lista de pares estéreo e inténtalo de nuevo."
+      "stereo_pair_timeout": "El servidor no terminó a tiempo. Revisa la lista de pares estéreo e inténtalo de nuevo.",
+      "stereo_pair_connection_lost": "Se perdió la conexión con OCT. Comprueba en la lista de pares estéreo si se creó el par.",
+      "internal_error": "Se ha producido un error interno. Revisa la lista de pares estéreo."
     },
     "toast": {
       "created": "Par estéreo creado",
       "createFailed": "No se pudo crear el par estéreo",
+      "createUnknown": "No se sabe si se creó el par estéreo",
       "details": "Detalles"
     },
     "pairBadge": "L/R Estéreo",
     "pairModel": "2× {{model}}",
     "pairMembers": "Izquierda: {{left}} · Derecha: {{right}}",
     "dissolved": "Par estéreo «{{name}}» disuelto",
-    "dissolveFailed": "No se pudo disolver el par estéreo"
+    "dissolveFailed": "No se pudo disolver el par estéreo",
+    "failed": {
+      "repair": "No se pudo reparar el par estéreo.",
+      "dissolve": "No se pudo disolver el par estéreo."
+    }
   },
   "dlna": {
     "servers": {

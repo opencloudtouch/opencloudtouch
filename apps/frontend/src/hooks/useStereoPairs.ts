@@ -14,6 +14,8 @@ import {
 import { useDeviceEventContext } from "../contexts/DeviceEventContext";
 import { userErrorMessage } from "../utils/errorMessages";
 
+export type PairAction = "rename" | "dissolve" | "repair";
+
 export interface StereoPairs {
   pairs: StereoPair[];
   isLoading: boolean;
@@ -21,7 +23,10 @@ export interface StereoPairs {
   reload: () => void;
   /** id of the pair whose rename / dissolve / repair request is running, else null */
   busyId: number | null;
-  renamePair: (id: number, name: string) => Promise<void>;
+  /** which of the three it is */
+  busyAction: PairAction | null;
+  /** answers with the renamed pair */
+  renamePair: (id: number, name: string) => Promise<StereoPair>;
   dissolvePair: (id: number) => Promise<void>;
   repairPair: (id: number) => Promise<void>;
 }
@@ -31,7 +36,7 @@ export function useStereoPairs(onChanged?: () => void): StereoPairs {
   const [pairs, setPairs] = useState<StereoPair[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [busyId, setBusyId] = useState<number | null>(null);
+  const [busy, setBusy] = useState<{ id: number; action: PairAction } | null>(null);
 
   const lastSignatureRef = useRef<string | null>(null);
   const onChangedRef = useRef(onChanged);
@@ -67,27 +72,43 @@ export function useStereoPairs(onChanged?: () => void): StereoPairs {
     void load();
   }, [load]);
 
-  // A failed action rejects (the caller shows a toast); the list is reloaded either way
+  // A failed action rejects (the caller shows it); the list is reloaded either way
   // because a failed dissolve or repair can leave the pair in a new state.
   const run = useCallback(
-    async (id: number, action: () => Promise<unknown>): Promise<void> => {
-      setBusyId(id);
+    async <T>(id: number, action: PairAction, request: () => Promise<T>): Promise<T> => {
+      setBusy({ id, action });
       try {
-        await action();
+        return await request();
       } finally {
         await load();
-        setBusyId(null);
+        setBusy(null);
       }
     },
     [load]
   );
 
   const renamePair = useCallback(
-    (id: number, name: string) => run(id, () => renameStereoPair(id, name)),
+    (id: number, name: string) => run(id, "rename", () => renameStereoPair(id, name)),
     [run]
   );
-  const dissolvePair = useCallback((id: number) => run(id, () => dissolveStereoPair(id)), [run]);
-  const repairPair = useCallback((id: number) => run(id, () => repairStereoPair(id)), [run]);
+  const dissolvePair = useCallback(
+    (id: number) => run(id, "dissolve", () => dissolveStereoPair(id)),
+    [run]
+  );
+  const repairPair = useCallback(
+    (id: number) => run(id, "repair", () => repairStereoPair(id)),
+    [run]
+  );
 
-  return { pairs, isLoading, error, reload, busyId, renamePair, dissolvePair, repairPair };
+  return {
+    pairs,
+    isLoading,
+    error,
+    reload,
+    busyId: busy?.id ?? null,
+    busyAction: busy?.action ?? null,
+    renamePair,
+    dissolvePair,
+    repairPair,
+  };
 }

@@ -1355,7 +1355,7 @@
     "createRunning": "Ein Stereopaar wird gerade erstellt.",
     "loading": "Stereopaare werden geladen",
     "errorLoading": "Stereopaare konnten nicht geladen werden",
-    "retry": "Erneut laden",
+    "refreshFailed": "Die Stereopaare konnten nicht aktualisiert werden. Die Liste ist vielleicht veraltet.",
     "empty": {
       "none": {
         "title": "Kein Lautsprecher für Stereopaare",
@@ -1369,12 +1369,17 @@
         "title": "Lautsprecher noch nicht eingerichtet",
         "text": "Stereopaare brauchen Lautsprecher, die mit OCT eingerichtet sind. Starte die Einrichtung für deine SoundTouch 10."
       },
+      "blocked": {
+        "title": "Zu wenige freie SoundTouch 10",
+        "text": "Diese Lautsprecher können gerade nicht gekoppelt werden:"
+      },
       "ready": {
         "title": "Noch kein Stereopaar",
         "text": "{{count}} SoundTouch 10 können zu einem Stereopaar verbunden werden. Einer spielt links, der andere rechts."
       }
     },
     "openWizard": "Einrichtung starten",
+    "openWizardNamed": "Einrichtung starten: {{name}}",
     "status": {
       "active": "Aktiv",
       "creating": "Wird erstellt",
@@ -1387,6 +1392,7 @@
     "offline": "Offline",
     "members": "Lautsprecher des Stereopaars",
     "dissolve": "Auflösen",
+    "dissolving": "Wird aufgelöst …",
     "repair": "Reparieren",
     "repairing": "Wird repariert",
     "renameLabel": "Name des Stereopaars",
@@ -1394,11 +1400,13 @@
     "dissolveNeedsBoth": "Zum Auflösen müssen beide Lautsprecher erreichbar sein. {{name}} ist offline.",
     "degradedTitle": "Nur ein Lautsprecher ist gekoppelt",
     "degradedText": "Das Paar funktioniert nicht richtig. Beim Reparieren werden beide Lautsprecher auf einen sauberen Zustand zurückgesetzt. Danach kannst du das Stereopaar neu erstellen.",
-    "creatingText": "Wird erstellt.",
+    "duration": "Das kann bis zu 2 Minuten dauern.",
     "showProgress": "Fortschritt anzeigen",
     "background": "Im Hintergrund fortsetzen",
     "confirmDissolveTitle": "Stereopaar auflösen?",
     "confirmDissolveMessage": "„{{name}}“ wird aufgelöst. {{left}} und {{right}} spielen danach wieder einzeln.",
+    "confirmRepairTitle": "Stereopaar reparieren?",
+    "confirmRepairMessage": "„{{name}}“: {{left}} und {{right}} werden zurückgesetzt und spielen einzeln. Danach musst du das Stereopaar neu erstellen.",
     "inPair": "In einem Stereopaar",
     "defaultName": "{{left}} + {{right}}",
     "reason": {
@@ -1433,6 +1441,7 @@
       "successText": "{{left}} spielt links, {{right}} rechts. Steuere die Wiedergabe über {{left}}.",
       "failedTitle": "Das Stereopaar wurde nicht erstellt",
       "failedNothing": "Es wurde nichts geändert.",
+      "unknownTitle": "Ergebnis unbekannt",
       "failedCode": "Fehlercode: {{code}}",
       "degradedText": "Repariere das Paar, damit beide Lautsprecher wieder einzeln nutzbar sind.",
       "retry": "Erneut versuchen",
@@ -1459,18 +1468,25 @@
       "stereo_pair_marge_failed": "Die Lautsprecher haben die Kopplung nicht angenommen. Prüfe, ob beide mit OCT eingerichtet sind.",
       "stereo_pair_verification_failed": "Die Kopplung konnte nicht bestätigt werden. Es wurde nichts geändert oder der Vorgang wurde zurückgenommen.",
       "stereo_pair_degraded": "Die Kopplung ist fehlgeschlagen und konnte nicht vollständig zurückgenommen werden. Repariere das Paar.",
-      "stereo_pair_timeout": "Der Server wurde nicht rechtzeitig fertig. Prüfe die Liste der Stereopaare und versuche es erneut."
+      "stereo_pair_timeout": "Der Server wurde nicht rechtzeitig fertig. Prüfe die Liste der Stereopaare und versuche es erneut.",
+      "stereo_pair_connection_lost": "Die Verbindung zu OCT ist abgebrochen. Prüfe in der Liste der Stereopaare, ob das Paar erstellt wurde.",
+      "internal_error": "Ein interner Fehler ist aufgetreten. Prüfe die Liste der Stereopaare."
     },
     "toast": {
       "created": "Stereopaar erstellt",
       "createFailed": "Das Stereopaar konnte nicht erstellt werden",
+      "createUnknown": "Es ist unklar, ob das Stereopaar erstellt wurde",
       "details": "Details"
     },
     "pairBadge": "L/R Stereo",
     "pairModel": "2× {{model}}",
     "pairMembers": "Links: {{left}} · Rechts: {{right}}",
     "dissolved": "Stereopaar „{{name}}“ aufgelöst",
-    "dissolveFailed": "Das Stereopaar konnte nicht aufgelöst werden"
+    "dissolveFailed": "Das Stereopaar konnte nicht aufgelöst werden",
+    "failed": {
+      "repair": "Das Stereopaar konnte nicht repariert werden.",
+      "dissolve": "Das Stereopaar konnte nicht aufgelöst werden."
+    }
   },
   "dlna": {
     "servers": {

@@ -1355,7 +1355,7 @@
     "createRunning": "A stereo pair is being created.",
     "loading": "Loading stereo pairs",
     "errorLoading": "Stereo pairs could not be loaded",
-    "retry": "Reload",
+    "refreshFailed": "The stereo pairs could not be refreshed. The list may be out of date.",
     "empty": {
       "none": {
         "title": "No speaker for stereo pairs",
@@ -1369,12 +1369,17 @@
         "title": "Speakers not set up yet",
         "text": "Stereo pairs need speakers that are set up with OCT. Start the setup for your SoundTouch 10 speakers."
       },
+      "blocked": {
+        "title": "Not enough free SoundTouch 10 speakers",
+        "text": "These speakers cannot be used for a pair at the moment:"
+      },
       "ready": {
         "title": "No stereo pair yet",
         "text": "{{count}} SoundTouch 10 speakers can be joined into a stereo pair. One plays left, the other right."
       }
     },
     "openWizard": "Start setup",
+    "openWizardNamed": "Start setup: {{name}}",
     "status": {
       "active": "Active",
       "creating": "Creating",
@@ -1387,6 +1392,7 @@
     "offline": "Offline",
     "members": "Speakers of the stereo pair",
     "dissolve": "Dissolve",
+    "dissolving": "Dissolving …",
     "repair": "Repair",
     "repairing": "Repairing",
     "renameLabel": "Stereo pair name",
@@ -1394,11 +1400,13 @@
     "dissolveNeedsBoth": "Both speakers must be reachable to dissolve the pair. {{name}} is offline.",
     "degradedTitle": "Only one speaker is paired",
     "degradedText": "The pair does not work properly. Repairing resets both speakers to a clean state. Afterwards you can create the stereo pair again.",
-    "creatingText": "Creating.",
+    "duration": "This can take up to 2 minutes.",
     "showProgress": "Show progress",
     "background": "Continue in background",
     "confirmDissolveTitle": "Dissolve stereo pair?",
     "confirmDissolveMessage": "“{{name}}” will be dissolved. {{left}} and {{right}} play individually again afterwards.",
+    "confirmRepairTitle": "Repair stereo pair?",
+    "confirmRepairMessage": "“{{name}}”: {{left}} and {{right}} are reset and play individually. Afterwards you have to create the stereo pair again.",
     "inPair": "In a stereo pair",
     "defaultName": "{{left}} + {{right}}",
     "reason": {
@@ -1433,6 +1441,7 @@
       "successText": "{{left}} plays left, {{right}} plays right. Control playback through {{left}}.",
       "failedTitle": "The stereo pair was not created",
       "failedNothing": "Nothing was changed.",
+      "unknownTitle": "Result unknown",
       "failedCode": "Error code: {{code}}",
       "degradedText": "Repair the pair so that both speakers can be used individually again.",
       "retry": "Try again",
@@ -1459,18 +1468,25 @@
       "stereo_pair_marge_failed": "The speakers did not accept the pairing. Check that both are set up with OCT.",
       "stereo_pair_verification_failed": "The pairing could not be confirmed. Nothing was changed, or the operation was rolled back.",
       "stereo_pair_degraded": "The pairing failed and could not be fully undone. Repair the pair.",
-      "stereo_pair_timeout": "The server did not finish in time. Check the stereo pair list and try again."
+      "stereo_pair_timeout": "The server did not finish in time. Check the stereo pair list and try again.",
+      "stereo_pair_connection_lost": "The connection to OCT was lost. Check the stereo pair list to see whether the pair was created.",
+      "internal_error": "An internal error occurred. Check the stereo pair list."
     },
     "toast": {
       "created": "Stereo pair created",
       "createFailed": "The stereo pair could not be created",
+      "createUnknown": "It is unknown whether the stereo pair was created",
       "details": "Details"
     },
     "pairBadge": "L/R stereo",
     "pairModel": "2× {{model}}",
     "pairMembers": "Left: {{left}} · Right: {{right}}",
     "dissolved": "Stereo pair “{{name}}” dissolved",
-    "dissolveFailed": "The stereo pair could not be dissolved"
+    "dissolveFailed": "The stereo pair could not be dissolved",
+    "failed": {
+      "repair": "The stereo pair could not be repaired.",
+      "dissolve": "The stereo pair could not be dissolved."
+    }
   },
   "dlna": {
     "servers": {

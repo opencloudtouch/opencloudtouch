@@ -1355,7 +1355,7 @@
     "createRunning": "Ett stereopar skapas just nu.",
     "loading": "Laddar stereopar",
     "errorLoading": "Stereoparen kunde inte laddas",
-    "retry": "Ladda om",
+    "refreshFailed": "Stereoparen kunde inte uppdateras. Listan kan vara inaktuell.",
     "empty": {
       "none": {
         "title": "Ingen högtalare för stereopar",
@@ -1369,12 +1369,17 @@
         "title": "Högtalare ännu inte konfigurerade",
         "text": "Stereopar kräver högtalare som är konfigurerade med OCT. Starta installationen för dina SoundTouch 10."
       },
+      "blocked": {
+        "title": "För få lediga SoundTouch 10",
+        "text": "De här högtalarna kan inte kopplas ihop just nu:"
+      },
       "ready": {
         "title": "Inget stereopar ännu",
         "text": "{{count}} SoundTouch 10 kan kopplas ihop till ett stereopar. En spelar till vänster, den andra till höger."
       }
     },
     "openWizard": "Starta installationen",
+    "openWizardNamed": "Starta installationen: {{name}}",
     "status": {
       "active": "Aktivt",
       "creating": "Skapas",
@@ -1387,6 +1392,7 @@
     "offline": "Offline",
     "members": "Stereoparets högtalare",
     "dissolve": "Lös upp",
+    "dissolving": "Löses upp …",
     "repair": "Reparera",
     "repairing": "Repareras",
     "renameLabel": "Stereoparets namn",
@@ -1394,11 +1400,13 @@
     "dissolveNeedsBoth": "Båda högtalarna måste vara nåbara för att lösa upp paret. {{name}} är offline.",
     "degradedTitle": "Bara en högtalare är ihopkopplad",
     "degradedText": "Paret fungerar inte som det ska. Vid reparation återställs båda högtalarna till ett rent tillstånd. Sedan kan du skapa stereoparet igen.",
-    "creatingText": "Skapas.",
+    "duration": "Det kan ta upp till 2 minuter.",
     "showProgress": "Visa förlopp",
     "background": "Fortsätt i bakgrunden",
     "confirmDissolveTitle": "Lösa upp stereoparet?",
     "confirmDissolveMessage": "”{{name}}” löses upp. {{left}} och {{right}} spelar därefter var för sig igen.",
+    "confirmRepairTitle": "Reparera stereoparet?",
+    "confirmRepairMessage": "”{{name}}”: {{left}} och {{right}} återställs och spelar var för sig. Sedan måste du skapa stereoparet igen.",
     "inPair": "I ett stereopar",
     "defaultName": "{{left}} + {{right}}",
     "reason": {
@@ -1433,6 +1441,7 @@
       "successText": "{{left}} spelar till vänster, {{right}} till höger. Styr uppspelningen via {{left}}.",
       "failedTitle": "Stereoparet skapades inte",
       "failedNothing": "Inget har ändrats.",
+      "unknownTitle": "Resultatet är okänt",
       "failedCode": "Felkod: {{code}}",
       "degradedText": "Reparera paret så att båda högtalarna kan användas var för sig igen.",
       "retry": "Försök igen",
@@ -1459,18 +1468,25 @@
       "stereo_pair_marge_failed": "Högtalarna godtog inte ihopkopplingen. Kontrollera att båda är konfigurerade med OCT.",
       "stereo_pair_verification_failed": "Ihopkopplingen kunde inte bekräftas. Inget har ändrats, eller så har åtgärden rullats tillbaka.",
       "stereo_pair_degraded": "Ihopkopplingen misslyckades och kunde inte ångras helt. Reparera paret.",
-      "stereo_pair_timeout": "Servern blev inte klar i tid. Kontrollera listan över stereopar och försök igen."
+      "stereo_pair_timeout": "Servern blev inte klar i tid. Kontrollera listan över stereopar och försök igen.",
+      "stereo_pair_connection_lost": "Anslutningen till OCT bröts. Kontrollera i listan över stereopar om paret skapades.",
+      "internal_error": "Ett internt fel uppstod. Kontrollera listan över stereopar."
     },
     "toast": {
       "created": "Stereopar skapat",
       "createFailed": "Stereoparet kunde inte skapas",
+      "createUnknown": "Det är okänt om stereoparet skapades",
       "details": "Detaljer"
     },
     "pairBadge": "L/R-stereo",
     "pairModel": "2× {{model}}",
     "pairMembers": "Vänster: {{left}} · Höger: {{right}}",
     "dissolved": "Stereopar ”{{name}}” upplöst",
-    "dissolveFailed": "Stereoparet kunde inte upplösas"
+    "dissolveFailed": "Stereoparet kunde inte upplösas",
+    "failed": {
+      "repair": "Stereoparet kunde inte repareras.",
+      "dissolve": "Stereoparet kunde inte lösas upp."
+    }
   },
   "dlna": {
     "servers": {

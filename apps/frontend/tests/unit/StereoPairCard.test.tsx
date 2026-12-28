@@ -23,11 +23,15 @@ const pair = (over: Partial<StereoPair> = {}): StereoPair => ({
   ...over,
 });
 
-const handlers = () => ({ onRename: vi.fn(), onDissolve: vi.fn(), onRepair: vi.fn() });
+const handlers = () => ({
+  onRename: vi.fn(async (name: string) => ({ name })),
+  onDissolve: vi.fn(),
+  onRepair: vi.fn(),
+});
 
 describe("StereoPairCard", () => {
   it("shows both speakers with their side and names no main speaker", () => {
-    render(<StereoPairCard pair={pair()} busy={false} {...handlers()} />);
+    render(<StereoPairCard pair={pair()} busy={null} {...handlers()} />);
 
     const items = screen.getAllByRole("listitem");
     expect(items).toHaveLength(2);
@@ -41,23 +45,26 @@ describe("StereoPairCard", () => {
 
   it("dissolves via the action button", () => {
     const h = handlers();
-    render(<StereoPairCard pair={pair()} busy={false} {...h} />);
+    render(<StereoPairCard pair={pair()} busy={null} {...h} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Dissolve" }));
 
     expect(h.onDissolve).toHaveBeenCalledTimes(1);
   });
 
-  it("renames on Enter and cancels on Escape", () => {
+  it("renames on Enter, cancels on Escape and gives the focus back to the name", async () => {
     const h = handlers();
-    render(<StereoPairCard pair={pair()} busy={false} {...h} />);
+    render(<StereoPairCard pair={pair()} busy={null} {...h} />);
 
     fireEvent.click(screen.getByRole("button", { name: /Office/ }));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Living room" } });
     fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
     expect(h.onRename).toHaveBeenCalledWith("Living room");
+    // the answered name shows before the list was read again
+    const name = await screen.findByRole("button", { name: /^Living room/ });
+    expect(name).toHaveFocus();
 
-    fireEvent.click(screen.getByRole("button", { name: /Office/ }));
+    fireEvent.click(name);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Other" } });
     fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" });
     expect(h.onRename).toHaveBeenCalledTimes(1);
@@ -67,7 +74,7 @@ describe("StereoPairCard", () => {
     const members = pair().members.map((m) =>
       m.role === "RIGHT" ? { ...m, reachable: false } : m
     );
-    render(<StereoPairCard pair={pair({ members })} busy={false} {...handlers()} />);
+    render(<StereoPairCard pair={pair({ members })} busy={null} {...handlers()} />);
 
     const button = screen.getByRole("button", { name: "Dissolve" });
     expect(button).toBeDisabled();
@@ -76,7 +83,7 @@ describe("StereoPairCard", () => {
 
   it("offers only repair on a degraded pair and blocks renaming", () => {
     const h = handlers();
-    render(<StereoPairCard pair={pair({ status: "degraded" })} busy={false} {...h} />);
+    render(<StereoPairCard pair={pair({ status: "degraded" })} busy={null} {...h} />);
 
     expect(screen.getByRole("alert")).toHaveTextContent("Only one speaker is paired");
     expect(screen.queryByRole("button", { name: "Dissolve" })).not.toBeInTheDocument();
@@ -90,7 +97,7 @@ describe("StereoPairCard", () => {
     render(
       <StereoPairCard
         pair={pair({ id: -1, status: "creating" })}
-        busy={false}
+        busy={null}
         progress={{ done: 2, total: 4 }}
         onShowProgress={onShowProgress}
         {...handlers()}
@@ -104,7 +111,7 @@ describe("StereoPairCard", () => {
   });
 
   it("marks pairs that were created outside OCT", () => {
-    render(<StereoPairCard pair={pair({ source: "device" })} busy={false} {...handlers()} />);
+    render(<StereoPairCard pair={pair({ source: "device" })} busy={null} {...handlers()} />);
 
     expect(screen.getByText("Imported")).toBeInTheDocument();
   });

@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import StereoPairSection from "../../src/components/StereoPairSection";
 import { ToastProvider } from "../../src/contexts/ToastContext";
+import { ApiError } from "../../src/api/types";
 import type { Device } from "../../src/api/devices";
 import type { StereoPair } from "../../src/api/stereoPairs";
 import type { StereoPairCreate } from "../../src/hooks/useStereoPairCreate";
@@ -21,6 +22,7 @@ const pairsState: StereoPairs = {
   error: null,
   reload: vi.fn(),
   busyId: null,
+  busyAction: null,
   renamePair: vi.fn().mockResolvedValue(undefined),
   dissolvePair: vi.fn().mockResolvedValue(undefined),
   repairPair: vi.fn().mockResolvedValue(undefined),
@@ -57,14 +59,14 @@ const st10 = (id: string, over: Partial<Device> = {}): Device => ({
   ...over,
 });
 
-const renderSection = (devices: Device[]) =>
-  render(
-    <MemoryRouter>
-      <ToastProvider>
-        <StereoPairSection devices={devices} />
-      </ToastProvider>
-    </MemoryRouter>
-  );
+const section = (devices: Device[]) => (
+  <MemoryRouter>
+    <ToastProvider>
+      <StereoPairSection devices={devices} />
+    </ToastProvider>
+  </MemoryRouter>
+);
+const renderSection = (devices: Device[]) => render(section(devices));
 
 const pair: StereoPair = {
   id: 7,
@@ -107,7 +109,10 @@ describe("StereoPairSection", () => {
     ]);
 
     expect(byTest("stereo-empty-setup")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Start setup/ })).toHaveAttribute("href", "/setup");
+    expect(screen.getByRole("link", { name: /Start setup/ })).toHaveAttribute(
+      "href",
+      "/setup-wizard?deviceId=A&mode=setup"
+    );
   });
 
   it("empty state: ready to create enables the button", () => {
@@ -140,11 +145,11 @@ describe("StereoPairSection", () => {
     renderSection([st10("A"), st10("B")]);
 
     expect(screen.getByRole("alert")).toHaveTextContent("Backend down");
-    fireEvent.click(screen.getByRole("button", { name: "Reload" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(pairsState.reload).toHaveBeenCalledTimes(1);
   });
 
-  it.each(["succeeded", "failed"] as const)(
+  it.each(["succeeded", "failed", "unknown"] as const)(
     "reloads the pair list when the create operation %s",
     (phase) => {
       pairsState.reload = vi.fn();
@@ -171,5 +176,83 @@ describe("StereoPairSection", () => {
     expect(byTest("stereo-pair")).toHaveTextContent("Speaker A + Speaker B");
     expect(byTest("stereo-status")).toHaveTextContent("Creating");
     expect(screen.getByRole("button", { name: /Create stereo pair/ })).toBeDisabled();
+  });
+
+  it("names the blocked speaker and its reason when too few are free (UA-113)", () => {
+    renderSection([st10("A"), st10("B", { stereo_ineligible_reason: "in_zone" })]);
+    const box = byTest("stereo-empty-blocked");
+    expect(box).toHaveTextContent("Speaker B");
+    expect(box).toHaveTextContent("In a zone");
+    expect(box).not.toHaveTextContent("Speaker A");
+  });
+
+  it("counts only the free speakers (UA-113)", () => {
+    renderSection([st10("A"), st10("B"), st10("C", { stereo_ineligible_reason: "offline" })]);
+    expect(byTest("stereo-empty-ready")).toHaveTextContent("2 SoundTouch 10");
+    expect(byTest("stereo-empty-ready")).toHaveTextContent("Speaker C");
+  });
+
+  it("keeps the pairs and says so when they could not be refreshed (UA-188)", () => {
+    pairsState.pairs = [pair];
+    pairsState.error = "Backend down";
+    renderSection([st10("A"), st10("B")]);
+    expect(byTest("stereo-pair")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("could not be refreshed");
+  });
+
+  it("shows a loading line while the pairs load (UA-152)", () => {
+    pairsState.isLoading = true;
+    renderSection([st10("A"), st10("B")]);
+    expect(screen.getByRole("status")).toHaveTextContent("Loading stereo pairs");
+  });
+
+  describe("repair (UA-032, UA-035)", () => {
+    const degraded: StereoPair = { ...pair, status: "degraded" };
+    const confirmation = () => screen.getByRole("alertdialog");
+    const unreachable = new ApiError("raw", {
+      status: 503,
+      code: "stereo_pair_device_unreachable",
+    });
+
+    it("on the card asks first, names both speakers and starts on Cancel", async () => {
+      pairsState.pairs = [degraded];
+      renderSection([st10("A"), st10("B")]);
+      fireEvent.click(screen.getByRole("button", { name: "Repair" }));
+      expect(pairsState.repairPair).not.toHaveBeenCalled();
+      expect(confirmation()).toHaveTextContent(/“Office”: Speaker A and Speaker B are reset/);
+      expect(within(confirmation()).getByRole("button", { name: "Cancel" })).toHaveFocus();
+      fireEvent.click(within(confirmation()).getByRole("button", { name: "Repair" }));
+      await waitFor(() => expect(pairsState.repairPair).toHaveBeenCalledWith(7));
+    });
+
+    it("on the card a failure is a message that names the action and the cause", async () => {
+      vi.mocked(pairsState.repairPair).mockRejectedValueOnce(unreachable);
+      pairsState.pairs = [degraded];
+      renderSection([st10("A"), st10("B")]);
+      fireEvent.click(screen.getByRole("button", { name: "Repair" }));
+      fireEvent.click(within(confirmation()).getByRole("button", { name: "Repair" }));
+      expect(
+        await screen.findByText(/could not be repaired\. A speaker does not respond/)
+      ).toBeInTheDocument();
+    });
+
+    it("in the dialog asks first and shows the failure there, not as a toast", async () => {
+      vi.mocked(pairsState.repairPair).mockRejectedValueOnce(unreachable);
+      const view = renderSection([st10("A"), st10("B")]);
+      fireEvent.click(screen.getByRole("button", { name: /Create stereo pair/ }));
+      createState = {
+        ...idleCreate,
+        phase: "failed",
+        pair: degraded,
+        error: { code: "stereo_pair_degraded", message: "raw" },
+      };
+      view.rerender(section([st10("A"), st10("B")]));
+      const dialog = document.querySelector<HTMLElement>("dialog.dlg--lg")!;
+      fireEvent.click(within(dialog).getByRole("button", { name: "Repair" }));
+      expect(pairsState.repairPair).not.toHaveBeenCalled();
+      fireEvent.click(within(confirmation()).getByRole("button", { name: "Repair" }));
+      expect(await within(dialog).findByText(/could not be repaired/)).toBeInTheDocument();
+      expect(document.querySelector(".toast")).toBeNull();
+    });
   });
 });

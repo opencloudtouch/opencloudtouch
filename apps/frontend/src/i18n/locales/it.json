@@ -1355,7 +1355,7 @@
     "createRunning": "È in corso la creazione di una coppia stereo.",
     "loading": "Caricamento delle coppie stereo",
     "errorLoading": "Impossibile caricare le coppie stereo",
-    "retry": "Ricarica",
+    "refreshFailed": "Impossibile aggiornare le coppie stereo. L'elenco potrebbe non essere attuale.",
     "empty": {
       "none": {
         "title": "Nessun altoparlante per coppie stereo",
@@ -1369,12 +1369,17 @@
         "title": "Altoparlanti non ancora configurati",
         "text": "Le coppie stereo richiedono altoparlanti configurati con OCT. Avvia la configurazione dei tuoi SoundTouch 10."
       },
+      "blocked": {
+        "title": "Non ci sono abbastanza SoundTouch 10 liberi",
+        "text": "Questi altoparlanti al momento non possono essere accoppiati:"
+      },
       "ready": {
         "title": "Ancora nessuna coppia stereo",
         "text": "{{count}} SoundTouch 10 possono essere uniti in una coppia stereo. Uno suona a sinistra, l'altro a destra."
       }
     },
     "openWizard": "Avvia la configurazione",
+    "openWizardNamed": "Avvia la configurazione: {{name}}",
     "status": {
       "active": "Attiva",
       "creating": "In creazione",
@@ -1387,6 +1392,7 @@
     "offline": "Offline",
     "members": "Altoparlanti della coppia stereo",
     "dissolve": "Scollega",
+    "dissolving": "Scollegamento …",
     "repair": "Ripara",
     "repairing": "Riparazione in corso",
     "renameLabel": "Nome della coppia stereo",
@@ -1394,11 +1400,13 @@
     "dissolveNeedsBoth": "Per sciogliere la coppia entrambi gli altoparlanti devono essere raggiungibili. {{name}} è offline.",
     "degradedTitle": "Solo un altoparlante è accoppiato",
     "degradedText": "La coppia non funziona correttamente. La riparazione riporta entrambi gli altoparlanti a uno stato pulito. Poi puoi ricreare la coppia stereo.",
-    "creatingText": "Creazione in corso.",
+    "duration": "Può richiedere fino a 2 minuti.",
     "showProgress": "Mostra avanzamento",
     "background": "Continua in background",
     "confirmDissolveTitle": "Sciogliere la coppia stereo?",
     "confirmDissolveMessage": "«{{name}}» verrà sciolta. {{left}} e {{right}} suoneranno di nuovo singolarmente.",
+    "confirmRepairTitle": "Riparare la coppia stereo?",
+    "confirmRepairMessage": "«{{name}}»: {{left}} e {{right}} vengono ripristinati e suonano singolarmente. Poi dovrai ricreare la coppia stereo.",
     "inPair": "In una coppia stereo",
     "defaultName": "{{left}} + {{right}}",
     "reason": {
@@ -1433,6 +1441,7 @@
       "successText": "{{left}} suona a sinistra, {{right}} a destra. Controlla la riproduzione tramite {{left}}.",
       "failedTitle": "La coppia stereo non è stata creata",
       "failedNothing": "Non è stato modificato nulla.",
+      "unknownTitle": "Risultato sconosciuto",
       "failedCode": "Codice errore: {{code}}",
       "degradedText": "Ripara la coppia in modo che entrambi gli altoparlanti possano essere usati di nuovo singolarmente.",
       "retry": "Riprova",
@@ -1459,18 +1468,25 @@
       "stereo_pair_marge_failed": "Gli altoparlanti non hanno accettato l'accoppiamento. Verifica che entrambi siano configurati con OCT.",
       "stereo_pair_verification_failed": "Non è stato possibile confermare l'accoppiamento. Non è stato modificato nulla, oppure l'operazione è stata annullata.",
       "stereo_pair_degraded": "L'accoppiamento non è riuscito e non è stato possibile annullarlo del tutto. Ripara la coppia.",
-      "stereo_pair_timeout": "Il server non ha terminato in tempo. Controlla l'elenco delle coppie stereo e riprova."
+      "stereo_pair_timeout": "Il server non ha terminato in tempo. Controlla l'elenco delle coppie stereo e riprova.",
+      "stereo_pair_connection_lost": "La connessione a OCT si è interrotta. Controlla nell'elenco delle coppie stereo se la coppia è stata creata.",
+      "internal_error": "Si è verificato un errore interno. Controlla l'elenco delle coppie stereo."
     },
     "toast": {
       "created": "Coppia stereo creata",
       "createFailed": "Impossibile creare la coppia stereo",
+      "createUnknown": "Non è chiaro se la coppia stereo sia stata creata",
       "details": "Dettagli"
     },
     "pairBadge": "Stereo L/R",
     "pairModel": "2× {{model}}",
     "pairMembers": "Sinistra: {{left}} · Destra: {{right}}",
     "dissolved": "Coppia stereo «{{name}}» sciolta",
-    "dissolveFailed": "Impossibile sciogliere la coppia stereo"
+    "dissolveFailed": "Impossibile sciogliere la coppia stereo",
+    "failed": {
+      "repair": "Impossibile riparare la coppia stereo.",
+      "dissolve": "Impossibile sciogliere la coppia stereo."
+    }
   },
   "dlna": {
     "servers": {

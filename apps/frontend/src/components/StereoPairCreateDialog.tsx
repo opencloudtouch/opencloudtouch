@@ -1,43 +1,40 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { TFunction } from "i18next";
+import { i18next } from "../i18n";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import type { Device } from "./DeviceSwiper";
-import type { IneligibleReason, OperationStepKey } from "../api/stereoPairs";
+import type { OperationStepKey, StereoPair } from "../api/stereoPairs";
 import type { StereoPairCreate } from "../hooks/useStereoPairCreate";
 import Modal from "./Modal";
-import { SideTile } from "./StereoPairCard";
+import { setupPath } from "../utils/setupPath";
+import { busyProps } from "../utils/busy";
+import { PAIR_NAME_MAX, SideTile } from "./StereoPairCard";
 import { Icon } from "./Icon";
 import "./StereoPairCreateDialog.css";
 
 const STEP_KEYS: OperationStepKey[] = ["preflight", "create_left", "create_right", "verify"];
-const STEP_DEFAULTS: Record<OperationStepKey, string> = {
-  preflight: "Lautsprecher prüfen",
-  create_left: "Auf dem linken Lautsprecher einrichten",
-  create_right: "Auf dem rechten Lautsprecher einrichten",
-  verify: "Ergebnis prüfen",
-};
-const REASON_DEFAULTS: Record<Exclude<IneligibleReason, null | "not_capable">, string> = {
-  not_provisioned: "Nicht mit OCT eingerichtet",
-  offline: "Offline",
-  in_zone: "In einer Zone",
-  in_pair: "In einem Stereopaar",
-};
-const ERROR_DEFAULTS: Record<string, string> = {
-  stereo_pair_device_not_capable:
-    "Ein Lautsprecher unterstützt keine Stereopaare. Nur der SoundTouch 10 kann ein Paar bilden.",
-  stereo_pair_device_not_provisioned:
-    "Mindestens ein Lautsprecher ist nicht mit OCT eingerichtet. Starte zuerst die Einrichtung.",
-  stereo_pair_device_in_zone:
-    "Mindestens ein Lautsprecher ist Teil einer Zone. Löse die Zone zuerst auf.",
-  stereo_pair_device_in_pair: "Mindestens ein Lautsprecher ist schon in einem Stereopaar.",
-  stereo_pair_device_unreachable:
-    "Ein Lautsprecher antwortet nicht. Prüfe Strom und WLAN und versuche es erneut.",
-  stereo_pair_marge_failed:
-    "Die Lautsprecher haben die Kopplung nicht angenommen. Prüfe, ob beide mit OCT eingerichtet sind.",
-  stereo_pair_verification_failed:
-    "Die Kopplung konnte nicht bestätigt werden. Es wurde nichts geändert oder der Vorgang wurde zurückgenommen.",
-};
+/** Codes of checks that OCT makes before it changes anything on a speaker. */
+const REFUSED_BEFORE_CHANGE = new Set([
+  "stereo_pair_device_not_capable",
+  "stereo_pair_device_not_provisioned",
+  "stereo_pair_device_in_zone",
+  "stereo_pair_device_in_pair",
+]);
+
+/** Only then may the dialog say that nothing was changed. */
+function nothingChanged({ phase, error, steps }: StereoPairCreate): boolean {
+  if (phase !== "failed" || !error) return false;
+  if (REFUSED_BEFORE_CHANGE.has(error.code)) return true;
+  const onlyChecked = steps.every((s) => s.key === "preflight" || s.state === "waiting");
+  return error.code === "stereo_pair_device_unreachable" && onlyChecked;
+}
+
+/** Translated text of the result; the server's own text is never shown. */
+function errorText(t: TFunction, code: string): string {
+  const key = [`stereo.err.${code}`, `errors.api.${code}`].find((k) => i18next.exists(k));
+  return t(key ?? "errors.api.unknown");
+}
 
 type Selection = string[]; // [left, right]
 
@@ -53,7 +50,7 @@ function swapSelection(s: Selection): Selection {
 
 function pairDefaultName(t: TFunction, left?: Device, right?: Device): string {
   if (!left || !right) return "";
-  return t("stereo.defaultName", "{{left}} + {{right}}", { left: left.name, right: right.name });
+  return t("stereo.defaultName", { left: left.name, right: right.name });
 }
 
 function firmwareMismatch(left?: Device, right?: Device): boolean {
@@ -67,7 +64,9 @@ interface Props {
   devices: Device[];
   create: StereoPairCreate;
   repairing: boolean;
-  onRepair: (pairId: number) => void;
+  /** why the last repair failed */
+  repairError?: string | null;
+  onRepair: (pair: StereoPair) => void;
 }
 
 function PickStep({
@@ -87,14 +86,11 @@ function PickStep({
   return (
     <fieldset className="sp-pick">
       <legend className="sp-pick-legend">
-        {t("stereo.dlg.pickLegend", "Wähle zwei Lautsprecher")}
+        <h3 className="ui-h3" tabIndex={-1} data-step-title>
+          {t("stereo.dlg.pickLegend")}
+        </h3>
       </legend>
-      <p className="sp-reason">
-        {t(
-          "stereo.dlg.pickHint",
-          "Nur SoundTouch 10, die mit OCT eingerichtet sind, können ein Paar bilden."
-        )}
-      </p>
+      <p className="sp-reason">{t("stereo.dlg.pickHint")}</p>
       <div className="sp-pick-list">
         {candidates.map((d) => {
           const reason = d.stereo_ineligible_reason;
@@ -110,7 +106,7 @@ function PickStep({
             >
               <input
                 id={checkId}
-                className="ui-check sp-check"
+                className="ui-check mr-dev-check sp-check"
                 type="checkbox"
                 checked={isSel}
                 disabled={blocked}
@@ -128,14 +124,18 @@ function PickStep({
                       <span className="ui-badge-icon" aria-hidden="true">
                         {reasonKey === "offline" ? Icon.WifiOff(14) : Icon.Alert(14)}
                       </span>
-                      {t(`stereo.reason.${reasonKey}`, REASON_DEFAULTS[reasonKey])}
+                      {t(`stereo.reason.${reasonKey}`)}
                     </span>
                   )}
                 </div>
               </div>
               {reason === "not_provisioned" && (
-                <Link className="btn btn-ghost mr-star sp-wizard-link" to="/setup">
-                  {t("stereo.openWizard", "Einrichtung starten")}
+                <Link
+                  className="btn btn-outline btn-sm sp-wizard-link"
+                  to={setupPath(d.device_id)}
+                  aria-label={t("stereo.openWizardNamed", { name: d.name })}
+                >
+                  {t("stereo.openWizard")}
                 </Link>
               )}
             </div>
@@ -143,7 +143,7 @@ function PickStep({
         })}
       </div>
       <output id={countId} className="sp-count">
-        {t("stereo.dlg.pickCount", "{{count}} von 2 ausgewählt", { count: selected.length })}
+        {t("stereo.dlg.pickCount", { count: selected.length })}
       </output>
     </fieldset>
   );
@@ -171,10 +171,10 @@ function SidesStep({
   return (
     <>
       <div className="sp-sides">
-        <h3 className="ui-h3">{t("stereo.dlg.sidesTitle", "Welcher Lautsprecher steht wo?")}</h3>
-        <p className="sp-reason">
-          {t("stereo.dlg.sidesHint", "Links und rechts, wie du vor den Lautsprechern stehst.")}
-        </p>
+        <h3 className="ui-h3" tabIndex={-1} data-step-title>
+          {t("stereo.dlg.sidesTitle")}
+        </h3>
+        <p className="sp-reason">{t("stereo.dlg.sidesHint")}</p>
       </div>
       <div className="sp-slots">
         {[
@@ -185,7 +185,7 @@ function SidesStep({
             <div className="sp-slot-head">
               <SideTile role={role} />
               <span className="sp-slot-label">
-                {role === "LEFT" ? t("stereo.left", "Links") : t("stereo.right", "Rechts")}
+                {role === "LEFT" ? t("stereo.left") : t("stereo.right")}
               </span>
             </div>
             <span className="sp-slot-name">{dev.name}</span>
@@ -196,7 +196,7 @@ function SidesStep({
           <span className="sp-swap-icon" aria-hidden="true">
             {Icon.ArrowLeftRight(18)}
           </span>
-          <span>{t("stereo.dlg.swap", "Seiten tauschen")}</span>
+          <span>{t("stereo.dlg.swap")}</span>
         </button>
       </div>
       <div className="wz-status mr-info">
@@ -204,12 +204,7 @@ function SidesStep({
           {Icon.Info(22)}
         </span>
         <div className="wz-status-body">
-          <p>
-            {t(
-              "stereo.dlg.masterHint",
-              "Für das Paar gelten die Presets des linken Lautsprechers."
-            )}
-          </p>
+          <p>{t("stereo.dlg.masterHint")}</p>
         </div>
       </div>
       {mismatch && (
@@ -218,19 +213,13 @@ function SidesStep({
             {Icon.Alert(22)}
           </span>
           <div className="wz-status-body">
-            <p>
-              {t(
-                "stereo.dlg.firmwareWarn",
-                "Die Firmware-Versionen unterscheiden sich ({{left}} und {{right}}). Du kannst das Stereopaar trotzdem erstellen.",
-                { left: left.firmware, right: right.firmware }
-              )}
-            </p>
+            <p>{t("stereo.dlg.firmwareWarn", { left: left.firmware, right: right.firmware })}</p>
           </div>
         </output>
       )}
       <div className="ui-field">
         <label htmlFor={nameId} className="ui-label">
-          {t("stereo.dlg.nameLabel", "Name (optional)")}
+          {t("stereo.dlg.nameLabel")}
         </label>
         <input
           id={nameId}
@@ -238,12 +227,10 @@ function SidesStep({
           value={name}
           onChange={(e) => onNameChange(e.target.value)}
           placeholder={defaultName}
-          maxLength={40}
+          maxLength={PAIR_NAME_MAX}
           autoComplete="off"
         />
-        <p className="ui-field-hint">
-          {t("stereo.dlg.nameHint", "Ohne Eingabe: {{name}}", { name: defaultName })}
-        </p>
+        <p className="ui-field-hint">{t("stereo.dlg.nameHint", { name: defaultName })}</p>
       </div>
     </>
   );
@@ -256,22 +243,24 @@ function RunningPanel({ create }: Readonly<{ create: StereoPairCreate }>) {
   return (
     <>
       <div className="sp-run-head">
-        <h3 className="ui-h3">{t("stereo.dlg.runningTitle", "Stereopaar wird erstellt")}</h3>
+        <h3 className="ui-h3" tabIndex={-1} data-step-title>
+          {t("stereo.dlg.runningTitle")}
+        </h3>
         <p className="sp-reason">
-          {t("stereo.dlg.runningHint", "Lass beide Lautsprecher eingeschaltet.")}
+          {t("stereo.dlg.runningHint")} {t("stereo.duration")}
         </p>
       </div>
       <progress
         className="sp-bar"
-        aria-label={t("stereo.dlg.runningTitle", "Stereopaar wird erstellt")}
+        aria-label={t("stereo.dlg.runningTitle")}
         max={STEP_KEYS.length}
         value={doneCount}
       />
       <output className="visually-hidden">
         {current
-          ? t("stereo.dlg.stepAnn", "Schritt {{n}} von 4: {{label}}", {
+          ? t("stereo.dlg.stepAnn", {
               n: STEP_KEYS.indexOf(current.key) + 1,
-              label: t(`stereo.step.${current.key}`, STEP_DEFAULTS[current.key]),
+              label: t(`stereo.step.${current.key}`),
             })
           : ""}
       </output>
@@ -288,61 +277,52 @@ function SucceededPanel({ create }: Readonly<{ create: StereoPairCreate }>) {
       </span>
       <div className="wz-status-body">
         <h3 className="wz-status-title">
-          {t("stereo.dlg.successTitle", "Stereopaar „{{name}}“ ist aktiv", {
+          {t("stereo.dlg.successTitle", {
             name: create.pair?.name ?? create.request?.defaultName,
           })}
         </h3>
         <p>
-          {t(
-            "stereo.dlg.successText",
-            "{{left}} spielt links, {{right}} rechts. Steuere die Wiedergabe über {{left}}.",
-            { left: create.request?.leftName, right: create.request?.rightName }
-          )}
+          {t("stereo.dlg.successText", {
+            left: create.request?.leftName,
+            right: create.request?.rightName,
+          })}
         </p>
       </div>
     </output>
   );
 }
 
+/** The operation did not succeed, or its result did not arrive. */
 function FailedPanel({
   create,
   degraded,
-}: Readonly<{ create: StereoPairCreate; degraded: boolean }>) {
+  repairError,
+}: Readonly<{ create: StereoPairCreate; degraded: boolean; repairError?: string | null }>) {
   const { t } = useTranslation();
-  const errorText = create.error
-    ? t(
-        `stereo.err.${create.error.code}`,
-        ERROR_DEFAULTS[create.error.code] ?? create.error.message
-      )
-    : "";
+  const warning = degraded || create.phase === "unknown";
+  let title = t("stereo.dlg.failedTitle");
+  if (degraded) title = t("stereo.degradedTitle");
+  else if (create.phase === "unknown") title = t("stereo.dlg.unknownTitle");
   return (
     <div
-      className={`wz-status ${degraded ? "wz-status--warning" : "wz-status--error"}`}
+      className={`wz-status ${warning ? "wz-status--warning" : "wz-status--error"}`}
       role="alert"
     >
       <span className="wz-icon" aria-hidden="true">
-        {degraded ? Icon.Alert(24) : Icon.CircleX(24)}
+        {warning ? Icon.Alert(24) : Icon.CircleX(24)}
       </span>
       <div className="wz-status-body">
-        <h3 className="wz-status-title">
-          {degraded
-            ? t("stereo.degradedTitle", "Nur ein Lautsprecher ist gekoppelt")
-            : t("stereo.dlg.failedTitle", "Das Stereopaar wurde nicht erstellt")}
-        </h3>
-        <p>{errorText}</p>
-        <p>
-          {degraded
-            ? t(
-                "stereo.dlg.degradedText",
-                "Repariere das Paar, damit beide Lautsprecher wieder einzeln nutzbar sind."
-              )
-            : t("stereo.dlg.failedNothing", "Es wurde nichts geändert.")}
-        </p>
+        <h3 className="wz-status-title">{title}</h3>
+        {create.error && <p>{errorText(t, create.error.code)}</p>}
+        {degraded && <p>{t("stereo.dlg.degradedText")}</p>}
+        {nothingChanged(create) && <p>{t("stereo.dlg.failedNothing")}</p>}
         {create.error && (
-          <p className="sp-code">
-            {t("stereo.dlg.failedCode", "Fehlercode: {{code}}", {
-              code: create.error.code,
-            })}
+          <p className="sp-code">{t("stereo.dlg.failedCode", { code: create.error.code })}</p>
+        )}
+        {repairError && (
+          <p className="ui-field-error">
+            {Icon.CircleX(16)}
+            <span>{repairError}</span>
           </p>
         )}
       </div>
@@ -350,37 +330,43 @@ function FailedPanel({
   );
 }
 
-function RunStep({ create, degraded }: Readonly<{ create: StereoPairCreate; degraded: boolean }>) {
+function RunStep({
+  create,
+  degraded,
+  repairError,
+}: Readonly<{ create: StereoPairCreate; degraded: boolean; repairError?: string | null }>) {
   const { t } = useTranslation();
+  // Only what happened: no line for a step that has not run, and none that "runs" without news
+  const steps = create.steps.filter(
+    (s) => s.state !== "waiting" && !(s.state === "running" && create.phase === "unknown")
+  );
   return (
     <div className="sp-run">
       {create.phase === "running" && <RunningPanel create={create} />}
       {create.phase === "succeeded" && <SucceededPanel create={create} />}
-      {create.phase === "failed" && <FailedPanel create={create} degraded={degraded} />}
-
-      <ol className="sp-ops" aria-label={t("stereo.dlg.stepsLabel", "Schritte")}>
-        {create.steps.map((s) => (
-          <li key={s.key} className={`sp-op sp-op--${s.state}`}>
-            <span className="sp-op-icon" aria-hidden="true">
-              {s.state === "running" && <span className="wz-spinner" />}
-              {s.state === "done" && Icon.CircleCheck(22)}
-              {s.state === "failed" && Icon.CircleX(22)}
-              {s.state === "waiting" && <span className="sp-ring" />}
-            </span>
-            <span className="sp-op-label">{t(`stereo.step.${s.key}`, STEP_DEFAULTS[s.key])}</span>
-            <span className="sp-op-state">{t(`stereo.stepState.${s.state}`, s.state)}</span>
-          </li>
-        ))}
-      </ol>
-
-      {create.phase === "running" && (
-        <p className="sp-reason">
-          {t(
-            "stereo.dlg.backgroundHint",
-            "Du kannst das Fenster schließen. Das Paar erscheint dann mit dem Status „Wird erstellt“."
-          )}
-        </p>
+      {(create.phase === "failed" || create.phase === "unknown") && (
+        <FailedPanel create={create} degraded={degraded} repairError={repairError} />
       )}
+
+      {steps.length > 0 && (
+        <ol className="sp-ops" aria-label={t("stereo.dlg.stepsLabel")}>
+          {steps.map((s) => (
+            <li key={s.key} className={`sp-op sp-op--${s.state}`}>
+              <span className="sp-op-icon" aria-hidden="true">
+                {s.state === "running" && Icon.Clock(22)}
+                {s.state === "done" && Icon.CircleCheck(22)}
+                {s.state === "failed" && Icon.CircleX(22)}
+              </span>
+              <span className="sp-op-text">
+                <span className="sp-op-label">{t(`stereo.step.${s.key}`)}</span>
+                <span className="sp-op-state">{t(`stereo.stepState.${s.state}`)}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {create.phase === "running" && <p className="sp-reason">{t("stereo.dlg.backgroundHint")}</p>}
     </div>
   );
 }
@@ -397,7 +383,7 @@ function FailedActions({
   create: StereoPairCreate;
   degraded: boolean;
   repairing: boolean;
-  onRepair: (pairId: number) => void;
+  onRepair: (pair: StereoPair) => void;
   onStart: () => void;
   onBackToSides: () => void;
   onCloseAndRestart: () => void;
@@ -407,30 +393,29 @@ function FailedActions({
   return (
     <>
       <button type="button" className="btn btn-secondary" onClick={onCloseAndRestart}>
-        {t("common.close", "Schließen")}
+        {t("common.close")}
       </button>
       {degraded && pair ? (
         <button
           type="button"
           className="btn btn-primary"
-          disabled={repairing}
-          aria-busy={repairing || undefined}
-          onClick={() => onRepair(pair.id)}
+          {...busyProps(repairing)}
+          onClick={() => {
+            if (!repairing) onRepair(pair);
+          }}
           data-autofocus
         >
           {repairing ? <span className="ui-spin">{Icon.Loader(18)}</span> : Icon.Wrench(18)}
-          <span>
-            {repairing ? t("stereo.repairing", "Wird repariert") : t("stereo.repair", "Reparieren")}
-          </span>
+          <span>{repairing ? t("stereo.repairing") : t("stereo.repair")}</span>
         </button>
       ) : (
         <>
           <button type="button" className="btn btn-secondary" onClick={onBackToSides}>
-            {t("stereo.dlg.back", "Zurück")}
+            {t("stereo.dlg.back")}
           </button>
           <button type="button" className="btn btn-primary" onClick={onStart} data-autofocus>
             {Icon.RefreshCw(18)}
-            <span>{t("stereo.dlg.retry", "Erneut versuchen")}</span>
+            <span>{t("stereo.dlg.retry")}</span>
           </button>
         </>
       )}
@@ -441,16 +426,14 @@ function FailedActions({
 function StepLine({ step, descId }: Readonly<{ step: 1 | 2 | 3; descId: string }>) {
   const { t } = useTranslation();
   const stepLabels = {
-    1: t("stereo.dlg.step1", "Lautsprecher wählen"),
-    2: t("stereo.dlg.step2", "Seiten zuweisen"),
-    3: t("stereo.dlg.step3", "Erstellen"),
+    1: t("stereo.dlg.step1"),
+    2: t("stereo.dlg.step2"),
+    3: t("stereo.dlg.step3"),
   };
   return (
     <div className="sp-stepline">
       <p id={descId} className="sp-stepline-text">
-        <span className="sp-stepline-num">
-          {t("stereo.dlg.stepOf", "Schritt {{current}} von 3", { current: step })}
-        </span>
+        <span className="sp-stepline-num">{t("stereo.dlg.stepOf", { current: step })}</span>
         <span aria-hidden="true"> · </span>
         <span>{stepLabels[step]}</span>
       </p>
@@ -472,6 +455,7 @@ export default function StereoPairCreateDialog({
   devices,
   create,
   repairing,
+  repairError,
   onRepair,
 }: Readonly<Props>) {
   const { t } = useTranslation();
@@ -493,15 +477,17 @@ export default function StereoPairCreateDialog({
   const running = create.phase !== "idle";
   const step: 1 | 2 | 3 = running ? 3 : localStep;
 
-  // The buttons of the old step are gone after a step change: move focus to the primary action of the new one
-  // (Modal only focuses [data-autofocus] when it opens). Step 1 has none enabled, focus then stays on the close button.
+  // After a step change the button that was pressed is gone. The focus goes to the title of the new
+  // step, so nothing of its content is skipped; a result has one next action, which gets it.
+  const view = step === 3 ? create.phase : `step${step}`;
+  const shownViewRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!open) return;
-    bodyRef.current
-      ?.closest("dialog")
-      ?.querySelector<HTMLElement>("[data-autofocus]:not([disabled])")
-      ?.focus();
-  }, [open, step, create.phase]);
+    const changed = shownViewRef.current !== null && shownViewRef.current !== view;
+    shownViewRef.current = open ? view : null;
+    if (!open || !changed) return; // on opening Modal places the focus
+    const dialog = bodyRef.current?.closest("dialog");
+    dialog?.querySelector<HTMLElement>("[data-autofocus], [data-step-title]")?.focus();
+  }, [open, view]);
 
   const toggle = (id: string) => setSelected((s) => toggleSelection(s, id));
   const start = () => {
@@ -531,28 +517,20 @@ export default function StereoPairCreateDialog({
   };
   const degraded = create.phase === "failed" && create.pair?.status === "degraded";
 
+  const closeLabel = t(create.phase === "running" ? "stereo.background" : "common.close");
+
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      size="lg"
-      labelledBy={titleId}
-      describedBy={descId}
-      closeOnBackdrop={false}
-    >
+    <Modal open={open} onClose={onClose} size="lg" labelledBy={titleId} describedBy={descId}>
       <div className="dlg-head">
         <h2 id={titleId} className="dlg-title">
-          {t("stereo.create", "Stereopaar erstellen")}
+          {t("stereo.create")}
         </h2>
         <button
           type="button"
           className="btn btn-ghost btn-icon dlg-close"
           onClick={onClose}
-          aria-label={
-            running && create.phase === "running"
-              ? t("stereo.background", "Im Hintergrund fortsetzen")
-              : t("common.close", "Schließen")
-          }
+          title={closeLabel}
+          aria-label={closeLabel}
         >
           {Icon.X(22)}
         </button>
@@ -581,14 +559,14 @@ export default function StereoPairCreateDialog({
             nameId={nameId}
           />
         )}
-        {step === 3 && <RunStep create={create} degraded={degraded} />}
+        {step === 3 && <RunStep create={create} degraded={degraded} repairError={repairError} />}
       </div>
 
       <div className="dlg-actions">
         {step === 1 && (
           <>
             <button type="button" className="btn btn-secondary" onClick={onClose}>
-              {t("common.cancel", "Abbrechen")}
+              {t("common.cancel")}
             </button>
             <button
               type="button"
@@ -596,24 +574,24 @@ export default function StereoPairCreateDialog({
               disabled={selected.length < 2}
               onClick={() => setLocalStep(2)}
             >
-              {t("stereo.dlg.next", "Weiter")}
+              {t("stereo.dlg.next")}
             </button>
           </>
         )}
         {step === 2 && (
           <>
             <button type="button" className="btn btn-secondary" onClick={() => setLocalStep(1)}>
-              {t("stereo.dlg.back", "Zurück")}
+              {t("stereo.dlg.back")}
             </button>
-            <button type="button" className="btn btn-primary" onClick={start} data-autofocus>
+            <button type="button" className="btn btn-primary" onClick={start}>
               {Icon.Plus(18)}
-              <span>{t("stereo.create", "Stereopaar erstellen")}</span>
+              <span>{t("stereo.create")}</span>
             </button>
           </>
         )}
         {step === 3 && create.phase === "running" && (
-          <button type="button" className="btn btn-secondary" onClick={onClose} data-autofocus>
-            {t("stereo.background", "Im Hintergrund fortsetzen")}
+          <button type="button" className="btn btn-secondary" onClick={onClose}>
+            {t("stereo.background")}
           </button>
         )}
         {step === 3 && create.phase === "succeeded" && (
@@ -623,7 +601,17 @@ export default function StereoPairCreateDialog({
             onClick={closeAndRestart}
             data-autofocus
           >
-            {t("stereo.dlg.done", "Fertig")}
+            {t("stereo.dlg.done")}
+          </button>
+        )}
+        {step === 3 && create.phase === "unknown" && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={closeAndRestart}
+            data-autofocus
+          >
+            {t("common.close")}
           </button>
         )}
         {step === 3 && create.phase === "failed" && (

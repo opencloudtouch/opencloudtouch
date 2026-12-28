@@ -1,4 +1,4 @@
-/* sp-: stereo pairs. Pair card parts and the shared L/R tile. Zone-name editing reuses zn-title / zn-name / zn-icon / zn-actions. */
+/* sp-: stereo pairs. Pair card parts and the shared L/R tile. The head and the actions reuse zn-head / zn-icon / zn-actions. */
 .sp-side {
   flex: none;
   box-sizing: border-box;
@@ -39,12 +39,6 @@
 .sp-card--degraded {
   border-color: var(--warning-color);
 }
-.sp-card-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
 .sp-chips {
   display: flex;
   flex-wrap: wrap;
@@ -52,7 +46,7 @@
 }
 .sp-members {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: var(--space-sm);
   margin: 0;
   padding: 0;
@@ -78,7 +72,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  flex: 1 1 100px;
+  flex: 1 1 8em; /* large text: the offline badge moves below the name */
   min-width: 0;
 }
 .sp-member-role {
@@ -128,12 +122,6 @@
 }
 .sp-degraded .mr-info-title {
   margin: 0 0 var(--space-xs);
-}
-.sp-card .zn-name:disabled {
-  cursor: default;
-}
-.sp-card .zn-name:disabled .zn-name-icon {
-  display: none;
 }
 
 /* device card: partner row under the header (re-uses dv-zone-row) */

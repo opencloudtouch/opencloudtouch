@@ -45,10 +45,6 @@
 }
 .sp-pick-legend {
   padding: 0;
-  font-size: var(--fs-h3);
-  font-weight: var(--font-weight-bold);
-  line-height: 1.3;
-  color: var(--color-text-primary);
 }
 .sp-pick-list {
   display: grid;
@@ -61,29 +57,15 @@
   line-height: 1.4;
   color: var(--text-primary);
 }
-/* the design-system box (ui-check, 22 px) centred in the 44 px column; ::before widens the hit area to 44 px */
-.sp-check {
-  position: relative;
-  z-index: 1;
-  grid-column: 1;
-  grid-row: 1;
-  margin: 11px;
-}
-.sp-check::before {
-  content: "";
-  position: absolute;
-  inset: -11px;
-}
+/* only in the column of the name: across both columns it would take the width away from the name */
 .sp-wizard-link {
-  grid-column: 2 / -1;
+  position: relative;
+  z-index: 1; /* above the stretched label of the card */
+  grid-column: 2;
   grid-row: 2;
   justify-self: start;
-  margin: 0 0 0 -12px;
-  min-height: var(--touch-target-min);
-  color: var(--primary-text);
-}
-.mr-dev:has(.sp-wizard-link) {
-  grid-template-rows: auto auto;
+  margin: var(--space-xs) 0 0;
+  text-align: left;
 }
 
 /* step 2 */
@@ -95,15 +77,15 @@
 .sp-sides .ui-h3 {
   margin: 0;
 }
+/* left, swap, right in one row; stacked on phones and when large text needs the room (basis in em) */
 .sp-slots {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  grid-template-areas: "left swap right";
+  display: flex;
+  flex-wrap: wrap;
   gap: 12px;
-  align-items: stretch;
+  font-size: var(--fs-lg);
 }
 .sp-slot {
-  grid-area: left;
+  flex: 1 1 12em;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -116,7 +98,7 @@
   background: var(--color-bg-card);
 }
 .sp-slot--right {
-  grid-area: right;
+  order: 2;
 }
 .sp-slot-head {
   display: flex;
@@ -138,17 +120,22 @@
 .sp-slot .mr-dev-model {
   margin-top: -2px;
 }
+/* between the two sides, as the arrow shows */
 .sp-swap {
-  grid-area: swap;
+  order: 1;
   align-self: center;
+  margin: 0 auto;
 }
 @media (max-width: 600px) {
   .sp-slots {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "left" "swap" "right";
+    flex-direction: column;
+  }
+  .sp-slot {
+    flex-basis: auto;
   }
   .sp-swap {
-    justify-self: stretch;
+    align-self: stretch;
+    margin: 0;
   }
   .sp-swap-icon {
     display: flex;
@@ -180,8 +167,7 @@
   list-style: none;
 }
 .sp-op {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
   gap: 12px;
   min-height: 52px;
@@ -191,7 +177,17 @@
 .sp-op:last-child {
   border-bottom: 1px solid var(--border-color);
 }
+/* label and state: the state goes under the label when both do not fit side by side */
+.sp-op-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+}
 .sp-op-icon {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -202,21 +198,12 @@
   width: 20px;
   height: 20px;
 }
-.sp-ring {
-  box-sizing: border-box;
-  width: 16px;
-  height: 16px;
-  border: 2px dashed var(--ui-control-border);
-  border-radius: 50%;
-}
 .sp-op-label {
+  flex: 1 1 auto;
   font-size: var(--fs-body);
   line-height: 1.35;
   color: var(--color-text-primary);
   overflow-wrap: anywhere;
-}
-.sp-op--waiting .sp-op-label {
-  color: var(--color-text-secondary);
 }
 .sp-op--done .sp-op-icon {
   color: var(--color-success);
@@ -229,15 +216,8 @@
   font-weight: var(--font-weight-bold);
 }
 .sp-op-state {
-  min-width: 7.5em;
-  text-align: right;
   font-size: var(--fs-small);
   color: var(--color-text-secondary);
-}
-@media (max-width: 400px) {
-  .sp-op-state {
-    min-width: 0;
-  }
 }
 .sp-code {
   font-family: var(--font-mono);
@@ -250,8 +230,5 @@
   }
   .sp-stepline-seg--on {
     background: Highlight;
-  }
-  .sp-ring {
-    border-color: CanvasText;
   }
 }
