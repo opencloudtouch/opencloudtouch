@@ -13,8 +13,9 @@ import {
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router";
 import { HAS_TUNEIN_SUPPORT } from "../config/capabilities";
-import { getErrorMessage, parseApiError } from "../api/types";
+import { getErrorMessage, isApiErrorInstance, parseApiError } from "../api/types";
 import { getAvatarColor, getStationInitials } from "../utils/stationAvatar";
 import StationDetail, { type StationDetailData } from "./StationDetail";
 import EmptyNotice from "./EmptyNotice";
@@ -203,8 +204,9 @@ type PlayStatus =
       dlna?: DlnaStart;
     }
   | { state: "playing"; key: string; name: string }
-  /** `check`: a DLNA start without a known cause; OCT asks the server why, then drops it. */
-  | { state: "failed"; key: string; message: string; check?: DlnaStart };
+  /** `check`: a DLNA start without a known cause; OCT asks the server why, then drops it.
+   * `notSetUp`: only the setup of the speaker helps, so the dock leads there. */
+  | { state: "failed"; key: string; message: string; check?: DlnaStart; notSetUp?: boolean };
 
 /** The DLNA object a start asked for: OCT asks the server about it after a failure. */
 interface DlnaStart {
@@ -248,7 +250,7 @@ function failedStart(
   const message = withSetUpHint(t(failedStartKey(play, code)), t, notSetUp);
   const known = notSetUp || (code !== undefined && FORMAT_CODES.has(code));
   const check = known ? undefined : play.dlna;
-  return { state: "failed", key: play.key, message, ...(check ? { check } : {}) };
+  return { state: "failed", key: play.key, message, notSetUp, ...(check ? { check } : {}) };
 }
 
 /** The message for a cause found after the failure; null keeps the plain one. */
@@ -274,7 +276,12 @@ function startedPlay(
 }
 
 function failedPlay(t: TFunction, err: unknown, key: string): PlayStatus {
-  return { state: "failed", key, message: getDeviceActionError(t, err, "browse.failedText") };
+  return {
+    state: "failed",
+    key,
+    message: getDeviceActionError(t, err, "browse.failedText"),
+    notSetUp: isApiErrorInstance(err) && err.code === "speaker_not_set_up",
+  };
 }
 
 /** Accepted is not audible: "playing" waits for the speaker's PLAY_STATE of the requested item. */
@@ -892,45 +899,45 @@ function dockText(play: PlayStatus | null, t: TFunction, device: string): string
   });
 }
 
-/** Fixed status area of the play mode: the content above never moves when the state changes. */
-/** Icon of the dock line: buffered stream, starting playback or a plain hint. */
+/** Icon of the dock line: buffered stream, starting playback or a plain hint. The spinner of a
+ * start is in the button that was pressed. */
 function DockIcon({ play }: Readonly<{ play: PlayStatus | null }>) {
-  if (play?.state === "starting" && play.buffered) {
-    return (
-      <span className="rs-dock-info" aria-hidden="true">
-        {Icon.Equalizer(20)}
-      </span>
-    );
-  }
-  if (play) return <span className="wz-spinner" aria-hidden="true" />;
+  let icon = Icon.Info(20);
+  if (play) icon = play.state === "starting" && play.buffered ? Icon.Equalizer(20) : Icon.Play(20);
   return (
     <span className="rs-dock-info" aria-hidden="true">
-      {Icon.Info(20)}
+      {icon}
     </span>
   );
 }
 
-function PlayDock({
-  device,
-  play,
-  onRetry,
-}: Readonly<{ device: string; play: PlayStatus | null; onRetry: () => void }>) {
+interface PlayDockProps {
+  device: string;
+  play: PlayStatus | null;
+  onRetry: () => void;
+  /** The setup wizard of this speaker, for a speaker that is not set up */
+  setupPath: string;
+  /** Called when the user leaves the dialog for the setup */
+  onLeave?: () => void;
+}
+
+/** Fixed status area of the play mode: the content above never moves when the state changes. */
+function PlayDock({ device, play, onRetry, setupPath, onLeave }: Readonly<PlayDockProps>) {
   const { t } = useTranslation();
   if (play?.state === "failed") {
     return (
       <div className="rs-dock">
-        <div className="wz-status wz-status--error" role="alert">
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.CircleX(22)}
-          </span>
-          <div className="wz-status-body">
-            <span className="wz-status-title">{t("browse.failedTitle")}</span>
-            <span className="wz-status-text">{play.message}</span>
-          </div>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={onRetry}>
-            {Icon.Rotate(16)} {t("common.retry")}
-          </button>
-        </div>
+        <LoadError
+          variant="inline"
+          title={t("browse.failedTitle")}
+          message={play.message}
+          onRetry={onRetry}
+        />
+        {play.notSetUp && (
+          <Link className="ui-link rs-dock-setup" to={setupPath} onClick={onLeave}>
+            {t("browse.startSetup")}
+          </Link>
+        )}
       </div>
     );
   }
@@ -1412,9 +1419,21 @@ function CloseButton({
   );
 }
 
+/** The page behind "Start setup". */
+const setupWizardPath = (deviceId = "") =>
+  `/setup-wizard?deviceId=${encodeURIComponent(deviceId)}&mode=setup`;
+
 function DialogDock({ d }: Readonly<{ d: Dialog }>) {
   if (!d.playOn) return null;
-  return <PlayDock device={d.playOn} play={d.play} onRetry={d.retryPlay} />;
+  return (
+    <PlayDock
+      device={d.playOn}
+      play={d.play}
+      onRetry={d.retryPlay}
+      setupPath={setupWizardPath(d.deviceId)}
+      onLeave={d.onClose}
+    />
+  );
 }
 
 /** Why the last save failed, next to the buttons that save. */

@@ -1599,6 +1599,7 @@
     "failedDlna": "Il diffusore non è riuscito a caricarlo dal server multimediale. Altre cartelle e brani potrebbero funzionare.",
     "failedServerData": "Il server multimediale invia per questa cartella dati che il diffusore non riesce a leggere (XML non valido). Controlla i dati dei brani sul server, ad esempio le virgolette.",
     "notSetUp": "Questo altoparlante non è ancora configurato per OpenCloudTouch. Configuralo prima con la procedura guidata di configurazione.",
+    "startSetup": "Avvia la configurazione",
     "failedBadge": "Non riuscito",
     "idleHint": "La riproduzione non modifica alcun preset.",
     "playing": "In riproduzione",

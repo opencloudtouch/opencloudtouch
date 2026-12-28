@@ -724,6 +724,9 @@
   flex: 1;
   min-width: 0;
 }
+.rs-dock-setup {
+  align-self: flex-start;
+}
 .rs-dock-info {
   display: inline-flex;
   color: var(--color-text-secondary);

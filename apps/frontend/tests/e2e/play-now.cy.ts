@@ -166,6 +166,20 @@ ${queue.splice(0).join("")}`,
     cy.get("dialog.dlg")
       .contains("button", /^Abspielen$/)
       .should("be.enabled");
+
+    // F-01: the content of the retry button stays inside its frame, also on narrow phones
+    for (const width of [320, 360, 402, 600, 768]) {
+      cy.viewport(width, 800);
+      cy.get('dialog.dlg [role="alert"] button').should(($b) => {
+        const box = $b[0]!.getBoundingClientRect();
+        const range = $b[0]!.ownerDocument.createRange();
+        range.selectNodeContents($b[0]!);
+        const text = range.getBoundingClientRect();
+        expect(text.left, `${width}px: left`).to.be.at.least(box.left);
+        expect(text.right, `${width}px: right`).to.be.at.most(box.right);
+        expect(Math.min(box.width, box.height), `${width}px: target`).to.be.at.least(44);
+      });
+    }
   });
 
   describe("A speaker that is not set up for OCT", () => {

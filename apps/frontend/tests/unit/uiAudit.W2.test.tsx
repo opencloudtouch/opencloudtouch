@@ -5,8 +5,10 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { ApiError } from "../../src/api/types";
+import { MemoryRouter } from "react-router";
 import RadioSearch, { SlotPicker } from "../../src/components/RadioSearch";
 import StationDetail from "../../src/components/StationDetail";
 
@@ -374,5 +376,72 @@ describe("saving a station", () => {
       expect(screen.queryByRole("dialog", { name: "Choose a preset" })).not.toBeInTheDocument();
       expect(save).toHaveFocus();
     });
+  });
+});
+
+describe("play dock", () => {
+  it.each([
+    ["speaker_not_set_up", true],
+    ["play_failed", false],
+  ])("after %s the way to the setup shows: %s (UA-083)", async (code, shown) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input).endsWith("/play")
+          ? json({ type: "x", title: "x", status: 502, detail: "x", code }, 502)
+          : json({ servers: [] })
+      )
+    );
+    const onClose = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <RadioSearch
+            isOpen
+            onStationSelect={vi.fn()}
+            onClose={onClose}
+            deviceId="AB CD"
+            playOn="Kitchen"
+          />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    await userEvent.click(screen.getByRole("radio", { name: "Stream" }));
+    fireEvent.change(screen.getByLabelText("Stream URL", { selector: "input" }), {
+      target: { value: "https://radio.example/live" },
+    });
+    const play = screen.getByRole("button", { name: "Play" });
+    await userEvent.click(play);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Playback failed");
+    const link = screen.queryByRole("link", { name: "Start setup" });
+    if (!shown) return expect(link).toBeNull();
+    expect(link).toHaveAttribute("href", "/setup-wizard?deviceId=AB%20CD&mode=setup");
+    await userEvent.click(link!);
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("shows one spinner for a start: in the pressed button (UA-092)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input).endsWith("/play") ? new Promise(() => {}) : json({ servers: [] })
+      )
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RadioSearch isOpen onStationSelect={vi.fn()} deviceId="d" playOn="Kitchen" />
+      </QueryClientProvider>
+    );
+    await userEvent.click(screen.getByRole("radio", { name: "Stream" }));
+    fireEvent.change(screen.getByLabelText("Stream URL", { selector: "input" }), {
+      target: { value: "https://radio.example/live" },
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Play" }));
+    expect(await screen.findByText("Starting on Kitchen …")).toBeInTheDocument();
+    const spinners = document.querySelectorAll(".spinner-small, .wz-spinner");
+    expect(spinners).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Play" })).toContainElement(
+      spinners[0] as HTMLElement
+    );
   });
 });

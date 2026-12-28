@@ -1599,6 +1599,7 @@
     "failedDlna": "El altavoz no pudo cargar esto desde el servidor multimedia. Puede que otras carpetas y pistas sí funcionen.",
     "failedServerData": "El servidor multimedia envía datos de esta carpeta que el altavoz no puede leer (XML no válido). Revisa los datos de las pistas en el servidor, por ejemplo las comillas.",
     "notSetUp": "Este altavoz aún no está configurado para OpenCloudTouch. Configúralo primero con el asistente de configuración.",
+    "startSetup": "Iniciar la configuración",
     "failedBadge": "Error",
     "idleHint": "Reproducir no cambia ningún preset.",
     "playing": "Sonando",

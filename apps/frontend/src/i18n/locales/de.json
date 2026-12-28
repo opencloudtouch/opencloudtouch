@@ -1599,6 +1599,7 @@
     "failedDlna": "Der Lautsprecher konnte das nicht vom Medienserver laden. Andere Ordner und Titel funktionieren eventuell trotzdem.",
     "failedServerData": "Der Medienserver liefert für diesen Ordner Daten, die der Lautsprecher nicht lesen kann (ungültiges XML). Prüfe die Titelangaben auf dem Server, zum Beispiel Anführungszeichen.",
     "notSetUp": "Dieser Lautsprecher ist noch nicht für OpenCloudTouch eingerichtet. Richte ihn zuerst mit dem Einrichtungsassistenten ein.",
+    "startSetup": "Einrichtung starten",
     "failedBadge": "Fehlgeschlagen",
     "idleHint": "Abspielen ändert keine Presets.",
     "playing": "Läuft",

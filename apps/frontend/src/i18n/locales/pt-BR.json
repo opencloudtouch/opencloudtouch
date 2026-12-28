@@ -1599,6 +1599,7 @@
     "failedDlna": "O alto-falante não conseguiu carregar isto do servidor de mídia. Outras pastas e faixas podem funcionar.",
     "failedServerData": "O servidor de mídia envia para esta pasta dados que o alto-falante não consegue ler (XML inválido). Verifique os dados das faixas no servidor, por exemplo aspas.",
     "notSetUp": "Este alto-falante ainda não está configurado para o OpenCloudTouch. Configure-o primeiro com o assistente de configuração.",
+    "startSetup": "Iniciar configuração",
     "failedBadge": "Falhou",
     "idleHint": "Reproduzir não altera nenhum preset.",
     "playing": "Tocando",

@@ -1599,6 +1599,7 @@
     "failedDlna": "Högtalaren kunde inte läsa in detta från mediaservern. Andra mappar och spår kan fungera.",
     "failedServerData": "Mediaservern skickar data för den här mappen som högtalaren inte kan läsa (ogiltig XML). Kontrollera spåruppgifterna på servern, till exempel citattecken.",
     "notSetUp": "Den här högtalaren är inte konfigurerad för OpenCloudTouch ännu. Konfigurera den först med installationsguiden.",
+    "startSetup": "Starta konfigurationen",
     "failedBadge": "Misslyckades",
     "idleHint": "Uppspelning ändrar inga förval.",
     "playing": "Spelas",

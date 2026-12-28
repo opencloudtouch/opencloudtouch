@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, act, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router";
 import RadioSearch from "../../src/components/RadioSearch";
 import type { NowPlayingState } from "../../src/api/devices";
 import { START_TIMEOUT_MS } from "../../src/hooks/useSettledPresetState";
@@ -66,17 +67,19 @@ describe("RadioSearch play mode (play now without a preset)", () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const view = (nowPlaying: NowPlayingState | null = null, sourceError: unknown = null) => (
     <QueryClientProvider client={client}>
-      <RadioSearch
-        isOpen
-        onClose={onClose}
-        onStationSelect={onStationSelect}
-        deviceId={DEVICE}
-        playOn="Living Room"
-        nowPlaying={nowPlaying}
-        sourceError={sourceError}
-        onPlayStarted={onPlayStarted}
-        presets={{ 1: { station_name: "SWR1" } }}
-      />
+      <MemoryRouter>
+        <RadioSearch
+          isOpen
+          onClose={onClose}
+          onStationSelect={onStationSelect}
+          deviceId={DEVICE}
+          playOn="Living Room"
+          nowPlaying={nowPlaying}
+          sourceError={sourceError}
+          onPlayStarted={onPlayStarted}
+          presets={{ 1: { station_name: "SWR1" } }}
+        />
+      </MemoryRouter>
     </QueryClientProvider>
   );
   const renderPlay = () => render(view());

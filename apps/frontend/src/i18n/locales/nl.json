@@ -1599,6 +1599,7 @@
     "failedDlna": "De speaker kon dit niet van de mediaserver laden. Andere mappen en nummers werken misschien wel.",
     "failedServerData": "De mediaserver stuurt voor deze map gegevens die de speaker niet kan lezen (ongeldige XML). Controleer de nummergegevens op de server, bijvoorbeeld aanhalingstekens.",
     "notSetUp": "Deze speaker is nog niet ingesteld voor OpenCloudTouch. Stel hem eerst in met de installatiewizard.",
+    "startSetup": "Installatie starten",
     "failedBadge": "Mislukt",
     "idleHint": "Afspelen wijzigt geen presets.",
     "playing": "Speelt",
