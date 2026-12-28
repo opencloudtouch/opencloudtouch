@@ -55,6 +55,8 @@ describe("Navigation Component", () => {
     ["/about", true],
     ["/diagnostics", true],
     ["/licenses", true],
+    ["/recovery/emergency", true],
+    ["/recovery/backups", true],
     ["/settings", false],
     ["/", false],
   ])("marks the About entry as current on %s: %s", (url, current) => {
