@@ -918,6 +918,7 @@
     "reportBug": "Signaler un bug",
     "diagnostics": "Diagnostics",
     "checkingUpdates": "Vérification des mises à jour...",
+    "updateCheckFailed": "La recherche de mises à jour a échoué. Votre installation est inchangée.",
     "updateAvailable": "Mise à jour disponible : {{version}}",
     "viewRelease": "Voir la version",
     "upToDate": "OpenCloudTouch est à jour",

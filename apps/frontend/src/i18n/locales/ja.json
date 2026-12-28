@@ -918,6 +918,7 @@
     "reportBug": "バグ報告",
     "diagnostics": "診断",
     "checkingUpdates": "アップデート確認中...",
+    "updateCheckFailed": "アップデートを確認できませんでした。インストール内容は変わっていません。",
     "updateAvailable": "アップデート可能：{{version}}",
     "viewRelease": "リリースを表示",
     "upToDate": "OpenCloudTouch は最新です",

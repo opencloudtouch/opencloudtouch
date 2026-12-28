@@ -918,6 +918,7 @@
     "reportBug": "Segnala bug",
     "diagnostics": "Diagnostica",
     "checkingUpdates": "Controllo aggiornamenti...",
+    "updateCheckFailed": "Impossibile cercare aggiornamenti. La tua installazione è invariata.",
     "updateAvailable": "Aggiornamento disponibile: {{version}}",
     "viewRelease": "Visualizza versione",
     "upToDate": "OpenCloudTouch è aggiornato",

@@ -918,6 +918,7 @@
     "reportBug": "Rapportera bugg",
     "diagnostics": "Diagnostik",
     "checkingUpdates": "Söker efter uppdateringar...",
+    "updateCheckFailed": "Det gick inte att söka efter uppdateringar. Din installation är oförändrad.",
     "updateAvailable": "Uppdatering tillgänglig: {{version}}",
     "viewRelease": "Visa version",
     "upToDate": "OpenCloudTouch är uppdaterat",

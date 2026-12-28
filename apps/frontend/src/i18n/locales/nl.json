@@ -918,6 +918,7 @@
     "reportBug": "Bug melden",
     "diagnostics": "Diagnostiek",
     "checkingUpdates": "Controleren op updates...",
+    "updateCheckFailed": "Zoeken naar updates is mislukt. Je installatie is ongewijzigd.",
     "updateAvailable": "Update beschikbaar: {{version}}",
     "viewRelease": "Release bekijken",
     "upToDate": "OpenCloudTouch is up-to-date",
