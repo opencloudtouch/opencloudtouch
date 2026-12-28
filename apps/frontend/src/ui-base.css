@@ -1,5 +1,5 @@
-/* OpenCloudTouch app: shared primitives (Stage 5). Import once, after index.css.
-   The .btn family, .spinner, .wz-status family and .wz-progress are COPIED 1:1 from wizard-base.css (wizard stays pixel-identical).
+/* OpenCloudTouch app: shared primitives. Import once, after index.css. The only definition of buttons, spinners, status boxes and
+   progress bars, also for the wizard.
    Prefixes: ui- (primitives), wz- (shared with the wizard). No !important. Tokens from index.css + the additions below. */
 
 :root {
@@ -28,13 +28,10 @@
   --fs-glyphmd: 60px;
   --fs-glyphlg: 72px;
   --fs-glyphxl: 80px;
-  /* extra palette (solid danger fill, gold, amber) */
+  /* extra palette (solid danger fill, gold) */
   --color-danger-solid: #c62828;
   --color-gold: #f5c542;
   --color-gold-deep: #e8a92b;
-  --amber-900: #92400e;
-  --amber-300: #fcd34d;
-  --amber-200: #fde68a;
   /* elevation */
   --elev-card: none;
   --elev-modal: var(--shadow-lg);
@@ -56,7 +53,7 @@
   outline: none;
 }
 
-/* ---------- Buttons (identical to wizard-base.css) ---------- */
+/* ---------- Buttons ---------- */
 .btn {
   box-sizing: border-box;
   min-height: var(--touch-target-min);
@@ -248,7 +245,7 @@
   overflow-wrap: anywhere;
 }
 
-/* ---------- Status boxes: info / success / warning / error (identical to wizard-base.css) ---------- */
+/* ---------- Status boxes: info / success / warning / error ---------- */
 .wz-status {
   --c: var(--primary-color);
   --bg: rgba(var(--primary-rgb), 0.08);

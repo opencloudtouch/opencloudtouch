@@ -1,8 +1,6 @@
-/* OpenCloudTouch wizard: shared building blocks (Stage 1).
-   Replaces: SetupWizard.css (page/empty/loading), WizardStep.css, ProgressTracker.css,
-   DeviceInfoHeader.css and the .btn block that lives in WizardStep.css.
-   Mobile-first; breakpoints 400 / 600 / 768. Tokens from index.css only.
-   No --primary-blue, --success-green, --color-bg-primary, --color-error, --font-mono, --font-weight-semibold. No !important. */
+/* OpenCloudTouch wizard: shared building blocks of the setup and restore steps (page frame, speaker header, step card, result cards,
+   radio rows, fields). Mobile-first; breakpoints 400 / 600 / 768. Buttons, spinners, status boxes and progress bars are in
+   ui-base.css, tokens in index.css. No !important. */
 
 .setup-wizard-page {
   --wz-frame: 560px; /* the wizard card: a phone screen is narrower, on desktop it stays 560 px */
@@ -52,85 +50,19 @@
   }
 }
 
-/* ---------- Buttons (existing .btn API, now with 44px floor and overflow-safe) ---------- */
-.btn {
-  box-sizing: border-box;
-  min-height: var(--touch-target-min);
-  min-width: var(--touch-target-min);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-sm);
-  padding: 0 20px;
-  border-radius: var(--border-radius-sm);
-  border: 1px solid transparent;
-  font-size: var(--fs-lg);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    border-color 0.2s,
-    color 0.2s;
-}
-.btn-primary {
-  background: var(--color-accent);
-  color: var(--color-text-primary);
-  border-color: var(--color-accent);
-}
 .btn-primary:hover:not(:disabled) {
   background: var(--color-accent-hover);
   border-color: var(--color-accent-hover);
 }
-.btn-secondary {
-  background: transparent;
-  color: var(--text-primary);
-  border-color: var(--color-disabled);
-}
 .btn-secondary:hover:not(:disabled) {
   background: var(--bg-tertiary);
-}
-.btn-outline {
-  background: transparent;
-  color: var(--primary-text);
-  border-color: var(--primary-color);
 }
 .btn-outline:hover:not(:disabled) {
   background: rgba(var(--primary-rgb), 0.12);
 }
-.btn-ghost {
-  background: transparent;
-  color: var(--text-secondary);
-}
 .btn-ghost:hover:not(:disabled) {
   color: var(--color-text-primary);
   background: var(--surface-color);
-}
-.btn svg,
-.wz-icon svg {
-  flex: none;
-}
-.spinner-small,
-.spinner {
-  display: block;
-  flex: none;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-  width: 16px;
-  height: 16px;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  border-top-color: var(--color-text-primary);
-}
-.spinner {
-  width: 40px;
-  height: 40px;
-  border-width: 4px;
-  border-color: var(--border-color);
-  border-top-color: var(--primary-color);
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 /* ---------- 4.2 Device header ---------- */
@@ -444,60 +376,6 @@
   .wz-card {
     padding: 20px;
   }
-}
-.wz-status {
-  --c: var(--primary-color);
-  --bg: rgba(var(--primary-rgb), 0.08);
-  --bd: rgba(var(--primary-rgb), 0.45);
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  min-width: 0;
-  padding: 14px var(--space-md);
-  background: var(--bg);
-  border: 1px solid var(--bd);
-  border-radius: var(--border-radius-md);
-  color: var(--c);
-}
-.wz-status--success {
-  --c: var(--color-success);
-  --bg: rgba(76, 175, 80, 0.1);
-  --bd: rgba(76, 175, 80, 0.5);
-}
-.wz-status--warning {
-  --c: var(--warning-color);
-  --bg: rgba(255, 193, 7, 0.1);
-  --bd: rgba(255, 193, 7, 0.5);
-}
-.wz-status--error {
-  --c: var(--color-danger);
-  --bg: rgba(244, 67, 54, 0.1);
-  --bd: rgba(244, 67, 54, 0.55);
-}
-.wz-icon {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.wz-status-body {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.wz-status-title {
-  font-size: var(--fs-body);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
-}
-.wz-status-text {
-  font-size: var(--fs-md);
-  line-height: 1.5;
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
 }
 
 .verify-checklist {
@@ -838,6 +716,19 @@
   white-space: pre-line;
 }
 
+/* notice on top of the page in development builds only */
+.global-demo-banner {
+  max-width: var(--wz-frame);
+  margin: 0 auto var(--space-lg);
+  padding: var(--space-sm) var(--space-md);
+  background: rgba(255, 193, 7, 0.1);
+  border: 1px solid rgba(255, 193, 7, 0.5);
+  border-radius: var(--border-radius-md);
+  text-align: center;
+  font-size: var(--fs-small);
+  color: var(--color-text-primary);
+}
+
 /* ---------- Page states ---------- */
 .wizard-loading,
 .wizard-empty-state {
@@ -896,28 +787,13 @@
 .wizard-empty-hint {
   margin: 0;
 }
-.inline-link-button {
-  min-height: var(--touch-target-min);
-  padding: 0;
-  background: none;
-  border: 0;
-  color: var(--primary-text);
-  font: inherit;
-  text-decoration: underline;
-  text-align: center;
-  cursor: pointer;
-}
-.inline-link-button:hover {
-  opacity: 0.8;
-}
 .wizard-empty-state .btn-primary {
   width: 100%;
   max-width: 320px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .risk-card,
-  .btn {
+  .risk-card {
     transition: none;
   }
 }
@@ -1063,69 +939,8 @@
 /* ===================================================================
    Stage 4 additions (restore wizard)
    =================================================================== */
-/* spinner for status boxes (primary colour, 24px) */
-.wz-spinner {
-  flex: none;
-  display: block;
-  width: 24px;
-  height: 24px;
-  box-sizing: border-box;
-  border-radius: 50%;
-  border: 3px solid rgba(var(--primary-rgb), 0.3);
-  border-top-color: var(--primary-color);
-  animation: spin 0.8s linear infinite;
-}
-
-/* progress bar: determinate (inline width) or indeterminate (sliding block, for runs of unknown progress) */
-.wz-progress {
-  display: block;
-  width: 100%;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--border-color);
-  overflow: hidden;
-}
-.wz-progress-bar {
-  display: block;
-  height: 100%;
-  background: var(--primary-color);
-  transition: width 1s linear;
-}
-.wz-progress--indeterminate .wz-progress-bar {
-  width: 35%;
-  transition: none;
-  animation: wz-indeterminate 1.8s ease-in-out infinite;
-}
-@keyframes wz-indeterminate {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(286%);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .wz-spinner {
-    animation: none;
-  }
-  .wz-progress--indeterminate .wz-progress-bar {
-    animation: none;
-    width: 100%;
-    opacity: 0.5;
-  }
-  .wz-progress-bar {
-    transition: none;
-  }
-}
 
 /* text and action rows inside a status box */
-.wz-status-body > p {
-  margin: 0;
-  font-size: var(--fs-body);
-  line-height: 1.5;
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
-}
 .wz-status-actions {
   display: flex;
   flex-direction: column;

@@ -173,3 +173,14 @@ describe("movement ends (UA-016)", () => {
     ).toEqual([]);
   });
 });
+
+describe("one definition per primitive (UA-053)", () => {
+  it("wizard-base.css repeats no button, spinner, status box or progress bar of ui-base.css", () => {
+    const own = read("components/wizard/wizard-base.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    const repeated = own.match(
+      /^\s*\.(?:btn(?:-[a-z]+)?|spinner(?:-small)?|wz-status(?:--\w+|-body|-title|-text)?|wz-icon|wz-spinner|wz-progress(?:-bar)?|inline-link-button)(?=\s*[,{])/gm
+    );
+    expect(repeated ?? []).toEqual([]);
+    expect(own).not.toMatch(/@keyframes (?:spin|wz-indeterminate)\b/);
+  });
+});

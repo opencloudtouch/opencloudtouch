@@ -30,7 +30,7 @@ import RestoreExecution from "../components/wizard/RestoreExecution";
 import RestoreVerification from "../components/wizard/RestoreVerification";
 import RestoreCompletion from "../components/wizard/RestoreCompletion";
 import type { BackupSetResponse, RestoreStepResponse } from "../api/restore";
-import "./SetupWizard.css";
+import "../components/wizard/wizard-base.css";
 import { octDebug } from "../utils/debug";
 import { pickDevice, setLastDeviceId } from "../utils/lastDevice";
 import { WizardMemoryContext, forgetWizardState, type WizardMemory } from "../hooks/useWizardState";
