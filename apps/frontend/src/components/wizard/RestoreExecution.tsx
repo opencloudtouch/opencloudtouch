@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import WizardStep from "./WizardStep";
 import "./RestoreSteps.css";
 import { translateStepLabel, translateStepMessage } from "../../utils/restoreMessages";
-import { useFocusHandover } from "../../hooks/useFocusHandover";
+import { useFocusOnPhaseChange } from "../../hooks/useFocusOnPhaseChange";
 import { useExecuteRestore } from "../../hooks/useRestore";
 import {
   getRestoreRun,
@@ -112,7 +112,7 @@ export default function RestoreExecution({
   if (data) phase = data.success ? "done" : "failed";
   else if (lost) phase = checked ? "noResult" : "lost";
   else if (error) phase = "refused";
-  useFocusHandover(
+  useFocusOnPhaseChange(
     boxRef,
     phase,
     phase === "done" ? ".wizard-btn-next" : ".restore-execution__result"

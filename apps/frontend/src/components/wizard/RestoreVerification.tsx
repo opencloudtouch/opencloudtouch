@@ -16,7 +16,7 @@ import { getDeviceDiagnosis } from "../../api/diagnostics";
 import { useDeviceEventContext } from "../../contexts/DeviceEventContext";
 import { isOfflineConnection } from "../../hooks/useDeviceEvents";
 import { createWizardAudit } from "../../hooks/useWizardAudit";
-import { useFocusHandover } from "../../hooks/useFocusHandover";
+import { useFocusOnPhaseChange } from "../../hooks/useFocusOnPhaseChange";
 import { useWizardState } from "../../hooks/useWizardState";
 
 const TIMEOUT_SECONDS = 240;
@@ -129,7 +129,7 @@ export default function RestoreVerification({
     outcome_unknown: t("restore.verification.unknown"),
   };
   const boxRef = useRef<HTMLDivElement>(null);
-  useFocusHandover(
+  useFocusOnPhaseChange(
     boxRef,
     phase,
     phase === "succeeded" ? ".wizard-btn-next" : ".restore-verification__state"

@@ -8,7 +8,7 @@ import { useLayoutEffect, useRef, type RefObject } from "react";
  *
  * `area` is any element inside the step; `selector` names the target in the whole step (give a box tabIndex -1).
  */
-export function useFocusHandover(
+export function useFocusOnPhaseChange(
   area: RefObject<HTMLElement | null>,
   phase: string,
   selector: string

@@ -21,7 +21,7 @@ import {
 } from "../../api/wizard";
 import type { VerifyCheck, FinalizeResponse } from "../../api/wizard";
 import { speakerAnswers, useRestartWait } from "../../hooks/useRestartWait";
-import { useFocusHandover } from "../../hooks/useFocusHandover";
+import { useFocusOnPhaseChange } from "../../hooks/useFocusOnPhaseChange";
 import { busyProps } from "../../utils/busy";
 import StepNotice from "./StepNotice";
 import WizardStep from "./WizardStep";
@@ -486,7 +486,7 @@ export default function Step8Verification({
   else if (rebootState === "timeout") focusTarget = ".reboot-retry";
   else if (rebootState === "error") focusTarget = ".reboot-status--error";
   else if (finalized) focusTarget = ".reboot-btn";
-  useFocusHandover(areaRef, `${setupPhase}/${rebootState}`, focusTarget);
+  useFocusOnPhaseChange(areaRef, `${setupPhase}/${rebootState}`, focusTarget);
 
   return (
     <WizardStep
