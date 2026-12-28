@@ -368,6 +368,16 @@ describe("Settings Page", () => {
     consoleSpy.mockRestore();
   });
 
+  it("does not blame the connection for a mistake in our own code", async () => {
+    renderWithProviders(<Settings />);
+    await screen.findByPlaceholderText("192.168.1.10");
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockFetch.mockRejectedValueOnce(new TypeError("x is undefined"));
+    fireEvent.click(screen.getByRole("button", { name: /download logs/i }));
+    expect(await screen.findByRole("alert")).not.toHaveTextContent(/could not be reached/);
+    consoleSpy.mockRestore();
+  });
+
   it("shows scan button in automatic search card", async () => {
     renderWithProviders(<Settings />);
 

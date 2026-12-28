@@ -8,6 +8,7 @@ import { render, screen, act, fireEvent } from "@testing-library/react";
 import React from "react";
 import RestoreVerification from "../../src/components/wizard/RestoreVerification";
 import type { DeviceDiagnosticReport } from "../../src/api/diagnostics";
+import { expectReadOnce } from "./helpers/readOnce";
 import { WizardMemoryContext } from "../../src/hooks/useWizardState";
 
 vi.mock("framer-motion", () => ({
@@ -173,10 +174,21 @@ describe("RestoreVerification", () => {
     const check = screen.getByRole("button", { name: "Check now" });
     check.focus();
     await act(async () => fireEvent.click(check));
-    const state = document.querySelector('[data-phase="verifying"]');
-    expect(state).toHaveFocus();
+    // not to the status box: it is a live region and would be read twice
+    expect(screen.getByRole("heading", { level: 2 })).toHaveFocus();
+    expectReadOnce();
     await act(async () => answer(report(...HEALTHY, "marge.bose_cloud")));
     expect(screen.getByRole("button", { name: "Continue" })).toHaveFocus();
+  });
+
+  it("an end without a confirmation moves the focus to its button and is read once (UA-019)", async () => {
+    diagnose.mockResolvedValue(report(...HEALTHY));
+    render(<RestoreVerification {...props} restoreType="backup" />);
+    const check = screen.getByRole("button", { name: "Check now" });
+    check.focus();
+    await act(async () => fireEvent.click(check));
+    expect(await screen.findByRole("button", { name: "Check again" })).toHaveFocus();
+    expectReadOnce();
   });
 
   it("does not take the focus from where the user put it", async () => {

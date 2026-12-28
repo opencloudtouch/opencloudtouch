@@ -129,11 +129,11 @@ export default function RestoreVerification({
     outcome_unknown: t("restore.verification.unknown"),
   };
   const boxRef = useRef<HTMLDivElement>(null);
-  useFocusOnPhaseChange(
-    boxRef,
-    phase,
-    phase === "succeeded" ? ".wizard-btn-next" : ".restore-verification__state"
-  );
+  // The box is a live region and reads itself: the focus goes to its button, while the check runs to the title
+  let focusTarget = ".restore-verification__state .btn";
+  if (phase === "succeeded") focusTarget = ".wizard-btn-next";
+  else if (phase === "verifying") focusTarget = ".wizard-step-title";
+  useFocusOnPhaseChange(boxRef, phase, focusTarget);
   let toneClass = "";
   if (phase === "succeeded") toneClass = " wz-status--success";
   else if (done) toneClass = " wz-status--warning";
@@ -150,7 +150,6 @@ export default function RestoreVerification({
     >
       <div
         ref={boxRef}
-        tabIndex={-1}
         className={`restore-verification__state wz-status${toneClass}`}
         role={done ? "alert" : "status"}
         aria-live="polite"

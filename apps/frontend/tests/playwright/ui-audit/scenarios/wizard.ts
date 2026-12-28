@@ -282,6 +282,17 @@ const setup = group(
     actions: steps(checkPorts, click(".ssh-decision .wz-radio", 0), click(".wizard-btn-next")),
     ready: sees(".ssh-decision-error"),
   },
+  "wizard-power-ssh-unknown": {
+    title: "Wizard, SSH access: no answer, unknown whether SSH is permanent",
+    path: at(3),
+    matrix: "compact",
+    mocks: {
+      [PORTS]: { json: { success: true, message: "", has_ssh: true, has_telnet: true } },
+      "POST /api/setup/ssh/enable-permanent": "abort",
+    },
+    actions: steps(checkPorts, click(".ssh-decision .wz-radio", 0), click(".wizard-btn-next")),
+    ready: says(".ssh-decision-error", "setup.wizard.step3.sshSaveUnknown"),
+  },
   "wizard-backup": { title: "Wizard, backup", path: at(4), ready: sees(".backup-create-btn") },
   ...actionStep("backup", 4, BACKUP, ".backup-create-btn", ".backup-error"),
   "wizard-backup-done": {
@@ -726,6 +737,13 @@ const restore = group(
     mocks: { [RUN]: "abort" },
     actions: clean,
     ready: sees(".restore-execution__lost"),
+  },
+  "restore-run-lost-again": {
+    title: "Restore: question before it is sent again after a lost connection",
+    matrix: "compact",
+    mocks: { [RUN]: "abort" },
+    actions: steps(clean, click(".restore-execution__lost .btn")),
+    ready: sees("dialog[open]"),
   },
   "restore-check-waiting": {
     title: "Restore: waiting for the restart",

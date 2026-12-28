@@ -64,7 +64,7 @@ const FETCH_FAILURE =
   /failed to fetch|load failed|fetch failed|network\s*error|connection was lost|appears to be offline|could not connect to the server|specified hostname could not be found|secure connection to the server cannot be made/i;
 
 /** A request without an answer; a TypeError of our own code ("x is undefined") is none. */
-const isNetworkError = (error: unknown): boolean =>
+export const isNetworkError = (error: unknown): boolean =>
   error instanceof TypeError && FETCH_FAILURE.test(error.message);
 
 /**

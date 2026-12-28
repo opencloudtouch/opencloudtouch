@@ -5,6 +5,7 @@ import { useProbeDevice } from "../hooks/useSettings";
 import { useDiscoveryStream } from "../hooks/useDiscoveryStream";
 import { busyProps } from "../utils/busy";
 import { getLogEntries, getLogBuffers } from "../utils/logBuffer";
+import { isNetworkError } from "../utils/errorMessages";
 import { isValidIp, probeErrorText } from "../utils/ipAddress";
 import { syncDebugFromBackendLevel } from "../utils/debug";
 import type { Device } from "../api/devices";
@@ -26,8 +27,7 @@ class HttpStatusError extends Error {
 
 function toDownloadFailure(err: unknown): DownloadFailure {
   if (err instanceof HttpStatusError) return { kind: "http", status: err.status };
-  // fetch() rejects with a TypeError ("Failed to fetch") when the server cannot be reached
-  if (err instanceof TypeError) return { kind: "network" };
+  if (isNetworkError(err)) return { kind: "network" };
   return { kind: "unknown" };
 }
 
