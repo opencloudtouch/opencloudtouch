@@ -278,13 +278,15 @@
   "manualIpModal": {
     "title": "Manuelle IP-Konfiguration",
     "description": "Geben Sie die IP-Adressen Ihrer Geräte ein (eine pro Zeile oder kommagetrennt).",
+    "label": "IP-Adressen",
+    "loading": "Gespeicherte Adressen werden geladen …",
+    "loadError": "Die gespeicherten Adressen konnten nicht geladen werden. Sie sind unverändert.",
     "invalidFormat": "Ungültiges Format: {{ips}}",
     "saveError": "Fehler beim Speichern der IP-Adressen",
     "save": "Speichern",
     "saving": "Speichere...",
     "hint": "Die IP-Adresse finden Sie in der zugehörigen App unter Einstellungen → Info oder in Ihrem Router.",
-    "placeholder": "Beispiel:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "IP-Adressen gespeichert"
+    "placeholder": "Beispiel:\n192.168.1.100\n192.168.1.101\n192.168.1.102"
   },
   "multiroom": {
     "pageTitle": "Multi-Room Zonen",

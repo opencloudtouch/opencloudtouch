@@ -278,13 +278,15 @@
   "manualIpModal": {
     "title": "Manuell IP-konfiguration",
     "description": "Ange dina enhets-IP-adresser (en per rad eller kommaseparerade).",
+    "label": "IP-adresser",
+    "loading": "Läser in sparade adresser …",
+    "loadError": "De sparade adresserna kunde inte läsas in. De är oförändrade.",
     "invalidFormat": "Ogiltigt format: {{ips}}",
     "saveError": "Fel vid sparande av IP-adresser",
     "save": "Spara",
     "saving": "Sparar...",
     "hint": "IP-adressen finns i den tillhörande appen under Inställningar → Om, eller i din router.",
-    "placeholder": "Exempel:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "IP-adresserna sparades"
+    "placeholder": "Exempel:\n192.168.1.100\n192.168.1.101\n192.168.1.102"
   },
   "multiroom": {
     "pageTitle": "Flerrumszoner",

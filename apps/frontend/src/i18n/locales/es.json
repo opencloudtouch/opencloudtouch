@@ -278,13 +278,15 @@
   "manualIpModal": {
     "title": "Configuración manual de IP",
     "description": "Introduzca las direcciones IP de sus dispositivos (una por línea o separadas por comas).",
+    "label": "Direcciones IP",
+    "loading": "Cargando las direcciones guardadas …",
+    "loadError": "No se pudieron cargar las direcciones guardadas. No han cambiado.",
     "invalidFormat": "Formato no válido: {{ips}}",
     "saveError": "Error al guardar las direcciones IP",
     "save": "Guardar",
     "saving": "Guardando...",
     "hint": "Puede encontrar la dirección IP en la aplicación asociada en Ajustes → Info o en su router.",
-    "placeholder": "Ejemplo:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "Direcciones IP guardadas"
+    "placeholder": "Ejemplo:\n192.168.1.100\n192.168.1.101\n192.168.1.102"
   },
   "multiroom": {
     "pageTitle": "Zonas multisala",

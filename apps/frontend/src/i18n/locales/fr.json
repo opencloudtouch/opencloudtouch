@@ -278,13 +278,15 @@
   "manualIpModal": {
     "title": "Configuration IP manuelle",
     "description": "Saisissez les adresses IP de vos appareils (une par ligne ou séparées par des virgules).",
+    "label": "Adresses IP",
+    "loading": "Chargement des adresses enregistrées …",
+    "loadError": "Les adresses enregistrées n'ont pas pu être chargées. Elles sont inchangées.",
     "invalidFormat": "Format invalide : {{ips}}",
     "saveError": "Erreur lors de l'enregistrement des adresses IP",
     "save": "Enregistrer",
     "saving": "Enregistrement...",
     "hint": "Vous trouverez l'adresse IP dans l'application associée sous Paramètres → Infos ou dans votre routeur.",
-    "placeholder": "Exemple :\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "Adresses IP enregistrées"
+    "placeholder": "Exemple :\n192.168.1.100\n192.168.1.101\n192.168.1.102"
   },
   "multiroom": {
     "pageTitle": "Zones multi-pièces",

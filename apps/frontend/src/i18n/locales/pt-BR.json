@@ -278,13 +278,15 @@
   "manualIpModal": {
     "title": "Configuração manual de IP",
     "description": "Digite os endereços IP dos seus dispositivos (um por linha ou separados por vírgula).",
+    "label": "Endereços IP",
+    "loading": "Carregando os endereços salvos …",
+    "loadError": "Não foi possível carregar os endereços salvos. Eles não mudaram.",
     "invalidFormat": "Formato inválido: {{ips}}",
     "saveError": "Erro ao salvar endereços IP",
     "save": "Salvar",
     "saving": "Salvando...",
     "hint": "O endereço IP pode ser encontrado no aplicativo associado em Configurações → Info ou no seu roteador.",
-    "placeholder": "Exemplo:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "Endereços IP salvos"
+    "placeholder": "Exemplo:\n192.168.1.100\n192.168.1.101\n192.168.1.102"
   },
   "multiroom": {
     "pageTitle": "Zonas multissala",

@@ -280,13 +280,15 @@
   "manualIpModal": {
     "title": "Ręczna konfiguracja IP",
     "description": "Wprowadź adresy IP swoich urządzeń (jeden na linię lub oddzielone przecinkami).",
+    "label": "Adresy IP",
+    "loading": "Wczytywanie zapisanych adresów …",
+    "loadError": "Nie udało się wczytać zapisanych adresów. Pozostały bez zmian.",
     "invalidFormat": "Nieprawidłowy format: {{ips}}",
     "saveError": "Błąd podczas zapisywania adresów IP",
     "save": "Zapisz",
     "saving": "Zapisywanie...",
     "hint": "Adres IP znajdziesz w powiązanej aplikacji w Ustawienia → Informacje lub w swoim routerze.",
-    "placeholder": "Przykład:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "Zapisano adresy IP"
+    "placeholder": "Przykład:\n192.168.1.100\n192.168.1.101\n192.168.1.102"
   },
   "multiroom": {
     "pageTitle": "Strefy wielopomieszczeniowe",

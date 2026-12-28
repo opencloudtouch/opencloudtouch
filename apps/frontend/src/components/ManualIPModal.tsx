@@ -1,13 +1,17 @@
 /**
  * ManualIPModal – dialog for manually configuring device IP addresses.
  *
- * Validates IP format and persists via the settings API.
- * Stage 5: markup moved onto the shared Modal (native <dialog>).
+ * Shows the stored list, checks the format when the field is left and on save, and replaces the
+ * stored list. Without the stored list nothing can be saved: it would be erased.
  */
-import { useState, useEffect } from "react";
+import { useId, useRef, useState, type FocusEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useManualIPs, useSetManualIPs } from "../hooks/useSettings";
 import { getApiErrorMessage } from "../utils/apiErrors";
+import { busyProps } from "../utils/busy";
+import { isValidIp } from "../utils/ipAddress";
+import LoadError from "./LoadError";
+import Loading from "./Loading";
 import Modal from "./Modal";
 import { Icon } from "./Icon";
 import "./ManualIPModal.css";
@@ -17,80 +21,67 @@ interface ManualIPModalProps {
   isOpen: boolean;
   /** Called when the user closes or successfully saves */
   onClose: () => void;
+  /** Called after a successful save: the addresses are stored, but nobody has looked there yet */
+  onSaved?: () => void;
 }
 
-export default function ManualIPModal({ isOpen, onClose }: Readonly<ManualIPModalProps>) {
+const parseIps = (text: string) =>
+  text
+    .split(/[,\n]/)
+    .map((ip) => ip.trim())
+    .filter(Boolean);
+
+export default function ManualIPModal({ isOpen, onClose, onSaved }: Readonly<ManualIPModalProps>) {
   const { t } = useTranslation();
-  const [ipList, setIpList] = useState("");
+  const fieldId = useId();
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
+  /** What the user typed; null shows the stored list, also when that arrives late */
+  const [typed, setTyped] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [validationError, setValidationError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
+  const [invalid, setInvalid] = useState("");
 
-  const { data: manualIPs = [] } = useManualIPs();
+  const { data: stored, isError: loadFailed, refetch } = useManualIPs();
   const setManualIPs = useSetManualIPs();
+  const saving = setManualIPs.isPending;
+  const text = typed ?? stored?.join("\n") ?? "";
 
-  // Pre-fill with existing IPs whenever modal opens
-  useEffect(() => {
-    if (isOpen) {
-      setIpList(manualIPs.length > 0 ? manualIPs.join("\n") : "");
-      setError(null);
-      setValidationError(null);
-      setSuccess(false);
-    }
-  }, [isOpen]); // eslint-disable-line @eslint-react/exhaustive-deps
+  // Every opening starts from the stored list
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (wasOpen !== isOpen) {
+    setWasOpen(isOpen);
+    setTyped(null);
+    setError(null);
+    setInvalid("");
+  }
 
-  // REFACT-135: Real-time validation as user types
-  const handleIpListChange = (value: string) => {
-    setIpList(value);
-    setValidationError(null);
-
-    const ips = value
-      .split(/[,\n]/)
-      .map((ip) => ip.trim())
-      .filter((ip) => ip.length > 0);
-
-    if (ips.length > 0) {
-      const ipRegex = /^(\d{1,3}\.){3}\d{1,3}$/;
-      const invalidIPs = ips.filter((ip) => !ipRegex.test(ip));
-      if (invalidIPs.length > 0) {
-        setValidationError(t("manualIpModal.invalidFormat", { ips: invalidIPs.join(", ") }));
-      }
-    }
+  /** Remembers the wrong entries for the message under the field; true when all are right. */
+  const validate = () => {
+    const wrong = parseIps(text).filter((ip) => !isValidIp(ip));
+    setInvalid(wrong.join(", "));
+    return wrong.length === 0;
   };
 
-  const handleSaveIPs = async () => {
+  const handleBlur = (e: FocusEvent) => {
+    // On the way to a button of the dialog the layout must not move; Save checks by itself
+    if (!(e.relatedTarget instanceof HTMLButtonElement)) validate();
+  };
+
+  const handleSave = async () => {
+    if (saving) return;
     setError(null);
-    setSuccess(false);
-
-    // Parse IPs (comma or newline separated)
-    const ips = ipList
-      .split(/[,\n]/)
-      .map((ip) => ip.trim())
-      .filter((ip) => ip.length > 0);
-
-    // Basic IP validation
-    const ipRegex = /^(\d{1,3}\.){3}\d{1,3}$/;
-    const invalidIPs = ips.filter((ip) => !ipRegex.test(ip));
-
-    if (invalidIPs.length > 0) {
-      setError(t("manualIpModal.invalidFormat", { ips: invalidIPs.join(", ") }));
+    if (!validate()) {
+      fieldRef.current?.focus();
       return;
     }
-
     try {
-      await setManualIPs.mutateAsync(ips);
-      setSuccess(true);
-      setTimeout(() => {
-        onClose();
-        setIpList("");
-        setSuccess(false);
-      }, 1500);
+      await setManualIPs.mutateAsync(parseIps(text));
     } catch (e) {
       setError(getApiErrorMessage(t, e, "manualIpModal.saveError"));
+      return;
     }
+    onClose();
+    onSaved?.();
   };
-
-  const describedBy = validationError ? "ip-validation-error manual-ip-hint" : "manual-ip-hint";
 
   return (
     <Modal
@@ -107,9 +98,11 @@ export default function ManualIPModal({ isOpen, onClose }: Readonly<ManualIPModa
           {t("manualIpModal.title")}
         </h2>
         <button
+          type="button"
           className="btn btn-ghost btn-icon dlg-close"
           onClick={onClose}
           aria-label={t("common.close")}
+          title={t("common.close")}
         >
           {Icon.X(22)}
         </button>
@@ -120,44 +113,59 @@ export default function ManualIPModal({ isOpen, onClose }: Readonly<ManualIPModa
           {t("manualIpModal.description")}
         </p>
 
-        <div className="ui-field">
-          <textarea
-            value={ipList}
-            onChange={(e) => handleIpListChange(e.target.value)}
-            placeholder={t("manualIpModal.placeholder")}
-            rows={6}
-            maxLength={600}
-            disabled={setManualIPs.isPending}
-            className="ui-textarea"
-            data-test="ip-textarea"
-            data-autofocus
-            aria-labelledby="manual-ip-desc"
-            aria-describedby={describedBy}
-            aria-invalid={validationError ? true : undefined}
-            spellCheck={false}
+        {!stored && loadFailed ? (
+          <LoadError
+            variant="inline"
+            message={t("manualIpModal.loadError")}
+            onRetry={() => void refetch()}
           />
-
-          {/* REFACT-135: Real-time validation feedback */}
-          {validationError && (
-            <div
-              id="ip-validation-error"
-              className="ui-field-error modal-validation-error"
-              role="alert"
-              aria-live="polite"
-              data-test="modal-validation-error"
-            >
-              {Icon.CircleX(16)}
-              <span>{validationError}</span>
+        ) : (
+          <div className="ui-field">
+            <label htmlFor={fieldId} className="ui-label">
+              {t("manualIpModal.label")}
+            </label>
+            <textarea
+              id={fieldId}
+              ref={fieldRef}
+              value={text}
+              onChange={(e) => {
+                setTyped(e.target.value);
+                setInvalid("");
+              }}
+              onBlur={handleBlur}
+              placeholder={t("manualIpModal.placeholder")}
+              rows={6}
+              maxLength={600}
+              readOnly={saving || !stored}
+              className="ui-textarea"
+              data-test="ip-textarea"
+              data-autofocus
+              aria-describedby={invalid ? "ip-validation-error manual-ip-hint" : "manual-ip-hint"}
+              aria-invalid={invalid ? true : undefined}
+              spellCheck={false}
+            />
+            {!stored && <Loading label={t("manualIpModal.loading")} />}
+            <div className="mip-msg">
+              {invalid && (
+                <div
+                  id="ip-validation-error"
+                  className="ui-field-error"
+                  data-test="modal-validation-error"
+                >
+                  {Icon.CircleX(16)}
+                  <span>{t("manualIpModal.invalidFormat", { ips: invalid })}</span>
+                </div>
+              )}
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         <div className="wz-status" id="manual-ip-hint">
           <span className="wz-icon" aria-hidden="true">
             {Icon.Info(20)}
           </span>
           <div className="wz-status-body">
-            <p className="mip-hint-text">{t("manualIpModal.hint")}</p>
+            <p>{t("manualIpModal.hint")}</p>
           </div>
         </div>
 
@@ -171,37 +179,27 @@ export default function ManualIPModal({ isOpen, onClose }: Readonly<ManualIPModa
             </div>
           </div>
         )}
-
-        {success && (
-          <output className="wz-status wz-status--success">
-            <span className="wz-icon" aria-hidden="true">
-              {Icon.CircleCheck(20)}
-            </span>
-            <div className="wz-status-body">
-              <p>{t("manualIpModal.saved")}</p>
-            </div>
-          </output>
-        )}
       </div>
 
       <div className="dlg-actions">
         <button
+          type="button"
           className="btn btn-secondary"
           onClick={onClose}
-          disabled={setManualIPs.isPending}
           data-test="cancel-button"
         >
           {t("common.cancel")}
         </button>
         <button
+          type="button"
           className="btn btn-primary"
-          onClick={handleSaveIPs}
-          disabled={setManualIPs.isPending}
-          aria-busy={setManualIPs.isPending}
+          onClick={() => void handleSave()}
+          disabled={!stored}
+          {...busyProps(saving)}
           data-test="save-button"
         >
-          {setManualIPs.isPending && <span className="spinner-small" aria-hidden="true" />}
-          {setManualIPs.isPending ? t("manualIpModal.saving") : t("manualIpModal.save")}
+          {saving && <span className="spinner-small" aria-hidden="true" />}
+          {saving ? t("manualIpModal.saving") : t("manualIpModal.save")}
         </button>
       </div>
     </Modal>

@@ -278,13 +278,15 @@
   "manualIpModal": {
     "title": "Configurazione IP manuale",
     "description": "Inserisci gli indirizzi IP dei tuoi dispositivi (uno per riga o separati da virgole).",
+    "label": "Indirizzi IP",
+    "loading": "Caricamento degli indirizzi salvati …",
+    "loadError": "Impossibile caricare gli indirizzi salvati. Sono rimasti invariati.",
     "invalidFormat": "Formato non valido: {{ips}}",
     "saveError": "Errore durante il salvataggio degli indirizzi IP",
     "save": "Salva",
     "saving": "Salvataggio...",
     "hint": "L'indirizzo IP si trova nell'app associata in Impostazioni → Informazioni o nel proprio router.",
-    "placeholder": "Esempio:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "Indirizzi IP salvati"
+    "placeholder": "Esempio:\n192.168.1.100\n192.168.1.101\n192.168.1.102"
   },
   "multiroom": {
     "pageTitle": "Zone multi-stanza",

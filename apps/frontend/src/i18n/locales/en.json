@@ -278,13 +278,15 @@
   "manualIpModal": {
     "title": "Manual IP configuration",
     "description": "Enter the IP addresses of your devices (one per line or comma-separated).",
+    "label": "IP addresses",
+    "loading": "Loading saved addresses …",
+    "loadError": "The saved addresses could not be loaded. They are unchanged.",
     "invalidFormat": "Invalid format: {{ips}}",
     "saveError": "Error saving IP addresses",
     "save": "Save",
     "saving": "Saving...",
     "hint": "You can find the IP address in the associated app under Settings → Info or in your router.",
-    "placeholder": "Example:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "IP addresses saved"
+    "placeholder": "Example:\n192.168.1.100\n192.168.1.101\n192.168.1.102"
   },
   "multiroom": {
     "pageTitle": "Multi-room zones",
