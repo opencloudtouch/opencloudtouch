@@ -43,7 +43,8 @@ async function open(page: Page, path: string, { width = 375, height = 740, lang 
   });
   await page.goto(path);
   await expect(page.locator(".wizard-step")).toBeVisible();
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+  // settled, not all: an animation whose element goes away (a spinner) is cancelled and rejects
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
 }
 
 /** Texts that run out of their button or into its padding. */
