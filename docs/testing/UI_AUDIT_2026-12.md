@@ -9,7 +9,7 @@ All fixes land on the branch `fix/ui-audit`.
 - **States:** loading, empty, ready, partial, error, offline, disabled, running, success, unknown result.
 - **Topics:** accessibility (WCAG 2.2 A and AA), operation by keyboard, touch and assistive technology, design rules, usability, texts in ten languages.
 - **Basis:** [DESIGN_RULES.md](../design/DESIGN_RULES.md), [UI_QUALITY_CHECKLIST.md](../UI_QUALITY_CHECKLIST.md) and the recorded behaviour in [REDESIGN_RETEST_GUIDE.md](REDESIGN_RETEST_GUIDE.md) (T numbers).
-- **Not covered:** real speakers, real phones, Safari, and a pass with a screen reader. Contrast values are calculated. The two findings in [RELEASE_3.0.0_FINDINGS.md](RELEASE_3.0.0_FINDINGS.md) are tracked there.
+- **Not covered:** real speakers, real phones, Safari itself (WebKit for Linux: see [WebKit](#webkit)), and a pass with a screen reader. Contrast values are calculated. The two findings in [RELEASE_3.0.0_FINDINGS.md](RELEASE_3.0.0_FINDINGS.md) are tracked there.
 
 ## Method
 
@@ -346,6 +346,48 @@ No normal cell in any language or viewport has text or controls that overlap by 
 | `word-broken`, normal                               | "wielopomieszczeniowe" (pl) and "Varumärkesmeddelande" (sv) as titles at 320 px; test names with an underscore; error codes | Intended         | One word is wider than the page or its card and has to break somewhere                                                                                                                                                                                      |
 | `word-broken`, `text-column-too-narrow`, 200 % text | Long words mostly at 320 px, some in narrow cards                                                                           | Accepted         | With doubled letters a column holds about ten of them; the text wraps, nothing leaves its box. There are more broken words than before because buttons and names used to run over their box or were cut off                                                 |
 | `control-padding-eaten`, 200 % text                 | Menu entries at 768 px                                                                                                      | Accepted         | The label uses up to 9 px of the padding and stays inside its entry                                                                                                                                                                                         |
+
+## WebKit
+
+All measurements above were made in Chromium. On 2026-12-28 the same audit ran in Playwright WebKit 27.2 for Linux with the settings of an iPhone (touch, mobile viewport, its user agent). **This is not Safari on an iPhone:** scrolling, scrollbars, keyboard, safe areas, hyphenation and focus belong to iOS and differ.
+
+**Method**
+
+- `AUDIT_BROWSER=webkit npm run audit:ui` writes to `.out/ui-audit-webkit`; `PW_BROWSER=webkit npm run test:pw` runs the Playwright tests. Chromium stays the default.
+- Pixel ratio 1; ratio 3 (`AUDIT_DPR=3`) doubles the run time and was used only for eight scenarios and for F-02.
+- Left out: forced colours. WebKit answers the media query but keeps the author's colours.
+- New check `stale-style`: compares the styles of a state with those after all rules were applied afresh. No state has such a difference any more.
+- 450 scenarios, 22943 cells, every scenario was reached. 340 scenarios were measured with all fixes and the changes merged meanwhile (messages, long names, volume track, wizard progress, running restore). The other 110 (settings, stereo pairs, alarms, welcome, app frame) ran before that merge; only their focus walk was repeated after it.
+
+**Result**
+
+| Kind                          | Groups in Chromium | Groups in WebKit | Only in WebKit | Judged                                                                                             |
+| ----------------------------- | ------------------ | ---------------- | -------------- | -------------------------------------------------------------------------------------------------- |
+| `empty-scroll-space`          | 0                  | 1, now 0         | 1              | Defect, fixed: see the margins of the lists below                                                  |
+| `box-overflow`, 200 % text    | 0                  | 1, now 0         | 1              | Defect, fixed: long card title without hyphenation                                                 |
+| `focus-obscured`              | 0                  | 41, now 0        | 41             | Measuring artefact: WebKit scrolls to the focus with its next frames, the audit now waits for them |
+| `target-gap`                  | 72                 | 88               | 31             | Artefact: page content that is scrolled behind the header; the scroll position differs             |
+| `target-under-44`, 200 % text | 2                  | 3                | 1              | Artefact: a message covers the hit area; the whole card is the target                              |
+| `word-broken`, 200 % text     | 144                | 118              | 1              | Accepted like the others: "Werktags" in the alarm summary, no hyphenation in WebKit for Linux      |
+| All other kinds               | 157                | 137              | 0              | As judged above                                                                                    |
+
+**Defects that Chromium does not show**
+
+| Defect                                                                                                                                                                                           | Fix                                                                                                                                                               | Test                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| WebKit does not evaluate `:has()` with `:first-child` again when a sibling comes or goes. Before the audit 16 px of the list showed above the search field; later a warning stuck to the divider | Rules on the elements themselves (14beb1e). The reported slit of 1 px is a different matter, see [F-02](RELEASE_3.0.0_FINDINGS.md)                                | `uiAudit.W2.spec.ts`, F-02         |
+| The lists of the play dialog end 8 px from the right edge and start 20 px from the left, and jump when they get longer: WebKit reserves no gutter for a styled scrollbar that is not needed      | Scrollbar always reserved; on iOS, which reserves none, a wider padding. The iOS part is not tested                                                               | `safari.spec.ts`                   |
+| Safari gives a clicked button no focus, so closing a dialog moved the focus to the page instead of the opener (UA-012)                                                                           | The last clicked control counts when the focus is on the page or an area around it. Playwright WebKit does focus buttons, so the test imitates the rule of Safari | `safari.spec.ts`, `Modal.test.tsx` |
+| "Lautsprecher" ran over its card at 320 px with 200 % text where the browser has no hyphenation                                                                                                  | The title may break                                                                                                                                               | `safari.spec.ts`                   |
+
+**Checked and in order:** all Playwright tests (three are skipped: forced colours, and a real finger move, which only Chromium offers), Escape and inert background of dialogs, tap on the volume track, swipe between speakers (synthetic pointer events), language list and speaker menu by tap, wording of failed requests ("Load failed" never shows), dates, times, numbers and lists in all ten languages (same text as Chromium), sticky bars and `scroll-padding`, height of the page, and no `touch-action` or viewport setting that blocks pinch zoom.
+
+**Seen for the open decisions, nothing changed**
+
+- UA-148: without `viewport-fit=cover` all safe area values are 0. WebKit for Linux shows neither insets nor a keyboard, so nothing new can be said.
+- UA-205: WebKit 27.2 has customizable selects and shows the round list. The native list remains only in older versions.
+
+**Not tested:** Safari on iOS and macOS, momentum scrolling, the on-screen keyboard, safe areas, VoiceOver, older Safari versions, and downloads on iOS. The two downloads release their file address right after the click; WebKit for Linux saves the file, iOS was not tried.
 
 ## Design requests
 
