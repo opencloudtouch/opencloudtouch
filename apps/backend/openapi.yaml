@@ -3914,7 +3914,8 @@ paths:
       tags:
       - Setup Wizard
       summary: Wizard Restore Wizard
-      description: Execute full restore wizard sequence.
+      description: Execute full restore wizard sequence. At most one restore per speaker
+        runs at a time.
       operationId: wizard_restore_wizard_api_setup_wizard_restore_wizard_post
       requestBody:
         content:
@@ -3929,6 +3930,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RestoreWizardResponse'
+        '409':
+          description: A restore for this speaker is already running (restore_already_running);
+            nothing new was started
         '500':
           description: Restore wizard execution failed
         '422':

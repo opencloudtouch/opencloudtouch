@@ -44,6 +44,10 @@ STEREO_PAIR_OPERATION_NOT_FOUND = "stereo_pair_operation_not_found"
 # Master plays its own source (Wave console: CD, DAB+, AM/FM, AUX); no member hears it
 ZONE_MASTER_PLAYS_LOCAL = "zone_master_plays_local"
 
+# Restore wizard
+# A second restore for a speaker whose restore still runs; nothing was started
+RESTORE_ALREADY_RUNNING = "restore_already_running"
+
 # DLNA
 DLNA_SERVER_NOT_FOUND = "dlna_server_not_found"
 DLNA_SERVER_TIMEOUT = "dlna_server_timeout"

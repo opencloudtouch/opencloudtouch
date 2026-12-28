@@ -2565,7 +2565,7 @@ export interface paths {
     put?: never;
     /**
      * Wizard Restore Wizard
-     * @description Execute full restore wizard sequence.
+     * @description Execute full restore wizard sequence. At most one restore per speaker runs at a time.
      */
     post: operations["wizard_restore_wizard_api_setup_wizard_restore_wizard_post"];
     delete?: never;
@@ -10444,6 +10444,13 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["RestoreWizardResponse"];
         };
+      };
+      /** @description A restore for this speaker is already running (restore_already_running); nothing new was started */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {
