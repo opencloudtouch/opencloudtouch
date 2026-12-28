@@ -1,11 +1,23 @@
+/** What can take over the focus: a block that is made for it, a named section, a dialog. */
+const AREA =
+  '[tabindex="-1"], section[aria-labelledby], section[aria-label], .dlg-panel, #main-content';
+
+/*
+ * Focus must not fall to <body>. Which helper for what:
+ * - focusSurroundings: one control or message goes away and the area around it is good enough.
+ *   LoadError and SettingRow do it for their Retry; callers need nothing of their own.
+ * - useFocusOnRemoval: a whole block (card, bar) goes away; the focus goes to a named heading.
+ * - useFocusOnPhaseChange: a wizard step stays, but its phase replaces the buttons in it.
+ */
+
 /**
- * Focus for a control that is about to disappear: the dialog it sits in, else the page.
- * Without this the browser drops the focus to <body>.
+ * Focus for a control that is about to disappear: the nearest named area around it (section,
+ * dialog), else the page. Without this the browser drops the focus to <body>.
  */
 export function focusSurroundings(element: Element | null): void {
   const target =
-    element?.closest<HTMLElement>(".dlg-panel") ?? document.getElementById("main-content");
+    element?.parentElement?.closest<HTMLElement>(AREA) ?? document.getElementById("main-content");
   if (!target) return;
   if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
-  target.focus();
+  target.focus({ preventScroll: true });
 }

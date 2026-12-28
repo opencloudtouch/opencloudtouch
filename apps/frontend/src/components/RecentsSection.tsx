@@ -111,13 +111,6 @@ export default function RecentsSection({
     }
   };
 
-  // The section takes the focus of a Retry that goes away
-  const sectionRef = useRef<HTMLElement>(null);
-  const retry = () => {
-    sectionRef.current?.focus();
-    void load();
-  };
-
   // "Show more" hands the focus to the first new row: the button moves down or goes away
   const listRef = useRef<HTMLUListElement>(null);
   const focusRowRef = useRef<number | null>(null);
@@ -140,13 +133,7 @@ export default function RecentsSection({
   const atLimit = shown.length >= LIMIT;
 
   return (
-    <section
-      ref={sectionRef}
-      className="dv-sec"
-      aria-labelledby="dv-recents-title"
-      tabIndex={-1}
-      data-test="dv-recents"
-    >
+    <section className="dv-sec" aria-labelledby="dv-recents-title" data-test="dv-recents">
       <div className="dv-sec-head">
         <h2 id="dv-recents-title" className="ui-h3">
           {title}
@@ -163,7 +150,7 @@ export default function RecentsSection({
           variant="inline"
           title={t("device.recentsLoadFailed")}
           message={t("device.recentsLoadFailedText")}
-          onRetry={retry}
+          onRetry={() => void load()}
         />
       )}
 

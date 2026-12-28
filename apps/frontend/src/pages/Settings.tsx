@@ -42,7 +42,6 @@ function LogLevelRow() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const labelId = useId();
-  const selectRef = useRef<HTMLSelectElement>(null);
   const [chosen, setChosen] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const pendingRef = useRef<{ level: string; timer: ReturnType<typeof setTimeout> } | null>(null);
@@ -113,13 +112,10 @@ function LogLevelRow() {
       hint={t("settings.logging.levelHint")}
       saved={saved}
       error={error}
-      // Retry disappears with the error: the focus goes to what stays
       onRetry={() => {
         if (current === undefined) {
-          document.getElementById("st-logging-title")?.focus();
           void query.refetch();
         } else if (variables) {
-          selectRef.current?.focus();
           setChosen(variables);
           mutate(variables);
         }
@@ -132,7 +128,6 @@ function LogLevelRow() {
           {isPending && <span className="spinner-small" aria-hidden="true" />}
           <select
             id="log-level-select"
-            ref={selectRef}
             className="ui-select st-level"
             aria-labelledby={labelId}
             value={chosen ?? current}
@@ -166,7 +161,6 @@ export default function Settings() {
   // state of the log download (a failed download used to be silent)
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<DownloadFailure | null>(null);
-  const downloadRef = useRef<HTMLButtonElement>(null);
   const probeDevice = useProbeDevice();
   const probing = probeDevice.isPending;
 
@@ -411,7 +405,7 @@ export default function Settings() {
         </section>
 
         <section className="ui-card st-card" aria-labelledby="st-logging-title">
-          <h2 id="st-logging-title" tabIndex={-1} className="ui-h2 st-h2">
+          <h2 id="st-logging-title" className="ui-h2 st-h2">
             <span className="st-h2-icon" aria-hidden="true">
               {Icon.FileText(22)}
             </span>
@@ -423,13 +417,9 @@ export default function Settings() {
               label={t("settings.logging.fileLabel")}
               hint={t("settings.logging.downloadDescription")}
               error={downloadErrorText || null}
-              onRetry={() => {
-                downloadRef.current?.focus();
-                void handleDownloadLogs();
-              }}
+              onRetry={() => void handleDownloadLogs()}
             >
               <button
-                ref={downloadRef}
                 type="button"
                 className="btn btn-secondary st-download-btn"
                 onClick={() => void handleDownloadLogs()}

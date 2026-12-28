@@ -92,16 +92,8 @@ function formatLevel(value: number | null | undefined): string {
 /** The sentence under a row whose write failed. */
 const writeError = (t: TFunction, error: unknown) => (error ? t(writeErrorKey(error)) : null);
 
-/** Retry goes away with its message: the control of the same row takes the focus, then the write runs. */
-function retryWrite(run: () => void) {
-  document.activeElement
-    ?.closest(".ui-setting")
-    ?.querySelector<HTMLElement>(
-      ".ui-setting-control :is(button, select, input):not(:disabled, [aria-disabled])"
-    )
-    ?.focus();
-  run();
-}
+/** Ids of the texts that describe a control. */
+const describedBy = (...ids: (string | false | undefined)[]) => ids.filter(Boolean).join(" ");
 
 /** Why a control is locked: the speaker did not report this value. */
 function Unreadable({ id }: Readonly<{ id: string }>) {
@@ -161,7 +153,7 @@ function NameRow({
       label={t("speakerSettings.name.label")}
       hint={t("speakerSettings.name.hint")}
       error={writeError(t, write.error)}
-      onRetry={() => retryWrite(() => write.mutate(trimmed))}
+      onRetry={() => write.mutate(trimmed)}
       saved={write.saved}
     >
       <form
@@ -248,7 +240,7 @@ function LanguageRow({ deviceId, settings, locked, lockedBy }: RowProps) {
       error={writeError(t, write.error)}
       onRetry={() => {
         const last = write.variables;
-        if (last !== undefined) retryWrite(() => write.mutate(last));
+        if (last !== undefined) write.mutate(last);
       }}
       saved={write.saved}
     >
@@ -282,7 +274,7 @@ function LanguageRow({ deviceId, settings, locked, lockedBy }: RowProps) {
   );
 }
 
-function AutoStandbyRow({ deviceId, settings, locked }: RowProps) {
+function AutoStandbyRow({ deviceId, settings, locked, lockedBy }: RowProps) {
   const { t } = useTranslation();
   const id = useId();
   const write = useSettingWrite(deviceId, (enabled: boolean) => setAutoStandby(deviceId, enabled));
@@ -297,7 +289,7 @@ function AutoStandbyRow({ deviceId, settings, locked }: RowProps) {
       )}
       labelId={id}
       error={writeError(t, write.error)}
-      onRetry={() => retryWrite(() => write.mutate(!settings.values.auto_standby))}
+      onRetry={() => write.mutate(!settings.values.auto_standby)}
       saved={write.saved}
     >
       {unreadable && <Unreadable id={reasonId} />}
@@ -305,7 +297,8 @@ function AutoStandbyRow({ deviceId, settings, locked }: RowProps) {
         checked={checked}
         disabled={locked || unreadable}
         busy={write.isPending}
-        labelledBy={unreadable ? `${id} ${reasonId}` : id}
+        labelledBy={id}
+        describedBy={describedBy(`${id}-hint`, unreadable && reasonId, lockedBy)}
         onToggle={() => write.mutate(!checked)}
       />
     </SettingRow>
@@ -321,7 +314,7 @@ function ClockRows({ deviceId, settings, locked, lockedBy }: RowProps) {
   );
   const retryDisplay = () => {
     const last = display.variables;
-    if (last) retryWrite(() => display.mutate(last));
+    if (last) display.mutate(last);
   };
   const pending = display.isPending ? display.variables : undefined;
   const enabled = pending?.enabled ?? !!settings.values.clock_display;
@@ -352,7 +345,12 @@ function ClockRows({ deviceId, settings, locked, lockedBy }: RowProps) {
           checked={enabled}
           disabled={locked || displayUnreadable}
           busy={display.isPending && pending?.enabled !== undefined}
-          labelledBy={displayUnreadable ? `${displayId} ${displayId}-reason` : displayId}
+          labelledBy={displayId}
+          describedBy={describedBy(
+            `${displayId}-hint`,
+            displayUnreadable && `${displayId}-reason`,
+            lockedBy
+          )}
           onToggle={() => display.mutate({ enabled: !enabled })}
         />
       </SettingRow>
@@ -447,7 +445,7 @@ function LevelRow({
       error={writeError(t, write.error)}
       onRetry={() => {
         const last = write.variables;
-        if (last !== undefined) retryWrite(() => write.mutate(last));
+        if (last !== undefined) write.mutate(last);
       }}
     >
       {/* The hidden text below says the new value; "Saved" and the spinner are only for the eye */}
@@ -515,7 +513,7 @@ function AudioModeRow({ deviceId, settings, locked, lockedBy }: RowProps) {
       error={writeError(t, write.error)}
       onRetry={() => {
         const last = write.variables;
-        if (last !== undefined) retryWrite(() => write.mutate(last));
+        if (last !== undefined) write.mutate(last);
       }}
       saved={write.saved}
     >
@@ -563,7 +561,7 @@ function BluetoothRows({ deviceId, locked }: Readonly<{ deviceId: string; locked
         label={t("speakerSettings.bluetooth.pair")}
         hint={t("speakerSettings.bluetooth.pairHint")}
         error={writeError(t, pairing.error)}
-        onRetry={() => retryWrite(() => pairing.mutate(undefined))}
+        onRetry={() => pairing.mutate(undefined)}
       >
         <button
           type="button"
@@ -601,7 +599,7 @@ function BluetoothRows({ deviceId, locked }: Readonly<{ deviceId: string; locked
         label={t("speakerSettings.bluetooth.clear")}
         hint={t("speakerSettings.bluetooth.clearHint")}
         error={writeError(t, clear.error)}
-        onRetry={() => retryWrite(() => clear.mutate(undefined))}
+        onRetry={() => clear.mutate(undefined)}
       >
         {!confirming && (
           <button

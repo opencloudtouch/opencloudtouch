@@ -706,11 +706,6 @@ function SearchResults({
     (row ?? list).focus({ preventScroll: true });
     row?.scrollIntoView({ block: "nearest" });
   }, [returnToRef]);
-  // The retry button leaves with its error: keep the focus in the list.
-  const retry = (load: () => void | Promise<void>) => () => {
-    listRef.current?.focus({ preventScroll: true });
-    void load();
-  };
   useEffect(() => {
     const el = sentinelRef.current;
     // shortcut: browsers without IntersectionObserver get no further pages, add a fallback if one is supported
@@ -750,7 +745,7 @@ function SearchResults({
       )}
       {error && (
         <div className="search-error">
-          <LoadError variant="inline" message={error} onRetry={retry(search.retry)} />
+          <LoadError variant="inline" message={error} onRetry={search.retry} />
         </div>
       )}
       {loading && (
@@ -884,7 +879,7 @@ function SearchResults({
       )}
       {pageError && (
         <div className="rs-note--retry">
-          <LoadError variant="inline" message={pageError} onRetry={retry(onLoadMore)} />
+          <LoadError variant="inline" message={pageError} onRetry={onLoadMore} />
         </div>
       )}
       {hasMore && !pageError && <div ref={sentinelRef} aria-hidden="true" />}
@@ -1961,7 +1956,7 @@ export default function RadioSearch(props: Readonly<RadioSearchProps>) {
         {d.isOpen && d.dlnaTab && deviceId ? <PrefetchDlnaServers deviceId={deviceId} /> : null}
         {detailUuid ? <DetailView d={d} uuid={detailUuid} /> : <BrowseView d={d} />}
       </Modal>
-      {/* beside the dialog, not in it: the rules of the large dialog do not reach the small one */}
+      {/* beside the dialog, not in it: a key or click in the picker does not bubble into the dialog */}
       {d.isOpen && pick && (
         <SlotPicker
           title={pick.title}

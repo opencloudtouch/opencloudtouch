@@ -208,6 +208,7 @@ function ServerRow({ setting }: Readonly<{ setting: DlnaSearchSetting }>) {
           <Switch
             checked={searchOn}
             labelledBy={`${searchId} ${nameId}`}
+            describedBy={`${searchId}-hint`}
             busy={setEnabled.isPending}
             disabled={!canSearch}
             onToggle={toggle}
@@ -222,6 +223,7 @@ function ServerRow({ setting }: Readonly<{ setting: DlnaSearchSetting }>) {
           <Switch
             checked={shown}
             labelledBy={`${visibleId} ${nameId}`}
+            describedBy={`${visibleId}-hint`}
             busy={setHidden.isPending}
             onToggle={toggleShown}
           />

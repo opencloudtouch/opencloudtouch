@@ -134,6 +134,7 @@ function AlarmRow({
             <Switch
               checked={alarm.enabled ?? true}
               labelledBy={`al-time-${alarm.id} al-sw-${alarm.id}`}
+              describedBy={`al-sw-${alarm.id}-hint`}
               busy={switching}
               onToggle={() => void toggle()}
             />

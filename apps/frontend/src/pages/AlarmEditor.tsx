@@ -454,6 +454,7 @@ export default function AlarmEditor({
               <Switch
                 checked={alarm.raise_volume ?? false}
                 labelledBy={`${raiseId}-label`}
+                describedBy={`${raiseId}-label-hint`}
                 onToggle={() => set({ raise_volume: !alarm.raise_volume })}
               />
             </span>

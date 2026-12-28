@@ -72,6 +72,20 @@ describe("LoadError", () => {
     expect(screen.getByRole("main")).toHaveFocus();
   });
 
+  it("stays in the section it belongs to", () => {
+    const view = (failed: boolean) => (
+      <main id="main-content" tabIndex={-1}>
+        <section aria-label="Recently played">
+          <div>{failed && <LoadError variant="inline" message="Failed." onRetry={vi.fn()} />}</div>
+        </section>
+      </main>
+    );
+    const { rerender } = render(view(true));
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    rerender(view(false));
+    expect(screen.getByRole("region", { name: "Recently played" })).toHaveFocus();
+  });
+
   it("stays in the dialog it is shown in", () => {
     const view = (failed: boolean) => (
       <div className="dlg-panel" data-testid="panel">
@@ -122,6 +136,11 @@ describe("Switch", () => {
     expect(control).toHaveFocus();
   });
 
+  it("is described by the hint of its row and by further reasons", () => {
+    const { control } = row({ describedBy: "s-hint" });
+    expect(control).toHaveAccessibleDescription("Switches off after 20 minutes.");
+  });
+
   it("is natively disabled when the setting is not available", () => {
     expect(row({ disabled: true }).control).toBeDisabled();
   });
@@ -145,6 +164,42 @@ describe("SettingRow", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Not changed.");
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("SettingRow: Retry goes away with its error (UA-066)", () => {
+  const view = (failed: boolean, control: React.ReactNode) => (
+    <section aria-label="Sound">
+      <SettingRow label="Bass" error={failed ? "Not changed." : null} onRetry={vi.fn()}>
+        {control}
+      </SettingRow>
+    </section>
+  );
+  const retryThen = (control: React.ReactNode) => {
+    const { rerender } = render(view(true, control));
+    act(() => screen.getByRole("button", { name: "Retry" }).focus());
+    rerender(view(false, control));
+  };
+
+  it("the first usable control of the row takes the focus", () => {
+    retryThen(
+      <>
+        <button aria-disabled="true">-</button>
+        <button>+</button>
+      </>
+    );
+    expect(screen.getByRole("button", { name: "+" })).toHaveFocus();
+  });
+
+  it("without a control the section takes it", () => {
+    retryThen("…");
+    expect(screen.getByRole("region", { name: "Sound" })).toHaveFocus();
+  });
+
+  it("a focus elsewhere stays", () => {
+    const { rerender } = render(view(true, <button>+</button>));
+    rerender(view(false, <button>+</button>));
+    expect(document.body).toHaveFocus();
   });
 });
 

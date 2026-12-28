@@ -393,14 +393,7 @@ export function PresetsSection({
 
       {loadError !== null && (
         <div data-testid="error-message">
-          <LoadError
-            variant="inline"
-            message={loadError}
-            onRetry={() => {
-              focusSection();
-              onReload();
-            }}
-          />
+          <LoadError variant="inline" message={loadError} onRetry={onReload} />
         </div>
       )}
 
