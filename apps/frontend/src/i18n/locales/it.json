@@ -812,6 +812,7 @@
       "lostWait": "Attendi 15 minuti.",
       "lostCheck": "Al termine di un ripristino completo l'altoparlante si riavvia da solo. Controlla poi che sia connesso e che i suoi preset siano quelli previsti.",
       "alreadyRunningTitle": "Ripristino già in corso",
+      "notStartedTitle": "Ripristino non avviato",
       "again": "Ripristina di nuovo",
       "doneTitle": "Esito del ripristino",
       "doneFromBackup": "Dal backup del {{when}}. Tornando indietro non viene rieseguito nulla.",
@@ -933,7 +934,8 @@
       "stereo_pair_invalid_request": "Non è stato possibile modificare così la coppia stereo. Controlla i due altoparlanti e il nome.",
       "stereo_pair_operation_not_found": "L'esito di questa azione è sconosciuto. Controlla l'elenco delle coppie stereo.",
       "speaker_not_set_up": "Questo altoparlante non è ancora configurato per OpenCloudTouch. Configuralo prima con la procedura guidata di configurazione.",
-      "restore_already_running": "Questo altoparlante è già in fase di ripristino. Non è stato avviato nulla di nuovo.",
+      "restore_already_running": "Su questo altoparlante è in corso un ripristino. Non è stato modificato nulla. Attendi circa 15 minuti, poi riprova.",
+      "speaker_change_running": "Su questo altoparlante è in corso un'altra modifica. Il ripristino non è stato avviato. Attendi che la modifica sia terminata, poi riprova.",
       "speaker_setting_unsupported": "Questo altoparlante non può farlo.",
       "speaker_setting_not_applied": "L’altoparlante non ha accettato il valore. Resta il valore precedente."
     },

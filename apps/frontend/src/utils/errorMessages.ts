@@ -113,6 +113,18 @@ export const isUnanswered = (error: unknown): boolean =>
   Boolean(error) &&
   (!isApiErrorInstance(error) || (!error.code && [502, 504].includes(error.status)));
 
+/** Codes of a refused change: a restore or another change works on the speaker (backend: core/speaker_lock.py). */
+const SPEAKER_IN_USE = new Set(["restore_already_running", "speaker_change_running"]);
+
+/**
+ * What to say when OCT refused an action because the speaker is being worked on, else null. Nothing was started then:
+ * the sentence of the view about its failed action would be wrong or say too little.
+ */
+export function speakerInUseMessage(error: unknown): string | null {
+  const refused = isApiErrorInstance(error) && SPEAKER_IN_USE.has(error.code ?? "");
+  return refused ? userErrorMessage(error) : null;
+}
+
 /**
  * Translated message for ANY error shown to the user. Never returns raw server or exception text:
  * coded API errors are translated by their `code`, everything else by pattern or the generic

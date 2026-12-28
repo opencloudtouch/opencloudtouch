@@ -9,6 +9,7 @@ import { rebootDevice, type Device } from "../api/devices";
 import { speakerAnswers, useRestartWait } from "../hooks/useRestartWait";
 import { useAnnounce } from "../contexts/AnnouncerContext";
 import { busyProps } from "../utils/busy";
+import { speakerInUseMessage } from "../utils/errorMessages";
 import { Icon } from "../components/Icon";
 import BackToDevice from "../components/BackToDevice";
 import "./SpeakerSettings.css";
@@ -22,6 +23,8 @@ export default function DeviceRestart({ devices }: Readonly<{ devices: Device[] 
   const name = device?.name || deviceId;
   const back = `/?device=${encodeURIComponent(deviceId)}`;
   const [phase, setPhase] = useState<Phase>("confirm");
+  // Why OCT refused the restart, when it said so
+  const [refusal, setRefusal] = useState<string | null>(null);
   const onEnd = useCallback((result: "done" | "timeout") => setPhase(result), []);
   useRestartWait(phase === "waiting", deviceId, onEnd);
   const announce = useAnnounce();
@@ -56,7 +59,8 @@ export default function DeviceRestart({ devices }: Readonly<{ devices: Device[] 
     try {
       await rebootDevice(deviceId);
       setPhase("waiting");
-    } catch {
+    } catch (error) {
+      setRefusal(speakerInUseMessage(error));
       setPhase("error");
     }
   };
@@ -150,7 +154,7 @@ export default function DeviceRestart({ devices }: Readonly<{ devices: Device[] 
               </span>
               <div className="wz-status-body">
                 <span className="wz-status-title">{t("restartPage.errorTitle")}</span>
-                <span className="wz-status-text">{t("restartPage.errorText")}</span>
+                <span className="wz-status-text">{refusal ?? t("restartPage.errorText")}</span>
               </div>
             </div>
           )}

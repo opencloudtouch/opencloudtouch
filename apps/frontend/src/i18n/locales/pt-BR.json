@@ -812,6 +812,7 @@
       "lostWait": "Aguarde 15 minutos.",
       "lostCheck": "Ao final de uma restauração completa, o alto-falante reinicia sozinho. Depois, verifique se ele está conectado e se os presets estão como esperado.",
       "alreadyRunningTitle": "Restauração já em andamento",
+      "notStartedTitle": "Restauração não iniciada",
       "again": "Restaurar de novo",
       "doneTitle": "Resultado da restauração",
       "doneFromBackup": "Do backup de {{when}}. Voltar não executa nada de novo.",
@@ -933,7 +934,8 @@
       "stereo_pair_invalid_request": "Não foi possível alterar o par estéreo assim. Verifique os dois alto-falantes e o nome.",
       "stereo_pair_operation_not_found": "O resultado desta ação é desconhecido. Verifique a lista de pares estéreo.",
       "speaker_not_set_up": "Este alto-falante ainda não está configurado para o OpenCloudTouch. Configure-o primeiro com o assistente de configuração.",
-      "restore_already_running": "Este alto-falante já está sendo restaurado. Nada de novo foi iniciado.",
+      "restore_already_running": "Este alto-falante está sendo restaurado no momento. Nada foi alterado. Aguarde cerca de 15 minutos e tente novamente.",
+      "speaker_change_running": "Outra alteração está em andamento neste alto-falante. A restauração não foi iniciada. Aguarde até que a alteração termine e tente novamente.",
       "speaker_setting_unsupported": "Este alto-falante não faz isso.",
       "speaker_setting_not_applied": "O alto-falante não aceitou o valor. O valor antigo continua."
     },

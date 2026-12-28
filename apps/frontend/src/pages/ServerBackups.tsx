@@ -26,7 +26,7 @@ import {
 } from "../api/backups";
 import { useAnnounce } from "../contexts/AnnouncerContext";
 import { busyProps } from "../utils/busy";
-import { isUnanswered, userErrorMessage } from "../utils/errorMessages";
+import { isUnanswered, speakerInUseMessage, userErrorMessage } from "../utils/errorMessages";
 import { formatBytes } from "../utils/formatBytes";
 import "./Diagnostics.css";
 import "./ServerBackups.css";
@@ -122,7 +122,7 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
         await createBackup(deviceId);
         return { ok: true, text: t("backups.created") };
       },
-      (err) => `${t("backups.createFailed")} ${userErrorMessage(err)}`
+      (err) => speakerInUseMessage(err) ?? `${t("backups.createFailed")} ${userErrorMessage(err)}`
     );
     setCreating(false);
   }
@@ -163,7 +163,7 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
       (err) =>
         isUnanswered(err)
           ? t("backups.restoreUnknown")
-          : `${t("backups.restoreFailed")} ${userErrorMessage(err)}`
+          : (speakerInUseMessage(err) ?? `${t("backups.restoreFailed")} ${userErrorMessage(err)}`)
     );
   }
 
