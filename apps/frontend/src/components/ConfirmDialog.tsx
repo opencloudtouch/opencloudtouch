@@ -40,7 +40,7 @@ interface ConfirmDialogProps {
   destructive?: boolean;
   /** Shows the message as a bordered notice with a warning icon (a risk the user must read) */
   notice?: boolean;
-  /** The confirmed action runs: spinner in the confirm button, further clicks are ignored; Cancel and Escape stay possible */
+  /** The confirmed action runs: spinner in the confirm button, further clicks are ignored. Cancel (and Escape) only close the dialog then, so the button says "Close" */
   busy?: boolean;
   /** Text of the confirm button while busy (default: the confirm label) */
   busyLabel?: string;
@@ -71,7 +71,7 @@ export default function ConfirmDialog({
   const { t } = useTranslation();
   const resolvedTitle = title ?? t("common.confirm");
   const resolvedConfirmLabel = confirmLabel ?? t("common.confirm");
-  const resolvedCancelLabel = cancelLabel ?? t("common.cancel");
+  const resolvedCancelLabel = busy ? t("common.close") : (cancelLabel ?? t("common.cancel"));
   const cancelRef = useRef<HTMLButtonElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
 

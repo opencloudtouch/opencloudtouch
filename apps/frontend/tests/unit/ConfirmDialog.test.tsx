@@ -108,8 +108,8 @@ describe("ConfirmDialog", () => {
   });
 
   describe("While the confirmed action runs (UA-048)", () => {
-    it("shows the progress in the button and ignores further clicks, but Cancel works", () => {
-      render(<ConfirmDialog {...defaultProps} busy busyLabel="Removing …" />);
+    it("shows the progress in the button and ignores further clicks, and Cancel becomes Close (UA-048)", () => {
+      render(<ConfirmDialog {...defaultProps} cancelLabel="Cancel" busy busyLabel="Removing …" />);
       const confirm = screen.getByRole("button", { name: "Removing …" });
       expect(confirm).toHaveAttribute("aria-busy", "true");
       expect(confirm).toHaveAttribute("aria-disabled", "true");
@@ -118,7 +118,9 @@ describe("ConfirmDialog", () => {
       fireEvent.click(confirm);
       fireEvent.click(confirm);
       expect(defaultProps.onConfirm).not.toHaveBeenCalled();
-      fireEvent.click(screen.getByTestId("confirm-dialog-cancel"));
+      // it cannot stop the action any more: it only closes the dialog
+      expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
       expect(defaultProps.onCancel).toHaveBeenCalledTimes(1);
     });
 
