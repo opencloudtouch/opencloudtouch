@@ -92,6 +92,7 @@ function AppRouter({
         <PageTitle title={t("common.loading")} />
         <ConnectionBanner />
         <main id="main-content" tabIndex={-1} className="app-main app-main--center">
+          <h1 className="visually-hidden">OpenCloudTouch</h1>
           <Loading variant="page" label={loadingMessage}>
             {loadingSeconds >= 3 && loadingSeconds < 10 && (
               <p className="ui-small">{t("common.loadingHint")}</p>

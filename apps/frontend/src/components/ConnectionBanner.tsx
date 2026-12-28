@@ -8,7 +8,7 @@ import "./ConnectionBanner.css";
 
 /** "Connect now" disappears with the notice: a focus inside goes to the page. */
 function NoticeBox({ children }: Readonly<{ children: ReactNode }>) {
-  const boxRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const box = boxRef.current;
     return () => {
@@ -16,9 +16,14 @@ function NoticeBox({ children }: Readonly<{ children: ReactNode }>) {
     };
   }, []);
   return (
-    <div ref={boxRef} className="conn-banner" data-testid="connection-banner">
+    <section
+      ref={boxRef}
+      className="conn-banner"
+      aria-labelledby="conn-banner-title"
+      data-testid="connection-banner"
+    >
       {children}
-    </div>
+    </section>
   );
 }
 
@@ -69,7 +74,7 @@ export default function ConnectionBanner() {
         {Icon.WifiOff(20)}
       </span>
       <div className="conn-banner-text">
-        <strong>{title}</strong>
+        <strong id="conn-banner-title">{title}</strong>
         <span>{hint}</span>
       </div>
       {gaveUp && (
