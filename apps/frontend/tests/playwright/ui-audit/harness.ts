@@ -140,6 +140,22 @@ async function routeRequests(page: Page, mocks: () => Mocks[], unmocked: Set<str
   });
 }
 
+/**
+ * Stops the app's clock a moment from now. It runs on until the command arrives, which takes longer
+ * on a busy machine: then try again with more room, but keep it short, some states end after 1.5 s.
+ */
+async function stopClock(page: Page) {
+  for (const room of [100, 300, 800]) {
+    const at = await page.evaluate((ms) => Date.now() + ms, room);
+    const stopped = await page.clock.pauseAt(at).then(
+      () => true,
+      () => false
+    );
+    if (stopped) return;
+  }
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 2000));
+}
+
 /** Loads the scenario in one language and brings it into its state; the app's clock is stopped. */
 export async function openScenario(
   browser: Browser,
@@ -180,7 +196,7 @@ export async function openScenario(
     // Slides run on the app's clock, frame by frame: let them end, then stop toasts, polls and
     // give-up timers, so every cell measures the same state.
     await page.clock.runFor(600);
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+    await stopClock(page);
     await scenario.ready(ctx);
   } catch (error) {
     await context.setOffline(false);
