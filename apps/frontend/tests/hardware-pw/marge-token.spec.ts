@@ -114,9 +114,9 @@ function checkLog(text: string, token: string, path: RegExp) {
 
 async function rebootFromWizard(page: Page) {
   await page.goto(`${oct}/setup-wizard?deviceId=${deviceId}`);
-  await page.locator(".device-reboot-btn").click();
+  await page.locator(".device-reboot").click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Gerät neu starten" }).click();
-  await expect(page.locator(".device-reboot-btn")).toContainText("Neustart-Befehl gesendet");
+  await expect(page.locator(".device-info-header")).toContainText("Neustart-Befehl gesendet");
 }
 
 test("the Marge token identifies the speaker after reboots, AddDevice and a wrong IP", async ({

@@ -341,11 +341,7 @@ describe("Wizard Step 8 — Verification (emoji rendering)", () => {
   it("reboot icon renders correctly (🔄 not mojibake)", () => {
     // After finalize, reboot section becomes visible with 🔄 icon
     cy.get(".reboot-section", { timeout: 5000 }).should("exist");
-    cy.get(".reboot-icon")
-      .invoke("text")
-      .then((text) => {
-        expect(text).not.to.include("ðŸ");
-      });
+    cy.get(".reboot-btn svg").should("exist");
   });
 
   it("success icon renders as an SVG icon after finalize", () => {
@@ -400,9 +396,7 @@ describe("WizardStep base — warning icon rendering", () => {
   });
 
   it("back arrow in navigation renders correctly (← not â†)", () => {
-    cy.get(
-      ".wizard-nav-prev, .btn-back, [aria-label*='Back'], [aria-label*='back'], [aria-label*='Zurück']"
-    )
+    cy.get(".wizard-nav-prev, .btn-back, .wizard-btn-previous")
       .first()
       .invoke("text")
       .then((text) => {

@@ -346,9 +346,9 @@ function completePowerCycleStep() {
     .scrollIntoView()
     .click();
   cy.wait("@checkPorts");
-  // Decision cards appear once portsAvailable is true
-  cy.get(".risk-decision-buttons", { timeout: 8000 }).should("exist");
-  cy.get(".risk-card--temporary").scrollIntoView().click();
+  // The decision appears once portsAvailable is true
+  cy.get(".ssh-decision", { timeout: 8000 }).should("exist");
+  cy.get(".ssh-decision .wz-radio:last-child").scrollIntoView().click();
   cy.contains("button", /weiter/i)
     .scrollIntoView()
     .click();
@@ -498,7 +498,7 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
         .scrollIntoView()
         .click();
       cy.wait("@checkPorts");
-      cy.get(".risk-card--permanent", { timeout: 6000 }).scrollIntoView().click();
+      cy.get(".ssh-decision .wz-radio:first-child", { timeout: 6000 }).scrollIntoView().click();
       cy.contains("button", /weiter/i).should("not.be.disabled");
       screenshotBoth("wiz_02c_powercycle__permanent-ssh-selected");
     });
@@ -508,7 +508,7 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
         .scrollIntoView()
         .click();
       cy.wait("@checkPorts");
-      cy.get(".risk-card--temporary", { timeout: 6000 }).scrollIntoView().click();
+      cy.get(".ssh-decision .wz-radio:last-child", { timeout: 6000 }).scrollIntoView().click();
       cy.contains("button", /weiter/i).should("not.be.disabled");
       screenshotBoth("wiz_02d_powercycle__temporary-ssh-selected");
     });
@@ -712,7 +712,7 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
       cy.get(".reboot-btn", { timeout: 5000 }).scrollIntoView().click();
       cy.wait("@rebootDevice");
       // Reboot is in progress — countdown visible
-      cy.get(".reboot-status", { timeout: 5000 }).should("exist");
+      cy.get(".reboot-status--waiting", { timeout: 5000 }).should("exist");
       screenshotBoth("wiz_06b_verification__reboot-countdown");
     });
 

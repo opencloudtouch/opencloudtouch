@@ -181,7 +181,7 @@ describe("Setup Wizard — Bug Regression Suite", () => {
       cy.contains("button", /jetzt prüfen/i).click();
       cy.wait("@checkPorts");
       // Make SSH decision
-      cy.contains("button", /nie.*dauerhaft|nicht dauerhaft/i)
+      cy.contains(".wz-radio", /nicht dauerhaft/i)
         .should("exist")
         .click();
       cy.contains("button", /weiter/i)
@@ -208,7 +208,7 @@ describe("Setup Wizard — Bug Regression Suite", () => {
       // PowerCycle: port check + SSH decision
       cy.contains("button", /jetzt prüfen/i).click();
       cy.wait("@checkPorts");
-      cy.contains(/nicht dauerhaft/i, { timeout: 5000 }).click();
+      cy.contains(".wz-radio", /nicht dauerhaft/i, { timeout: 5000 }).click();
       cy.contains("button", /weiter/i)
         .should("not.be.disabled")
         .click();
@@ -238,7 +238,7 @@ describe("Setup Wizard — Bug Regression Suite", () => {
       cy.contains("button", /weiter/i).should("be.disabled");
 
       // After selecting a decision: Weiter must be ENABLED
-      cy.contains(/nicht dauerhaft/i, { timeout: 5000 }).click();
+      cy.contains(".wz-radio", /nicht dauerhaft/i, { timeout: 5000 }).click();
       cy.contains("button", /weiter/i).should("not.be.disabled");
     });
 
@@ -250,7 +250,7 @@ describe("Setup Wizard — Bug Regression Suite", () => {
       cy.contains("button", /jetzt prüfen/i).click();
       cy.wait("@checkPorts");
 
-      cy.contains(/nicht dauerhaft/i, { timeout: 5000 }).click();
+      cy.contains(".wz-radio", /nicht dauerhaft/i, { timeout: 5000 }).click();
 
       // Still on Step 3 — URL should not have changed to Step 4
       cy.url().should("include", "setup-wizard");
@@ -297,8 +297,8 @@ describe("Setup Wizard — Bug Regression Suite", () => {
       cy.contains("button", /jetzt prüfen/i).click();
       cy.wait("@checkPorts");
 
-      // Select "dauerhaft aktivieren" — must target button, not the h4 heading
-      cy.contains("button", /dauerhaft aktivieren/i, { timeout: 5000 }).click();
+      // Select "dauerhaft aktivieren" — must target the row, not the h4 heading
+      cy.contains(".wz-radio", /dauerhaft aktivieren/i, { timeout: 5000 }).click();
       cy.contains("button", /weiter/i)
         .should("not.be.disabled")
         .click();
@@ -317,7 +317,7 @@ describe("Setup Wizard — Bug Regression Suite", () => {
       cy.contains("button", /jetzt prüfen/i).click();
       cy.wait("@checkPorts");
 
-      cy.contains(/nicht dauerhaft/i, { timeout: 5000 }).click();
+      cy.contains(".wz-radio", /nicht dauerhaft/i, { timeout: 5000 }).click();
       cy.contains("button", /weiter/i)
         .should("not.be.disabled")
         .click();
@@ -360,7 +360,7 @@ describe("Setup Wizard — Bug Regression Suite", () => {
       cy.contains("button", /weiter/i).click(); // USB Prep → PowerCycle
       cy.contains("button", /jetzt prüfen/i).click();
       cy.wait("@checkPorts");
-      cy.contains(/nicht dauerhaft/i, { timeout: 5000 }).click();
+      cy.contains(".wz-radio", /nicht dauerhaft/i, { timeout: 5000 }).click();
       cy.contains("button", /weiter/i).click(); // Step 3 → 4
       cy.contains("button", /weiter/i).click(); // Step 4 → 5
 
@@ -388,7 +388,7 @@ describe("Setup Wizard — Bug Regression Suite", () => {
       cy.contains("button", /weiter/i).click(); // USB Prep → PowerCycle
       cy.contains("button", /jetzt prüfen/i).click();
       cy.wait("@checkPorts");
-      cy.contains(/nicht dauerhaft/i, { timeout: 5000 }).click();
+      cy.contains(".wz-radio", /nicht dauerhaft/i, { timeout: 5000 }).click();
       cy.contains("button", /weiter/i).click();
       cy.contains("button", /weiter/i).click();
 
@@ -510,7 +510,7 @@ describe("Setup Wizard — Bug Regression Suite", () => {
       cy.contains("button", /weiter/i).click(); // USB Prep → PowerCycle
       cy.contains("button", /jetzt prüfen/i).click();
       cy.wait("@checkPorts");
-      cy.contains(/nicht dauerhaft/i, { timeout: 5000 }).click();
+      cy.contains(".wz-radio", /nicht dauerhaft/i, { timeout: 5000 }).click();
       cy.contains("button", /weiter/i).click(); // PowerCycle → Backup
 
       // Trigger backup
@@ -557,7 +557,7 @@ describe("Setup Wizard — Bug Regression Suite", () => {
       cy.contains("button", /weiter/i).click(); // USB Prep → PowerCycle
       cy.contains("button", /jetzt prüfen/i).click();
       cy.wait("@checkPorts");
-      cy.contains(/nicht dauerhaft/i, { timeout: 5000 }).click();
+      cy.contains(".wz-radio", /nicht dauerhaft/i, { timeout: 5000 }).click();
       cy.contains("button", /weiter/i).click(); // PowerCycle → Backup
 
       cy.contains("button", /backup.*erstellen/i, { timeout: 5000 }).click();
@@ -594,7 +594,7 @@ describe("Setup Wizard — Bug Regression Suite", () => {
       cy.contains("button", /weiter/i).click(); // USB Prep → PowerCycle
       cy.contains("button", /jetzt prüfen/i).click();
       cy.wait("@checkPorts");
-      cy.contains(/nicht dauerhaft/i, { timeout: 5000 }).click();
+      cy.contains(".wz-radio", /nicht dauerhaft/i, { timeout: 5000 }).click();
       cy.contains("button", /weiter/i).click(); // PowerCycle → Backup
       cy.contains("button", /weiter/i).click(); // Backup → Config
       cy.get(".config-proxy-hint", { timeout: 5000 }).should("be.visible");
@@ -656,7 +656,7 @@ describe("Setup Wizard — Bug Regression Suite", () => {
       cy.contains("button", /weiter/i).click(); // USB Prep → PowerCycle
       cy.contains("button", /jetzt prüfen/i).click();
       cy.wait("@checkPorts");
-      cy.contains(/nicht dauerhaft/i, { timeout: 5000 }).click();
+      cy.contains(".wz-radio", /nicht dauerhaft/i, { timeout: 5000 }).click();
       cy.contains("button", /weiter/i).click(); // PowerCycle → Backup
       cy.contains("button", /weiter/i).click(); // Backup → Config
       cy.contains("button", /konfiguration.*ndern/i, { timeout: 5000 }).click();

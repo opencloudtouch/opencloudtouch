@@ -153,9 +153,9 @@ describe("Wizard Device Persistence", () => {
     cy.wait("@getDevices");
     cy.get(".setup-wizard-page", { timeout: 8000 }).should("exist");
 
-    // Check the "USB-Stick ist bereit" checkbox (last checkbox in Step 1)
+    // Tick all three points of the USB step
     // to enable the Weiter button
-    cy.get('input[type="checkbox"]').last().check();
+    cy.get('input[type="checkbox"]').check();
 
     // Navigate to Step 2 (Power Cycle = Step3PowerCycle, which has port check)
     cy.contains("button", /weiter/i, { timeout: 5000 }).click();
