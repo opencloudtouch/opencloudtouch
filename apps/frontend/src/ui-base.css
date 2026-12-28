@@ -253,6 +253,8 @@
   color: var(--color-text-primary);
 }
 .wz-status-text {
+  max-width: 70ch;
+  text-wrap: pretty;
   font-size: var(--fs-md);
   line-height: 1.5;
   color: var(--text-primary);
@@ -260,6 +262,8 @@
 }
 .wz-status-body > p {
   margin: 0;
+  max-width: 70ch;
+  text-wrap: pretty;
   font-size: var(--fs-body);
   line-height: 1.5;
   color: var(--text-primary);
@@ -404,14 +408,19 @@
   .ui-select option:focus-visible {
     background: var(--bg-tertiary);
   }
+  /* the chosen option: tint plus a primary edge on the start side (no check mark), like the language menu */
   .ui-select option:checked {
     background: rgba(var(--primary-rgb), 0.15);
+    box-shadow: inset 3px 0 0 var(--primary-color);
     color: var(--color-text-primary);
   }
   .ui-select option::checkmark {
-    order: 1;
-    margin-left: auto;
-    color: var(--primary-text);
+    display: none;
+  }
+  @media (forced-colors: active) {
+    .ui-select option:checked {
+      border: 1px solid Highlight;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .ui-select::picker-icon {
@@ -438,6 +447,8 @@
   border-color: var(--color-danger);
 }
 .ui-field-hint {
+  max-width: 70ch;
+  text-wrap: pretty;
   font-size: var(--fs-small);
   line-height: 1.5;
   color: var(--color-text-secondary);
@@ -457,7 +468,7 @@
   margin-top: 2px;
 }
 
-/* chips / segmented control: <button aria-pressed>. Active = filled + check mark (not colour alone) */
+/* chips / segmented control: <button aria-pressed>. Active: see below */
 .ui-chips {
   display: flex;
   flex-wrap: wrap;
@@ -738,6 +749,12 @@ fieldset.ui-chips {
   .ui-link {
     color: LinkText;
   }
+  .wz-progress {
+    outline: 1px solid CanvasText;
+  }
+  .wz-progress-bar {
+    background: Highlight;
+  }
   .btn-primary,
   .ui-chip[aria-pressed="true"] {
     background: Highlight;
@@ -927,6 +944,18 @@ fieldset.ui-chips {
 .ui-check:disabled {
   cursor: not-allowed;
   opacity: 0.6;
+}
+@media (forced-colors: active) {
+  .ui-check {
+    border-color: CanvasText;
+  }
+  .ui-check:checked {
+    background: Highlight;
+    border-color: Highlight;
+  }
+  .ui-check::after {
+    background: HighlightText;
+  }
 }
 
 /* <output> (implicit role=status) is inline by default; the status lines were blocks */

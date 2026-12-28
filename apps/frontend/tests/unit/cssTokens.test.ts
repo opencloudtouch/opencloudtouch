@@ -280,3 +280,35 @@ describe("layers, motion and elevation (UA-164)", () => {
     expect(offenders(/var\(--shadow-\w+\)/, ["index.css"])).toEqual([]);
   });
 });
+
+describe("selected state (UA-112, UA-155)", () => {
+  const rule = (file: string, selector: string) => {
+    const css = read(file).replace(/\/\*[\s\S]*?\*\//g, "");
+    const start = css.indexOf(`${selector} {`);
+    expect(start, selector).toBeGreaterThan(-1);
+    return css.slice(start, css.indexOf("}", start));
+  };
+
+  it("chosen radio rows and cards have the tint of 20 % and a 2 px primary edge", () => {
+    const radio = rule("components/wizard/wizard-base.css", ".wz-radio--on");
+    expect(radio).toMatch(/background: rgba\(var\(--primary-rgb\), 0\.2\)/);
+    expect(radio).toMatch(/box-shadow: inset 0 0 0 1px var\(--primary-color\)/);
+    const card = rule("components/wizard/wizard-base.css", ".risk-card.selected");
+    expect(card).toMatch(/background: rgba\(var\(--primary-rgb\), 0\.2\)/);
+    expect(card).toMatch(/border-color: var\(--primary-color\)/);
+    expect(rule("components/wizard/wizard-base.css", ".risk-card")).toMatch(/border: 2px solid/);
+  });
+
+  it("the chosen option of a dropdown has an edge and no check mark", () => {
+    expect(rule("ui-base.css", ".ui-select option:checked")).toMatch(
+      /box-shadow: inset 3px 0 0 var\(--primary-color\)/
+    );
+    expect(rule("ui-base.css", ".ui-select option::checkmark")).toMatch(/display: none/);
+  });
+
+  it("running text in notes and hints keeps a readable line length (UA-052)", () => {
+    for (const selector of [".wz-status-text", ".wz-status-body > p", ".ui-field-hint"]) {
+      expect(rule("ui-base.css", selector)).toMatch(/max-width: 70ch;\s*text-wrap: pretty/);
+    }
+  });
+});
