@@ -86,7 +86,7 @@ function renderPage() {
   );
 }
 
-const row = (label: string) => screen.getByText(label).closest(".ss-row") as HTMLElement;
+const row = (label: string) => screen.getByText(label).closest(".ui-setting") as HTMLElement;
 
 describe("SpeakerSettings page", () => {
   beforeEach(() => {
@@ -165,8 +165,9 @@ describe("SpeakerSettings page", () => {
     expect(select.value).toBe("2");
     fireEvent.change(select, { target: { value: "22" } });
     await waitFor(() => expect(select.value).toBe("22"));
-    expect(api.setSpeakerLanguage).toHaveBeenCalledWith("AABB", 22);
-    expect(await screen.findByText(t("speakerSettings.saved"))).toBeInTheDocument();
+    // written once the choice rests for a moment (UA-068)
+    await waitFor(() => expect(api.setSpeakerLanguage).toHaveBeenCalledWith("AABB", 22));
+    expect(await screen.findByText(t("common.saved"))).toBeInTheDocument();
   });
 
   it("a failed switch returns to the speaker's value, says why and offers a retry", async () => {
@@ -207,7 +208,7 @@ describe("SpeakerSettings page", () => {
     const up = await screen.findByRole("button", {
       name: t("speakerSettings.increase", { label }),
     });
-    expect(up).toBeDisabled();
+    expect(up).toHaveAttribute("aria-disabled", "true"); // at the limit, but it keeps the focus
     fireEvent.click(screen.getByRole("button", { name: t("speakerSettings.decrease", { label }) }));
     await waitFor(() => expect(within(row(label)).getByText("−1")).toBeInTheDocument());
     expect(api.setSpeakerLevel).toHaveBeenCalledWith("AABB", "bass", -1);
@@ -310,7 +311,7 @@ describe("SpeakerSettings page", () => {
     renderPage();
     const input = await screen.findByRole("textbox", { name: t("speakerSettings.name.label") });
     const save = screen.getByRole("button", { name: t("speakerSettings.save") });
-    expect(save).toBeDisabled();
+    expect(save).toHaveAttribute("aria-disabled", "true");
     fireEvent.change(input, { target: { value: "Bad" } });
     fireEvent.click(save);
     await waitFor(() => expect(devicesApi.renameDevice).toHaveBeenCalledWith("AABB", "Bad"));
