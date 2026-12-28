@@ -1,5 +1,6 @@
 /** UI audit, setup and restore wizard: one block per finding, on the real page with a mocked API. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { expectReadOnce } from "./helpers/readOnce";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode, type ReactElement } from "react";
@@ -183,6 +184,7 @@ describe("restore: the outcome is stated, never assumed", () => {
     expect(box).toHaveTextContent(/do not cut its power/);
     expect(box).toHaveTextContent(/restarts by itself/);
     expect(screen.queryByText("Restore complete")).toBeNull();
+    expectReadOnce();
     // the log is no proof of this restore: nothing reads it for the outcome
     expect(restoreApi.getRestoreRun).toHaveBeenCalledTimes(reads);
     // the restart of the speaker stays locked with its reason

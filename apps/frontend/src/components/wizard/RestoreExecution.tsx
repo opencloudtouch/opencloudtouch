@@ -81,7 +81,8 @@ export default function RestoreExecution({
   useFocusHandover(
     boxRef,
     phase,
-    phase === "done" ? ".wizard-btn-next" : ".restore-execution__result"
+    // The box is an alert and reads itself: the focus goes to its button
+    phase === "done" ? ".wizard-btn-next" : ".restore-execution__result .btn"
   );
 
   const retryButton = onRetry && (
@@ -125,7 +126,6 @@ export default function RestoreExecution({
           <div
             className="restore-execution__lost restore-execution__result wz-status wz-status--warning"
             role="alert"
-            tabIndex={-1}
           >
             <span className="wz-icon" aria-hidden="true">
               {Icon.Alert()}
@@ -146,7 +146,6 @@ export default function RestoreExecution({
           <div
             className="restore-execution__error restore-execution__result wz-status wz-status--error"
             role="alert"
-            tabIndex={-1}
           >
             <span className="wz-icon" aria-hidden="true">
               {Icon.CircleX()}
@@ -162,7 +161,6 @@ export default function RestoreExecution({
           <div
             className="restore-execution__failed restore-execution__result wz-status wz-status--error"
             role="alert"
-            tabIndex={-1}
           >
             <span className="wz-icon" aria-hidden="true">
               {Icon.CircleX(24)}

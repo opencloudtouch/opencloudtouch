@@ -6,6 +6,7 @@ import { render, screen, waitFor, fireEvent, act } from "@testing-library/react"
 import React from "react";
 import { ApiError } from "../../src/api/types";
 import type { RestoreWizardResponse } from "../../src/api/restore";
+import { expectReadOnce } from "./helpers/readOnce";
 import { expectNoRawText } from "./helpers/translatedError";
 
 let mockRestoreData: unknown = null;
@@ -73,6 +74,22 @@ describe("RestoreExecution", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(/Restore failed/);
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(defaultProps.onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["refused", new ApiError("x", { status: 503 }), "Retry"],
+    ["lost", new TypeError("Failed to fetch"), "Restore again"],
+  ])("a %s restore reads its text once: the focus goes to the button", async (_n, error, name) => {
+    mockIsPending = true;
+    const { default: RestoreExecution } =
+      await import("../../src/components/wizard/RestoreExecution");
+    const { rerender } = render(<RestoreExecution {...defaultProps} />);
+    (document.activeElement as HTMLElement).blur();
+    mockIsPending = false;
+    mockError = error;
+    rerender(<RestoreExecution {...defaultProps} run={defaultProps.run} />);
+    expect(screen.getByRole("button", { name })).toHaveFocus();
+    expectReadOnce();
   });
 
   it("shows step results when restore completes", async () => {
