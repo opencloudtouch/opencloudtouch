@@ -71,6 +71,7 @@
   font-size: var(--fs-md);
 }
 .al-body {
+  position: relative; /* holds the visually hidden list of days */
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -101,6 +102,9 @@
   background: var(--bg-tertiary);
   color: var(--color-text-primary);
   font-weight: var(--font-weight-bold);
+}
+.al-body .ui-badge {
+  white-space: normal;
 }
 /* facts of an alarm: one per item, no separator characters */
 .al-facts {
@@ -211,6 +215,15 @@
   outline-offset: 2px;
   border-radius: var(--border-radius-sm);
 }
+/* the value sits right of its label and moves below it when large text leaves no room (basis in em) */
+.al-sum-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-md);
+}
 .al-sum-k {
   flex: 0 1 auto;
   min-width: 0;
@@ -219,7 +232,7 @@
   font-weight: var(--font-weight-bold);
 }
 .al-sum-v {
-  flex: 1 1 0;
+  flex: 1 1 4em;
   min-width: 0;
   text-align: right;
   color: var(--color-text-secondary);
@@ -363,7 +376,7 @@
    the right edge */
 .al-actions--split > .btn {
   flex: 1 1 0;
-  min-width: max-content;
+  min-width: min-content;
 }
 @media (min-width: 601px) {
   .al-actions--split {

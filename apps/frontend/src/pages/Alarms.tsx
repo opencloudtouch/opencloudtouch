@@ -247,6 +247,7 @@ function EditorView({
     return (
       <div className="dg al-page" data-testid="alarms-page">
         {back}
+        <h1 className="ui-h1">{t("alarms.editTitle")}</h1>
         {alarms && (
           <div data-testid="alarm-missing">
             <EmptyNotice

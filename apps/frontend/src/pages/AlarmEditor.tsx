@@ -64,10 +64,12 @@ function SummaryRow({
         onClick={onToggle}
         data-testid={`alarm-row-${id}`}
       >
-        <span className="al-sum-k" id={`${baseId}-label`}>
-          {label}
+        <span className="al-sum-text">
+          <span className="al-sum-k" id={`${baseId}-label`}>
+            {label}
+          </span>
+          <span className={`al-sum-v${invalid ? " al-sum-v--invalid" : ""}`}>{value}</span>
         </span>
-        <span className={`al-sum-v${invalid ? " al-sum-v--invalid" : ""}`}>{value}</span>
         <span className="al-sum-chev" aria-hidden="true">
           {open ? Icon.ChevronDown(18) : Icon.ChevronRight(18)}
         </span>

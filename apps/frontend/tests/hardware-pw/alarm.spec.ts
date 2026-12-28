@@ -109,6 +109,6 @@ test("a one-time alarm wakes the speaker on its preset and keeps its standby vol
     )
     .toBe("played");
   await expect(
-    page.getByTestId("alarm-item").filter({ hasText: time }).getByTestId("alarm-enabled")
+    page.getByTestId("alarm-item").filter({ hasText: time }).getByRole("switch")
   ).not.toBeChecked();
 });
