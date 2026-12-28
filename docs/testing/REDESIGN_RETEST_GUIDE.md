@@ -1445,23 +1445,25 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | **Was wurde geändert** | Reißt die Live-Verbindung zu OCT ab, erscheint oben ein gelber Hinweis „Verbindung zu OCT unterbrochen“. Der Browser verbindet sich dabei selbst immer wieder neu. Klappt das etwa 10 Sekunden lang nicht, wechselt der Hinweis zu „Keine Verbindung zu OCT“ und zeigt den Knopf „Jetzt verbinden“; die automatischen Versuche laufen weiter. Steht die Verbindung wieder, verschwindet der Hinweis. Schlägt ein Befehl fehl (Power, Play/Pause, Tasten), zeigt die Meldung „Erneut versuchen“. Nichts wird heimlich später nachgeholt. |
 | **Altes Verhalten** | Ohne Verbindung zeigte die Seite alte Zustände („Startet…“ blieb stehen, ein Preset zeigte „Läuft“, obwohl der Lautsprecher etwas anderes spielte), ohne dass es jemand erfuhr. |
 | **Vorher** | Ein Rechner mit Browser, auf dem OCT-Server und Lautsprecher laufen. |
-| **Geändert durch** | T141: Solange der Mauszeiger auf der Meldung steht oder sie den Fokus hat, verschwindet sie nicht. |
+| **Geändert durch** | UI-Audit UA-036 (2026-12-28): Eine Meldung mit „Erneut versuchen“ bleibt stehen, bis der Knopf benutzt, die Meldung geschlossen oder durch eine neue ersetzt wird (vorher: 5 Sekunden). Meldungen ohne Knopf verschwinden weiter nach 5 Sekunden (T141). |
 
 **Schritte**
 1. Geräteseite öffnen; es ist kein Hinweis zu sehen.
 2. Den OCT-Server anhalten und die Seite offen lassen. (Der Schalter „Offline“ in den Browser-Entwicklerwerkzeugen trennt eine bereits offene Live-Verbindung nicht; dafür ist eine eigene Erkennung geplant.)
 3. Etwa 10 Sekunden warten; beobachten, wann der Knopf „Jetzt verbinden“ erscheint.
 4. Den Server wieder starten und „Jetzt verbinden“ antippen.
-5. Mit gestopptem Server eine Taste (z. B. Play/Pause) antippen und die Meldung ansehen; sie verschwindet nach 5 Sekunden. Den Server wieder starten, warten, bis der gelbe Hinweis weg ist, und die Taste neu antippen.
+5. Mit gestopptem Server eine Taste (z. B. Play/Pause) antippen und mindestens 10 Sekunden warten: die Meldung bleibt. Die Seite ganz nach oben und nach unten scrollen. Den Server wieder starten, warten, bis der gelbe Hinweis weg ist, und „Erneut versuchen“ antippen.
+   Dann den Fehler noch einmal herbeiführen und (a) die Meldung nur mit der Tastatur schließen (Umschalt+Tab vom Seitenanfang, Enter), (b) zu einem anderen Lautsprecher wischen, (c) auf eine andere Seite gehen.
 6. Ohne die Seite neu zu laden den Server ein zweites Mal anhalten und wieder etwa 10 Sekunden warten.
 
 **Erwartet**
 - Der gelbe Hinweis erscheint nach etwa einer Sekunde ohne Knopf; der Knopf kommt erst, wenn die automatische Wiederverbindung etwa 10 Sekunden lang nicht geklappt hat.
 - Nach „Jetzt verbinden“ (oder von selbst, sobald der Server wieder läuft) ist der Hinweis weg und die Seite zeigt den aktuellen Zustand.
-- Ein fehlgeschlagener Befehl wird nicht von allein wiederholt, auch nicht nach dem Neustart des Servers. „Erneut versuchen“ in der Meldung sendet ihn genau einmal; nach einem Serverneustart ist die Meldung meist schon weg, dann die Taste neu antippen.
+- Ein fehlgeschlagener Befehl wird nicht von allein wiederholt, auch nicht nach dem Neustart des Servers. „Erneut versuchen“ in der Meldung sendet ihn genau einmal, auch nach dem Neustart des Servers, und die Meldung verschwindet dabei. Tut der Lautsprecher inzwischen schon, was gewollt war (er spielt schon wieder), wird nichts gesendet.
+- Die Meldung liegt unter dem gelben Hinweis und verdeckt nichts dauerhaft: Ganz nach oben gescrollt steht die Seite unterhalb der Meldung. Beim Erscheinen springt die Seite nicht. (a) schließt sie; bei (b) und (c) verschwindet sie von selbst, denn „Erneut versuchen“ gilt nur für den Lautsprecher, an dem der Befehl scheiterte.
 - Auch beim zweiten Abbruch erscheint „Jetzt verbinden“ nach etwa 10 Sekunden.
 
-**Automatisch:** Unit-Tests (`tests/unit/hooks/useDeviceEvents.test.ts`, `tests/unit/components/ConnectionBanner.test.tsx`, `tests/unit/Devices.test.tsx`); `tests/hardware-pw/connection-banner.spec.ts` sperrt den Event-Stream im Browser und prüft Hinweis, Knopf und Erholung.
+**Automatisch:** Unit-Tests (`tests/unit/hooks/useDeviceEvents.test.ts`, `tests/unit/components/ConnectionBanner.test.tsx`, `tests/unit/Devices.test.tsx`, `tests/unit/hooks/useActionToast.test.tsx`, `tests/unit/contexts/ToastLifetime.test.tsx`); `tests/playwright/toast-room.spec.ts` misst im Browser, dass jedes Bedienelement unter der Meldung hervorgescrollt werden kann; `tests/hardware-pw/connection-banner.spec.ts` sperrt den Event-Stream im Browser und prüft Hinweis, Knopf und Erholung.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -3385,7 +3387,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
-### T139–T202 — UI-Audit Dezember 2026
+### T139–T204 — UI-Audit Dezember 2026
 
 Die folgenden Testfälle gehören zum UI-Audit ([UI_AUDIT_2026-12.md](UI_AUDIT_2026-12.md)). Sie sind auf Englisch
 geschrieben (Sprachregel in `CLAUDE.md`). Ältere Testfälle, deren Ablauf sich dadurch ändert, tragen die Zeile „Geändert durch“.
@@ -3436,18 +3438,18 @@ Result: ☐ passed ☐ failed — Note: ______________________________
 
 | | |
 |---|---|
-| **What changed** | Every message has its full time. The time stops while the pointer is over it or the keyboard focus is in it, and then starts again. Closing it returns the focus. A screen reader also says "Connected to OCT again" after an outage. |
+| **What changed** | Every message has its full time (5 s); one with a button ("Retry", "Details") has no time limit and stays until it is answered (T54). The time stops while the pointer is over it or the keyboard focus is in it, and then starts again. Closing it returns the focus. A screen reader also says "Connected to OCT again" after an outage. |
 | **Old behaviour** | A second message took over the remaining time of the first one or never appeared. "Retry" disappeared after 5 s even while the pointer was on it. |
 
 **Steps**
 1. Unplug a speaker.
-2. Press play, about 4 s later press next.
-3. Rest the pointer on the message for 10 s.
+2. Press play, wait 10 s, press next.
+3. Plug the speaker in again, save two presets about 4 s apart, and rest the pointer on the second message for 10 s.
 4. Move the pointer away.
 5. With a screen reader, stop and start the OCT container.
 
 **Expected**
-- The second message stays about 5 s, the message does not go away under the pointer and goes about 5 s after leaving it. Loss and return of the connection are read out once each.
+- 2: each message stays until it is answered or the next one replaces it. 3 and 4: the second message does not go away under the pointer and goes about 5 s after leaving it. Loss and return of the connection are read out once each.
 
 **Automatic:** Hardware: `tests/hardware-pw/connection-banner.spec.ts`; not run on a speaker yet.
 
@@ -3482,7 +3484,7 @@ Result: ☐ passed ☐ failed — Note: ______________________________
 
 | | |
 |---|---|
-| **What changed** | Space and Enter open the field with the name selected. Enter and Esc return the focus to the name. After an error the text stays and is not sent again until it is changed. The new name shows at once. A long name scrolls once out and back, then rests with "…"; hover or focus runs it again. The name is 20 px (was 22). |
+| **What changed** | Space and Enter open the field with the name selected. Enter and Esc return the focus to the name. After an error the text stays and is not sent again until it is changed. The new name shows at once. A long name scrolls once out and back (speed: T204), then rests with "…"; hover or focus runs it again. The name is 20 px (was 22). |
 | **Old behaviour** | Space on the name opened the field and could erase the name. After Enter or Esc the focus was gone. After an error every click elsewhere sent the name again. A long name scrolled forever. |
 
 **Steps**
@@ -3681,7 +3683,7 @@ Result: ☐ passed ☐ failed — Note: ______________________________
 
 | | |
 |---|---|
-| **What changed** | A long title scrolls once out and back, then rests with "…"; hover or a tap runs it again. With reduced motion it wraps. The station name has two lines. Unknown sources say "Other source". |
+| **What changed** | A long title scrolls once out and back (speed: T204), then rests with "…"; hover or a tap runs it again. With reduced motion it wraps. The station name has two lines. Unknown sources say "Other source". |
 | **Old behaviour** | Long titles scrolled forever. A long station name was cut after one line. A source OCT does not know said "No station" next to a stock picture. |
 
 **Steps**
@@ -4661,6 +4663,50 @@ Result: ☐ passed ☐ failed — Note: ______________________________
 
 Result: ☐ passed ☐ failed — Note: ______________________________
 
+### T203 — Keyboard focus after Retry, a failed preset and a locked restart key
+
+| | |
+|---|---|
+| **What changed** | Retry in an error box of setup steps 3, 5 and 9 keeps the keyboard focus inside the step; "Continue with default" in step 5 moves it to the address field. A preset that fails to start keeps the focus on its play key. The restart key in the step header stays focusable while a step runs. |
+| **Old behaviour** | The focus fell to the start of the page after Retry, after a failed preset start and when a running step locked the restart key; a keyboard or screen reader user had to search for their place again. |
+
+**Steps**
+1. Setup step 3: stop the OCT server for a moment so saving the SSH choice fails, start it again, press Tab to Retry and press Enter.
+2. Setup step 5: block the network detection (stop the OCT server while the step opens), then press Retry with the keyboard; repeat and choose "Continue with default".
+3. Setup step 9: stop the OCT server, press "To the speakers", start it again, press Retry with the keyboard.
+4. Speaker page: put a preset on a station that does not answer, press its play key with Enter and wait for "Could not start".
+5. Setup step 3: Tab to "Reboot device" in the header and wait for the automatic SSH check after 30 s.
+
+**Expected**
+- 1–3: after Enter the next Tab lands on a control of the same step, not on the menu at the top. In 2, after "Continue with default" the address field has the focus.
+- 4: the play key keeps the focus; a screen reader reads the reason with it.
+- 5: the key stays focused and is announced as unavailable; pressing it opens nothing.
+
+**Automatic:** Unit tests in `WizardSteps3to8.test.tsx`, `Step5DnsValidation.test.tsx`, `PresetRow.test.tsx`, `DeviceInfoHeader.test.tsx`. Hardware: steps 4 and 5 need the test speaker; no hardware spec yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T204 — Long names and titles scroll faster
+
+| | |
+|---|---|
+| **What changed** | A name or title that does not fit rests 1 s, moves to its end at 60 px/s (6 to 7 characters per second), rests 1 s and goes back twice as fast. 60 px too long take 3.5 s, 200 px 7 s, 500 px 14.5 s. |
+| **Old behaviour** | About 13 px/s, at least 12 s for the shortest name and over a minute for a long title. |
+
+**Steps**
+1. Give a speaker a name of about 30 characters and open its card on a phone.
+2. Play a title that is longer than its line, and one with a long artist as well.
+3. Tap the title when it rests; tap (or point at) the name.
+4. Switch on "reduce motion" in the system and reload.
+
+**Expected**
+- 1 and 2: the text can be read along comfortably, its last letter is visible for a moment, then it goes back and rests with "…". Title and artist scroll one after the other.
+- 3: it runs once more. 4: nothing moves, the whole text shows on several lines.
+
+**Automatic:** `tests/unit/marquee.test.ts`, `tests/playwright/uiAudit.W1.spec.ts`. Hardware: none, no speaker behaviour involved.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
@@ -4798,7 +4844,7 @@ dafür bereits bereinigt.
 | `tests/hardware-pw/wake-timer.spec.ts` (T45) | 2026-12-13 | grün: Testgerät ging nach 60 s an, Lautstärke 7 blieb erhalten |
 | `tests/hardware-pw/dlna-hidden.spec.ts` (T48) | 2026-12-14 | grün; dazu alle Schritte im Browser mit vier Medienservern: nur ein Spinner beim Prüfen, der ausgeblendete FRITZ!Box-Server fehlt im Quellendialog und kommt über den Link zurück, die Bibliothekssuche bleibt unverändert; der Server bleibt auch nach einem OCT-Neustart ausgeblendet |
 | T49 von Hand im Browser, 375 px und 1280 px | 2026-12-14 | in Ordnung: Leerzustand, 06:45 über die Listen, Schalter mit Zeile, Löschdialog mit Fokus auf „Abbrechen“; alle Tasten mindestens 44 px, nichts läuft über den Rand |
-| `tests/hardware-pw/connection-banner.spec.ts` (T54, T55) | 2026-12-14 | grün (2/2); dazu ein echter Server zweimal angehalten: Hinweis sofort, Knopf nach 10 s, weg nach dem Knopf und beim zweiten Mal von selbst nach 2 s. Dabei fiel auf, dass der Willkommensbildschirm ohne Gerät keinen Hinweis zeigte (behoben). Schritt 5 von T54 nur teilweise: nichts wird von allein nachgeholt, „Erneut versuchen“ sendet genau einmal (geprüft mit gesperrter Verbindung im Browser); die Meldung verschwindet aber nach 5 s, also bevor ein neu gestarteter Server antwortet; das bleibt so, die Schritte sind angepasst |
+| `tests/hardware-pw/connection-banner.spec.ts` (T54, T55) | 2026-12-14 | grün (2/2); dazu ein echter Server zweimal angehalten: Hinweis sofort, Knopf nach 10 s, weg nach dem Knopf und beim zweiten Mal von selbst nach 2 s. Dabei fiel auf, dass der Willkommensbildschirm ohne Gerät keinen Hinweis zeigte (behoben). Schritt 5 von T54 nur teilweise: nichts wird von allein nachgeholt, „Erneut versuchen“ sendet genau einmal (geprüft mit gesperrter Verbindung im Browser); die Meldung verschwindet aber nach 5 s, also bevor ein neu gestarteter Server antwortet; das bleibt so, die Schritte sind angepasst (seit 2026-12-28 anders: die Meldung bleibt stehen, UA-036) |
 | `tests/hardware-pw/preset-art.spec.ts` (T56) | 2026-12-14 | grün nach der Kopplung mit dem Test-OCT: das Bild war nach dem Neustart noch da (Lautsprecher nach 129 s zurück), Platz 5 danach wieder leer, Lautstärke 1 |
 | `tests/hardware-pw/wizard-pairing.spec.ts`, Testgerät und Zweitgerät | 2026-12-14 | grün auf beiden (2,6 und 2,7 min) |
 | `tests/hardware/play-now.cy.ts` (T31, T39) | 2026-12-14 | grün (3 bestanden, 2 übersprungen: DLNA braucht eigene Angaben): TuneIn und Internetradio mit der gekürzten Dienstliste. Eine erste Fassung der Liste ließ eine Angabe weg, die der Lautsprecher braucht; er meldete beide Quellen nicht mehr. Vor diesem Lauf behoben |

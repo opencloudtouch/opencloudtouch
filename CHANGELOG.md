@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-The web interface was checked completely (207 findings, see [UI audit](docs/testing/UI_AUDIT_2026-12.md)); the steps to test the changes are T139 to T202 in the [re-test guide](docs/testing/REDESIGN_RETEST_GUIDE.md).
+The web interface was checked completely (207 findings, see [UI audit](docs/testing/UI_AUDIT_2026-12.md)); the steps to test the changes are T139 to T204 in the [re-test guide](docs/testing/REDESIGN_RETEST_GUIDE.md).
 
 ### Added
 - Every page has its own title in the browser tab, and a new page starts at the top with the focus on its title
@@ -26,10 +26,13 @@ The web interface was checked completely (207 findings, see [UI audit](docs/test
 - Another speaker can become the master of an existing zone; new alarms start on the first preset with a station and warn about an empty one
 - Texts: calm wording without exclamation marks, complete translations, correct Polish plurals, dates and numbers in the format of the language
 - One set of colours, sizes, spacing and motion for all pages; long names scroll once instead of forever
+- Long names and titles scroll at a comfortable reading speed (about 60 px/s, faster on the way back) instead of about 13 px/s
+- A message with a button such as "Retry" stays until you use it, close it or leave the speaker, instead of 5 seconds; it covers nothing for good, the page can be scrolled clear of it
 
 ### Fixed
 - One failed refresh of the speaker list no longer replaces the page you are working on
 - Long labels, large text and narrow, low or zoomed screens: buttons, badges and dialogs wrap instead of overlapping or leaving the screen, in all ten languages
+- Keyboard focus stays on the page when Retry closes its error box in setup steps 3, 5 and 9, when a preset fails to start, and when a step locks the restart key
 - Keyboard and screen readers: the focus stays on a running control and moves on when a control goes away, repeated buttons name their speaker, results and errors are read out, also while a dialog is open
 - Pinch zoom works on every page; choices and progress are visible in high contrast modes
 - A double click on "Next" no longer skips a wizard step, a restart is locked while a backup or a write runs, and a failed permanent SSH is no longer reported as done
