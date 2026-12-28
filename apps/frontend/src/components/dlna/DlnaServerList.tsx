@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { useEnableNativeServer, useNativeServers, useSearchSettings } from "../../hooks/useDlna";
 import { isApiErrorInstance } from "../../api/types";
 import { busyProps } from "../../utils/busy";
+import { setupPath } from "../../utils/setupPath";
 import DeviceOfflineBanner from "../DeviceOfflineBanner";
 import EmptyNotice from "../EmptyNotice";
 import { Icon } from "../Icon";
@@ -219,11 +220,7 @@ export default function DlnaServerList({
               <span className="wz-status-title">{t("dlna.servers.noAccountTitle")}</span>
               <span className="wz-status-text">{t("dlna.servers.noAccountText")}</span>
             </output>
-            <Link
-              className="ui-link dsl-setup"
-              to={`/setup-wizard?deviceId=${encodeURIComponent(deviceId)}&mode=setup`}
-              onClick={onLeave}
-            >
+            <Link className="ui-link dsl-setup" to={setupPath(deviceId)} onClick={onLeave}>
               {t("browse.startSetup")}
             </Link>
           </div>

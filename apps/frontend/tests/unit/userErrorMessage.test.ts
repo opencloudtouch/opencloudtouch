@@ -88,6 +88,26 @@ describe("userErrorMessage", () => {
     }
   );
 
+  it.each([
+    "network error",
+    "fetch failed",
+    "The Internet connection appears to be offline.",
+    "The network connection was lost.",
+    "Could not connect to the server.",
+    "A server with the specified hostname could not be found.",
+  ])("knows the other texts of fetch: %s", (message) => {
+    expect(userErrorMessage(new TypeError(message))).toBe(i18next.t("errors.networkFailed"));
+  });
+
+  it.each([
+    "Cannot read properties of undefined (reading 'name')", // Chrome
+    'can\'t access property "name", x is undefined', // Firefox
+    "undefined is not an object (evaluating 'x.name')", // Safari
+    "x.map is not a function",
+  ])("does not call a mistake in our own code a connection problem: %s", (message) => {
+    expect(userErrorMessage(new TypeError(message))).toBe(i18next.t("errors.unknown"));
+  });
+
   it("names the code for an API error whose code is unknown, without the raw text", () => {
     const error = new ApiError("raw server text", { status: 500, code: "brand_new_code" });
     const text = userErrorMessage(error);

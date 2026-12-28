@@ -2,24 +2,12 @@
  * Accessibility regressions: document language, landmark labels, wizard focus management,
  * tracker semantics and text alternatives for status icons.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import React from "react";
 import { i18next } from "../../src/i18n";
 import Navigation from "../../src/components/Navigation";
-
-const mockRestore = vi.fn();
-let mockRestoreData: unknown = null;
-
-vi.mock("../../src/hooks/useRestore", () => ({
-  useExecuteRestore: () => ({
-    mutate: mockRestore,
-    data: mockRestoreData,
-    isPending: false,
-    error: null,
-  }),
-}));
 
 // RestoreExecution listens for the speaker's restart (plan W7)
 vi.mock("../../src/contexts/DeviceEventContext", () => ({
@@ -78,13 +66,9 @@ describe("WizardStep focus management", () => {
 });
 
 describe("RestoreExecution status icons", () => {
-  beforeEach(() => {
-    mockRestore.mockClear();
-  });
-
   it("gives every status icon a translated text alternative", async () => {
     await i18next.changeLanguage("de");
-    mockRestoreData = {
+    const data = {
       success: false,
       restore_type: "clean",
       pre_restore_snapshot: null,
@@ -101,8 +85,8 @@ describe("RestoreExecution status icons", () => {
       await import("../../src/components/wizard/RestoreExecution");
     const { container } = render(
       <RestoreExecution
-        deviceIp="1.2.3.4"
         deviceId="X"
+        run={{ data, isPending: false, error: null }}
         restoreType="clean"
         backupSet={null}
         onComplete={vi.fn()}

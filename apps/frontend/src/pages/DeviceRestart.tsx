@@ -27,14 +27,17 @@ export default function DeviceRestart({ devices }: Readonly<{ devices: Device[] 
   const announce = useAnnounce();
   const [checking, setChecking] = useState(false);
 
-  // Each phase replaces the button that was pressed: the focus goes to its message, at the end to the way back
+  // Each phase replaces the button that was pressed: the focus goes to the message of the wait, then to the next
+  // action. The results are live regions and read themselves; with the focus on them they would be read twice.
   const statusRef = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLAnchorElement>(null);
+  const actionRef = useRef<HTMLButtonElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (phase === "confirm") return;
     if (phase === "sending") confirmRef.current?.focus();
-    else (phase === "done" ? backRef : statusRef).current?.focus();
+    else if (phase === "waiting") statusRef.current?.focus();
+    else (phase === "done" ? backRef : actionRef).current?.focus();
   }, [phase]);
 
   /** After the timeout: one more look, whenever the user wants. */
@@ -104,7 +107,7 @@ export default function DeviceRestart({ devices }: Readonly<{ devices: Device[] 
       {phase !== "confirm" && phase !== "sending" && (
         <div ref={statusRef} tabIndex={-1}>
           {phase === "waiting" && (
-            <div className="wz-status" role="status" aria-live="polite">
+            <div className="wz-status">
               <span className="wz-icon ui-spin" aria-hidden="true">
                 {Icon.Loader(22)}
               </span>
@@ -157,12 +160,18 @@ export default function DeviceRestart({ devices }: Readonly<{ devices: Device[] 
       {(phase === "done" || phase === "timeout" || phase === "error") && (
         <div className="ss-actions">
           {phase === "error" && (
-            <button type="button" className="btn btn-outline" onClick={() => void restart()}>
+            <button
+              ref={actionRef}
+              type="button"
+              className="btn btn-outline"
+              onClick={() => void restart()}
+            >
               {t("common.retry")}
             </button>
           )}
           {phase === "timeout" && (
             <button
+              ref={actionRef}
               type="button"
               className="btn btn-outline"
               onClick={() => void checkAgain()}

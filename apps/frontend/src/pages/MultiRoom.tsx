@@ -376,7 +376,14 @@ function SelectionBar({ count, editing, busy, onSubmit, onCancel }: Readonly<Sel
       </output>
       <div className="mr-bar-actions">
         {editing && (
-          <button type="button" className="btn btn-secondary" onClick={onCancel}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            aria-disabled={busy || undefined}
+            onClick={() => {
+              if (!busy) onCancel();
+            }}
+          >
             {t("multiroom.cancel")}
           </button>
         )}
@@ -407,6 +414,7 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
     refetch,
     selectedDevices,
     editingZone,
+    updating,
     operationLoading,
     handleDeviceToggle,
     handleSetMaster,
@@ -574,7 +582,7 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
           <SelectionBar
             count={selectedDevices.length}
             editing={editingZone !== null}
-            busy={operationLoading && dissolvingZone === null}
+            busy={updating}
             onSubmit={() => void handleCreateZone()}
             onCancel={handleCancelEdit}
           />

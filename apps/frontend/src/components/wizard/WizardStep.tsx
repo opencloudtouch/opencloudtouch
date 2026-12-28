@@ -18,6 +18,8 @@ export interface WizardStepProps {
   isNextDisabled?: boolean;
   /** An action of this step runs: Back, Skip and Next are locked but keep the keyboard focus. */
   busy?: boolean;
+  /** The speaker may still be at work: locks its restart in the header, but not Back. */
+  speakerBusy?: boolean;
   /** Next itself runs: it shows the spinner with this text. */
   nextBusyLabel?: string;
   /** The step's own action is the primary button as long as it is open; Next is the second choice. */
@@ -41,6 +43,7 @@ export default function WizardStep({
   nextLabel,
   isNextDisabled = false,
   busy = false,
+  speakerBusy = false,
   nextBusyLabel,
   actionPending = false,
   status = "",
@@ -63,9 +66,9 @@ export default function WizardStep({
 
   // The wizard locks the restart of the speaker while a step works on it
   useEffect(() => {
-    reportBusy(locked);
+    reportBusy(locked || speakerBusy);
     return () => reportBusy(false);
-  }, [locked, reportBusy]);
+  }, [locked, speakerBusy, reportBusy]);
 
   /** A locked button is aria-disabled, not disabled: a disabled one would drop the focus. */
   const lockedProps = locked ? { "aria-disabled": true } : {};

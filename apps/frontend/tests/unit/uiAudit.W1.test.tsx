@@ -4,6 +4,7 @@
  * tests/playwright/uiAudit.W1.spec.ts.
  */
 import { readFileSync } from "node:fs";
+import { expectReadOnce } from "./helpers/readOnce";
 import { resolve } from "node:path";
 import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -489,9 +490,12 @@ describe("restart page", () => {
   it("each phase takes the focus; the end goes to the way back (UA-019)", async () => {
     await open();
     expect(document.activeElement).toHaveTextContent("Restarting …");
+    expectReadOnce();
     expect(screen.getByText("This takes about one to two minutes.")).toBeInTheDocument();
     act(() => restart.end("timeout"));
-    expect(document.activeElement).toHaveTextContent("Result unknown");
+    // the message is a live region: the focus goes to its button, not to the text (it would be read twice)
+    expect(screen.getByText("Result unknown").closest("output")).not.toBeNull();
+    expect(button("Check again")).toHaveFocus();
     act(() => restart.end("done"));
     expect(screen.getByText("Back again")).toBeInTheDocument();
     expect(document.activeElement).toHaveClass("btn-primary");

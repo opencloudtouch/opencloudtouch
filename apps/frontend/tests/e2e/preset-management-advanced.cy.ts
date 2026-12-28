@@ -665,7 +665,9 @@ describe("Preset Management Advanced", () => {
 
       // The dialog stays open and says it; no second error behind it
       cy.wait("@setPresetFail");
-      cy.get("dialog.dlg").should("be.visible");
+      cy.get('dialog.dlg [role="alert"]')
+        .should("be.visible")
+        .and("contain", "The station could not be saved.");
       cy.get('[data-testid="error-message"]').should("not.exist");
     });
 

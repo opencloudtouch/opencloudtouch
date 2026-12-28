@@ -475,16 +475,16 @@ export default function Step8Verification({
   const showStart = setupPhase === "idle" || finalizing;
   const showVerifyStart = rebootState === "done" && setupPhase !== "done" && setupPhase !== "error";
 
-  // Which element has the focus when a phase takes away the pressed button
+  // Which element has the focus when a phase takes away the pressed button. Never a box that is a live region: it reads
+  // itself, and the focus would read it again.
   const areaRef = useRef<HTMLDivElement>(null);
   let focusTarget = ".finalize-section .btn";
-  if (setupPhase === "error") focusTarget = ".setup-error";
+  if (setupPhase === "error") focusTarget = ".setup-error .btn";
   else if (setupPhase === "done")
-    focusTarget = allTestsPassed ? ".wizard-btn-next" : ".verification-failed";
+    focusTarget = allTestsPassed ? ".wizard-btn-next" : ".verification-failed .btn";
   else if (rebootState === "done") focusTarget = ".verification-test-btn";
   else if (rebootState === "waiting") focusTarget = ".reboot-status--waiting";
-  else if (rebootState === "timeout") focusTarget = ".reboot-retry";
-  else if (rebootState === "error") focusTarget = ".reboot-status--error";
+  else if (rebootState === "timeout" || rebootState === "error") focusTarget = ".reboot-retry";
   else if (finalized) focusTarget = ".reboot-btn";
   useFocusOnPhaseChange(areaRef, `${setupPhase}/${rebootState}`, focusTarget);
 
@@ -601,7 +601,7 @@ export default function Step8Verification({
             )}
 
             {rebootState === "waiting" && (
-              <output className="reboot-status--waiting wz-status" tabIndex={-1}>
+              <div className="reboot-status--waiting wz-status" tabIndex={-1}>
                 {/* OCT cannot know the remaining time: no countdown, a bar that only says things move.
                     The sub-steps (gone, back) stay internal: the user only needs "restarting". */}
                 <div className="wz-status-body">
@@ -614,7 +614,7 @@ export default function Step8Verification({
                   <p>{t("common.restartDuration")}</p>
                   <p>{t("setup.wizard.step8.rebootWaitingHint")}</p>
                 </div>
-              </output>
+              </div>
             )}
 
             {rebootState === "done" && (

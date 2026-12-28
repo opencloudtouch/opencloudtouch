@@ -5,6 +5,7 @@
  * a wait for the speaker to go and come back, account pairing via setMargeAccount (GAP-03), then full verification.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { expectReadOnce } from "./helpers/readOnce";
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import React from "react";
 
@@ -543,15 +544,20 @@ describe("Step8Verification", () => {
       fireEvent.click(restart);
     });
     expect(document.querySelector(".reboot-status--waiting")).toHaveFocus();
+    expectReadOnce();
   });
 
   it("Retry after a failed pairing repeats the pairing, not the whole setup", async () => {
     await reachVerificationPhase();
     mockPairAccount.mockResolvedValue({ success: false, uuid: "", error: "RAW" });
+    screen.getByRole("button", { name: /start check/i }).focus();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: /start check/i }));
     });
     expect(document.querySelectorAll(".btn-primary")).toHaveLength(1);
+    // the alert reads the message, the focus waits on the next action
+    expect(screen.getByRole("button", { name: "Retry" })).toHaveFocus();
+    expectReadOnce();
     mockFinalizeDevice.mockClear();
     mockPairAccount.mockClear();
     await act(async () => {

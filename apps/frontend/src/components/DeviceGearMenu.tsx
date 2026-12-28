@@ -9,6 +9,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactElement } fr
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { displaySetupStatus } from "../utils/setupStatus";
+import { setupPath } from "../utils/setupPath";
 import type { SetupStatus } from "../api/setup";
 import { Icon } from "./Icon";
 import "./DeviceGearMenu.css";
@@ -180,7 +181,7 @@ export default function DeviceGearMenu({
             className="gm-menu"
           >
             {item(
-              `/setup-wizard?deviceId=${id}&mode=setup`,
+              setupPath(deviceId),
               status === "configured" ? t("deviceMenu.setupAgain") : t("deviceMenu.setup"),
               Icon.Wrench(20),
               "setup"
@@ -192,7 +193,7 @@ export default function DeviceGearMenu({
               "settings"
             )}
             {item(
-              `/setup-wizard?deviceId=${id}&mode=restore`,
+              setupPath(deviceId, "restore"),
               t("deviceMenu.restore"),
               Icon.ArchiveRestore(20),
               "restore"

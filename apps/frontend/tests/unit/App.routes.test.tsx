@@ -72,7 +72,7 @@ afterEach(() => {
 describe("failed refresh of the speaker list (UA-002)", () => {
   it("keeps the open page when a list is already cached", async () => {
     const client = renderApp("/recovery/emergency");
-    const title = await screen.findByRole("heading", { level: 1 });
+    const title = await screen.findByRole("heading", { level: 1, name: "Emergency recovery" });
 
     devicesAnswer = () => answer({}, 500);
     await act(() => client.refetchQueries({ queryKey: ["devices"] }));

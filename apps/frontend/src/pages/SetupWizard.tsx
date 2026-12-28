@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Device } from "../api/devices";
 import { getServerInfo, enablePermanentSsh, completeWizard } from "../api/wizard";
 import { createWizardAudit, WizardAuditLogger } from "../hooks/useWizardAudit";
+import { useExecuteRestore } from "../hooks/useRestore";
 import DeviceInfoHeader from "../components/wizard/DeviceInfoHeader";
 import ConfirmDialog from "../components/ConfirmDialog";
 import BackToDevice from "../components/BackToDevice";
@@ -126,7 +127,9 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
   const [selectedBackupSet, setSelectedBackupSet] = useState<BackupSetResponse | null>(null);
   // A restore changes the speaker as soon as its step opens: this question stands before it
   const [confirmRestore, setConfirmRestore] = useState<"backup" | "clean" | null>(null);
-  // Counts the starts, so a retry mounts the step (and with it the restore) anew
+  // Sent only by startRestore, once per confirmation: a render, a remount or a new address never sends it
+  const restoreRun = useExecuteRestore();
+  // Counts the starts, so a retry shows its step from the beginning
   const [restoreAttempt, setRestoreAttempt] = useState(0);
   const [restoreConfirmed, setRestoreConfirmed] = useState(false);
   const [restoreResults, setRestoreResults] = useState<RestoreStepResponse[]>([]);
@@ -189,6 +192,10 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
     setBackupPath("");
     setNtpServer(null);
     setStrategy(null);
+    // What was confirmed for one speaker never goes on with another one
+    setRestoreStep(1);
+    setSelectedBackupSet(null);
+    setConfirmRestore(null);
   }
 
   // Initialize audit logger when device is selected
@@ -301,6 +308,16 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
     }
   };
 
+  /**
+   * What came of the SSH decision, for the summary. "Temporary" undoes nothing, so permanent SSH stays permanent, and
+   * after a request without an answer (Step3PowerCycle) nobody knows.
+   */
+  const rememberSsh = (result: "permanent" | "temporary" | "failed") => {
+    if (memory.get("power:sshResult") === "permanent") return;
+    const unknown = result !== "permanent" && memory.get("power:sshLost") === true;
+    memory.set("power:sshResult", unknown ? "unknown" : result);
+  };
+
   /** Rejects when the speaker did not take permanent SSH: the step then stays and says so. */
   const handleSSHDecision = async (makePermanent: boolean) => {
     audit?.logDetail("user_action", "ssh_decision", 2, { make_permanent: makePermanent });
@@ -315,12 +332,12 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
         ? request
         : request.catch((err) => console.error("enable-permanent-ssh failed:", err)));
     }
-    memory.set("power:sshResult", makePermanent ? "permanent" : "temporary");
+    rememberSsh(makePermanent ? "permanent" : "temporary");
     handleNext();
   };
 
   const handleContinueWithoutSsh = () => {
-    memory.set("power:sshResult", "failed");
+    rememberSsh("failed");
     handleNext();
   };
 
@@ -382,8 +399,24 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
     handleBackToPresets();
   };
 
+  /** The one place that sends a restore. */
   const startRestore = (type: "backup" | "clean") => {
     setConfirmRestore(null);
+    if (!selectedDevice) return;
+    restoreRun.mutate({
+      device_ip: selectedDevice.ip ?? "",
+      device_id: selectedDevice.device_id,
+      restore_type: type,
+      backup_set: selectedBackupSet && {
+        device_id: selectedBackupSet.device_id,
+        backup_date: selectedBackupSet.backup_date,
+        files: selectedBackupSet.files.map(({ file_path, volume_type }) => ({
+          file_path,
+          volume_type,
+        })),
+      },
+      skip_snapshot: false,
+    });
     forgetRestore();
     setRestoreAttempt((n) => n + 1);
     setRestoreType(type);
@@ -425,8 +458,8 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
         return (
           <RestoreExecution
             key={restoreAttempt}
-            deviceIp={ip}
             deviceId={id}
+            run={restoreRun}
             restoreType={restoreType}
             backupSet={selectedBackupSet}
             onComplete={(steps) => {

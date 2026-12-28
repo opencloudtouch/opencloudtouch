@@ -365,6 +365,22 @@ describe("saving a station", () => {
       expect(document.querySelectorAll(".spinner-small")).toHaveLength(1);
     });
 
+    it("stays until its save has ended, so it cannot close the picker of the next station", async () => {
+      let end = () => {};
+      const onCancel = vi.fn();
+      const onPick = () => new Promise<void>((resolve) => (end = resolve));
+      render(<SlotPicker title="X" presets={presets} onPick={onPick} onCancel={onCancel} />);
+      await userEvent.click(slot(2));
+      const cancel = screen.getByRole("button", { name: "Cancel" });
+      expect(cancel).toHaveAttribute("aria-disabled", "true");
+      await userEvent.click(cancel);
+      fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true })); // Escape
+      expect(onCancel).not.toHaveBeenCalled();
+      await act(async () => end());
+      await userEvent.click(cancel);
+      expect(onCancel).toHaveBeenCalledTimes(1);
+    });
+
     it("starts on the close button when every slot is taken", () => {
       const full = Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [n, { station_name: "A" }]));
       render(<SlotPicker title="X" presets={full} onPick={vi.fn()} onCancel={vi.fn()} />);

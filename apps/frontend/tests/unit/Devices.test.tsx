@@ -118,7 +118,7 @@ import * as devicesApi from "../../src/api/devices";
 import * as dlnaApi from "../../src/api/dlna";
 import { ApiError } from "../../src/api/types";
 import type { PresetResponse } from "../../src/api/presets";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 // Mock child components
 vi.mock("../../src/components/DeviceSwiper", () => ({
@@ -233,7 +233,7 @@ vi.mock("../../src/components/RadioSearch", async (importOriginal) => ({
   // the real SlotPicker: the recents list saves through it
   SlotPicker: (await importOriginal<typeof import("../../src/components/RadioSearch")>())
     .SlotPicker,
-  default: ({
+  default: function RadioSearchMock({
     isOpen,
     onClose,
     onStationSelect,
@@ -264,10 +264,12 @@ vi.mock("../../src/components/RadioSearch", async (importOriginal) => ({
     }) => void;
     onDelete?: () => void;
     hasExistingPreset?: boolean;
-  }) => {
+  }) {
+    const [saveError, setSaveError] = useState("");
     if (!isOpen) return null;
     return (
       <div data-testid="radio-search-modal">
+        <p data-testid="search-save-error">{saveError}</p>
         <span data-testid="search-mode">{playOn ? `play:${playOn}` : "assign"}</span>
         <button onClick={onClose} data-testid="search-close">
           Close
@@ -283,8 +285,9 @@ vi.mock("../../src/components/RadioSearch", async (importOriginal) => ({
                 homepage: "http://test-homepage.com",
                 favicon: "http://test-favicon.com/icon.png",
               });
-            } catch {
-              // RadioSearch handles assignment errors in its own error dialog.
+            } catch (err) {
+              // the page hands the failure to the dialog, which shows its own text for it
+              setSaveError((err as Error).message);
             }
           }}
           data-testid="select-station"
@@ -1206,7 +1209,7 @@ describe("Devices Page", () => {
 
       await waitFor(() => expect(presetsApi.setPreset).toHaveBeenCalled());
       await act(async () => {});
-      expect(screen.getByTestId("radio-search-modal")).toBeInTheDocument();
+      expect(screen.getByTestId("search-save-error")).toHaveTextContent("Failed to save preset");
       expect(screen.queryByTestId("error-message")).not.toBeInTheDocument();
       expect(mockShowToast).not.toHaveBeenCalled();
     });
@@ -1245,7 +1248,7 @@ describe("Devices Page", () => {
 
       await waitFor(() => expect(presetsApi.setPreset).toHaveBeenCalled());
       await act(async () => {});
-      expect(screen.getByTestId("radio-search-modal")).toBeInTheDocument();
+      expect(screen.getByTestId("search-save-error")).toHaveTextContent("Failed to save preset");
       expect(screen.queryByTestId("error-message")).not.toBeInTheDocument();
       expect(mockShowToast).not.toHaveBeenCalled();
     });
@@ -2160,6 +2163,63 @@ describe("Devices Page", () => {
       expect(await screen.findByText("SWR3 is playing (preset 1)")).toBeInTheDocument();
     });
 
+    describe("a preset that did not start within 20 s", () => {
+      const page = () => (
+        <MemoryRouter>
+          <Devices devices={mockDevices} />
+        </MemoryRouter>
+      );
+      const row = () => screen.getByTestId("preset-1-play");
+      /** Starts preset 1 while NDR 2 plays, does `next`, and lets the time run out. */
+      const start = async (
+        next: (rerender: (ui: ReactNode) => void) => void,
+        before: Record<string, unknown> = playing("INTERNET_RADIO", { station_name: "NDR 2" })
+      ) => {
+        vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
+        mockNowPlayingState = before;
+        const { rerender } = render(page());
+        await screen.findByTestId("preset-1-play");
+        vi.useFakeTimers();
+        await act(async () => void fireEvent.click(row()));
+        await act(async () => next(rerender));
+        await act(async () => void vi.advanceTimersByTime(20_000));
+      };
+      const reports = (state: Record<string, unknown>) => (rerender: (ui: ReactNode) => void) => {
+        mockNowPlayingState = state;
+        rerender(page());
+      };
+      afterEach(() => vi.useRealTimers());
+
+      it("failed when the speaker still plays what it played before", async () => {
+        await start(() => {});
+        expect(row()).toHaveAttribute("data-state", "failed");
+      });
+
+      it("failed when the speaker never left standby", async () => {
+        await start(() => {}, { source: "STANDBY", state: "STOP_STATE" });
+        expect(row()).toHaveAttribute("data-state", "failed");
+      });
+
+      it("failed when the speaker plays nothing", async () => {
+        await start(reports({ source: "INVALID_SOURCE", state: "STOP_STATE" }));
+        expect(row()).toHaveAttribute("data-state", "failed");
+      });
+
+      it.each([
+        ["another source", playing("AUX")],
+        ["another station", playing("INTERNET_RADIO", { station_name: "Radio Eins" })],
+        ["standby", { source: "STANDBY", state: "STOP_STATE" }],
+      ])("is no failure when the speaker was switched to %s meanwhile", async (_name, state) => {
+        await start(reports(state));
+        expect(row()).toHaveAttribute("data-state", "idle");
+      });
+
+      it.each(["AUX", "Power on/off"])("is no failure after the user pressed %s", async (name) => {
+        await start(() => void fireEvent.click(screen.getByRole("button", { name })));
+        expect(row()).toHaveAttribute("data-state", "idle");
+      });
+    });
+
     it("the power key keeps the focus while its command runs (UA-009)", async () => {
       vi.spyOn(devicesApi, "power").mockReturnValue(new Promise(() => {}));
       await renderDevices();
@@ -2182,8 +2242,12 @@ describe("Devices Page", () => {
       const dialog = screen.getByRole("alertdialog", { name: "Delete preset 1?" });
       expect(dialog).toHaveTextContent("“SWR3” is removed from button 1 of Living Room.");
       fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
-      expect(await screen.findByTestId("error-message")).toBeInTheDocument();
+      const box = await screen.findByTestId("error-message");
       expect(mockShowToast).not.toHaveBeenCalled();
+      // closing it takes the button away: the focus stays with the presets
+      fireEvent.click(within(box).getByRole("button", { name: "Close" }));
+      expect(screen.queryByTestId("error-message")).toBeNull();
+      expect(document.activeElement).toHaveAttribute("data-test", "dv-presets");
     });
 
     it("asks before loading presets from the speaker replaces stored ones (UA-069)", async () => {

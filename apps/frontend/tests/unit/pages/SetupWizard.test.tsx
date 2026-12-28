@@ -78,13 +78,28 @@ vi.mock("../../../src/components/wizard/Step2USBPreparation", () => ({
   ),
 }));
 
-vi.mock("../../../src/components/wizard/Step3PowerCycle", () => ({
-  default: ({ onSSHDecision }: { onSSHDecision: (make: boolean) => void }) => (
-    <div data-testid="step3-power-cycle">
-      <button onClick={() => onSSHDecision(false)}>Power weiter</button>
-    </div>
-  ),
-}));
+vi.mock("../../../src/components/wizard/Step3PowerCycle", async () => {
+  const { useWizardState } = await import("../../../src/hooks/useWizardState");
+  return {
+    default: function Step3Mock({
+      onSSHDecision,
+      onContinueWithoutSsh,
+    }: {
+      onSSHDecision: (make: boolean) => Promise<void>;
+      onContinueWithoutSsh: () => void;
+    }) {
+      const [, setLost] = useWizardState("power:sshLost", false);
+      return (
+        <div data-testid="step3-power-cycle">
+          <button onClick={() => void onSSHDecision(false)}>Power weiter</button>
+          <button onClick={() => void onSSHDecision(true)}>SSH dauerhaft</button>
+          <button onClick={() => setLost(true)}>SSH ohne Antwort</button>
+          <button onClick={onContinueWithoutSsh}>Ohne SSH weiter</button>
+        </div>
+      );
+    },
+  };
+});
 
 // The backup step keeps a counter in the wizard memory, so tests can see whether its state survives
 vi.mock("../../../src/components/wizard/Step4Backup", async () => {
@@ -100,9 +115,11 @@ vi.mock("../../../src/components/wizard/Step4Backup", async () => {
       onBackupComplete: (data: unknown) => void;
     }) {
       const [count, setCount] = useWizardState("backup:count", 0);
+      const [ssh] = useWizardState<string | null>("power:sshResult", null);
       return (
         <div data-testid="step4-backup">
           <span data-testid="backup-count">{count}</span>
+          <span data-testid="ssh-result">{ssh}</span>
           <button onClick={() => setCount(count + 1)}>Backup zählen</button>
           <button onClick={onPrevious}>Step4 zurück</button>
           <Step4Buttons onNext={onNext} onBackupComplete={onBackupComplete} />
@@ -432,6 +449,28 @@ describe("SetupWizard (pages/SetupWizard)", () => {
       expect(backLink()).toHaveTextContent("Living Room");
       await waitFor(() => expect(screen.getByTestId("step2-usb-preparation")).toBeInTheDocument());
       expect(backLink()).toHaveAttribute("href", "/?device=ST30-001");
+    });
+
+    it.each([
+      [
+        "permanent stays permanent: temporary undoes nothing",
+        ["SSH dauerhaft", "Power weiter"],
+        "permanent",
+      ],
+      ["temporary", ["Power weiter"], "temporary"],
+      ["refused", ["Ohne SSH weiter"], "failed"],
+      ["no answer", ["SSH ohne Antwort", "Ohne SSH weiter"], "unknown"],
+      ["no answer, then temporary", ["SSH ohne Antwort", "Power weiter"], "unknown"],
+      ["no answer, then permanent", ["SSH ohne Antwort", "SSH dauerhaft"], "permanent"],
+    ])("keeps what is known about permanent SSH: %s (UA-022)", async (_name, clicks, result) => {
+      mockSearchParams = new URLSearchParams("deviceId=ST30-001&step=3");
+      renderWizard(<SetupWizard devices={mockDevices} />);
+      for (const name of clicks) {
+        const back = screen.queryByRole("button", { name: "Step4 zurück" });
+        if (back) fireEvent.click(back);
+        await act(async () => void fireEvent.click(screen.getByRole("button", { name })));
+      }
+      expect(screen.getByTestId("ssh-result")).toHaveTextContent(result);
     });
 
     it("offers the way back to the speaker in restore mode opened from the gear menu", () => {

@@ -56,6 +56,18 @@ const ERROR_PATTERNS: Array<[RegExp, () => string]> = [
 ];
 
 /**
+ * What fetch says when no answer came, always as a TypeError. The text differs per browser: Chrome "Failed to fetch"
+ * and "network error", Firefox "NetworkError when attempting to fetch resource.", Safari "Load failed" (before 17 the
+ * sentences of the system), Node "fetch failed".
+ */
+const FETCH_FAILURE =
+  /failed to fetch|load failed|fetch failed|network\s*error|connection was lost|appears to be offline|could not connect to the server|specified hostname could not be found|secure connection to the server cannot be made/i;
+
+/** A request without an answer; a TypeError of our own code ("x is undefined") is none. */
+const isNetworkError = (error: unknown): boolean =>
+  error instanceof TypeError && FETCH_FAILURE.test(error.message);
+
+/**
  * Convert any error into a user-friendly German message.
  *
  * @param error — The caught error (Error, string, or unknown)
@@ -69,8 +81,7 @@ export function toUserMessage(error: unknown): string {
     console.debug("[toUserMessage] raw:", raw);
   }
 
-  // fetch rejects with a TypeError when no answer came; its text differs per browser ("Load failed" in Safari)
-  if (error instanceof TypeError) return i18next.t("errors.networkFailed");
+  if (isNetworkError(error)) return i18next.t("errors.networkFailed");
 
   for (const [pattern, getMessage] of ERROR_PATTERNS) {
     if (pattern.test(raw)) {
@@ -92,6 +103,15 @@ function extractRawMessage(error: unknown): string {
   }
   return String(error);
 }
+
+/**
+ * No answer of OCT itself: the request broke off, or a proxy in front of OCT gave up. The action may still be running,
+ * so its outcome is unknown, not failed. Every error that is no answer counts, whatever it is: only an answer can say
+ * that the action did not work.
+ */
+export const isUnanswered = (error: unknown): boolean =>
+  Boolean(error) &&
+  (!isApiErrorInstance(error) || (!error.code && [502, 504].includes(error.status)));
 
 /**
  * Translated message for ANY error shown to the user. Never returns raw server or exception text:

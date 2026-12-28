@@ -754,6 +754,7 @@
 }
 .wz-status-body > .btn {
   margin-top: 12px;
+  overflow-wrap: anywhere; /* alone in its row: a long word breaks before it leaves the button */
 }
 @media (min-width: 601px) {
   .wz-status-actions .btn,

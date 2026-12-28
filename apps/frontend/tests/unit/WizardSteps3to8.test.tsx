@@ -10,6 +10,7 @@ import React from "react";
 import { expectNoRawText } from "./helpers/translatedError";
 import { i18next } from "../../src/i18n";
 import { WizardMemoryContext } from "../../src/hooks/useWizardState";
+import { ApiError } from "../../src/api/types";
 
 // Mock the wizard API to prevent async state updates during render
 const mockNavigate = vi.hoisted(() => vi.fn());
@@ -237,7 +238,10 @@ describe("Step3PowerCycle — SSH decision", () => {
   it("says when permanent SSH could not be enabled, and goes on only on request (UA-022)", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const onSSHDecision = await renderWithSSHAvailable(
-      vi.fn().mockRejectedValueOnce(new Error("RAW")).mockResolvedValue(undefined)
+      vi
+        .fn()
+        .mockRejectedValueOnce(new ApiError("RAW", { status: 503 }))
+        .mockResolvedValue(undefined)
     );
     await act(async () => screen.getByRole("radio", { name: /Enable SSH permanently/i }).click());
     const next = screen.getByRole("button", { name: "Next" });
@@ -615,6 +619,13 @@ describe("Step9Completion — one screen", () => {
       ])
     );
     expect(rows()[0]).toBe("Not set · SSH could not be enabled permanently.");
+  });
+
+  it("says when nobody knows whether SSH is permanent (UA-022)", async () => {
+    await renderStep({}, new Map<string, unknown>([["power:sshResult", "unknown"]]));
+    expect(rows()[0]).toBe(
+      "Unknown · The connection to OCT was lost. SSH may stay on permanently."
+    );
   });
 
   it("the button sends the completion once and shows that it runs (UA-087)", async () => {

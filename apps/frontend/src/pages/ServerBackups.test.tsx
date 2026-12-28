@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, within, act } from "@testing-librar
 import { MemoryRouter } from "react-router";
 import ServerBackups from "./ServerBackups";
 import * as api from "../api/backups";
+import { ApiError } from "../api/types";
 import * as diagnostics from "../api/diagnostics";
 import { expectNoRawText } from "../../tests/unit/helpers/translatedError";
 
@@ -343,9 +344,12 @@ describe("ServerBackups", () => {
     expectNoRawText(document, "Failed to fetch");
   });
 
-  it("does not claim an outcome when OCT did not answer a restore", async () => {
+  it.each([
+    ["a lost connection", new TypeError("Failed to fetch")],
+    ["a proxy that gave up", new ApiError("Gateway Timeout", { status: 504 })],
+  ])("does not claim an outcome when OCT did not answer a restore: %s", async (_name, error) => {
     vi.spyOn(api, "listBackups").mockResolvedValue([BACKUP]);
-    vi.spyOn(api, "restoreBackup").mockRejectedValue(new TypeError("Failed to fetch"));
+    vi.spyOn(api, "restoreBackup").mockRejectedValue(error);
     view();
     fireEvent.click(await screen.findByTestId("backup-restore"));
     fireEvent.click(await screen.findByTestId("confirm-dialog-confirm"));

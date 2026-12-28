@@ -15,7 +15,7 @@ import StepNotice from "./StepNotice";
 import { Icon } from "./Icon";
 import "./wizard-base.css";
 import "./Step3PowerCycle.css";
-import { userErrorMessage } from "../../utils/errorMessages";
+import { isUnanswered, userErrorMessage } from "../../utils/errorMessages";
 import { useWizardState } from "../../hooks/useWizardState";
 import { busyProps } from "../../utils/busy";
 
@@ -49,6 +49,8 @@ export default function Step3PowerCycle({
 
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  // A request got no answer: the speaker may have permanent SSH, whatever a later one says
+  const [sshLost, setSshLost] = useWizardState("power:sshLost", false);
 
   const handleNext = async () => {
     if (saving || sshDecision === null) return;
@@ -58,6 +60,7 @@ export default function Step3PowerCycle({
       await onSSHDecision(sshDecision);
     } catch (error) {
       console.error("enable-permanent-ssh failed:", error);
+      if (isUnanswered(error)) setSshLost(true);
       setSaveFailed(true);
     } finally {
       setSaving(false);
@@ -228,14 +231,20 @@ export default function Step3PowerCycle({
                 <StepNotice
                   tone="error"
                   className="ssh-decision-error"
-                  title={t("setup.wizard.step3.sshSaveFailed")}
-                  text={t("setup.wizard.step3.sshSaveFailedHint")}
+                  title={t(`setup.wizard.step3.${sshLost ? "sshSaveUnknown" : "sshSaveFailed"}`)}
+                  text={t(
+                    `setup.wizard.step3.${sshLost ? "sshSaveUnknownHint" : "sshSaveFailedHint"}`
+                  )}
                 >
                   <button className="btn btn-outline" onClick={() => void handleNext()}>
                     {t("common.retry")}
                   </button>
                   <button className="btn btn-secondary" onClick={onContinueWithoutSsh}>
-                    {t("setup.wizard.step3.sshContinueWithout")}
+                    {t(
+                      sshLost
+                        ? "restore.execution.continue"
+                        : "setup.wizard.step3.sshContinueWithout"
+                    )}
                   </button>
                 </StepNotice>
               )}

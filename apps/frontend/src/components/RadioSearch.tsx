@@ -31,6 +31,7 @@ import { Icon } from "./Icon";
 import "./RadioSearch.css";
 import { busyProps } from "../utils/busy";
 import { userErrorMessage } from "../utils/errorMessages";
+import { setupPath } from "../utils/setupPath";
 import { playItem, type NowPlayingState } from "../api/devices";
 import { DLNA_START_TIMEOUT_MS, START_TIMEOUT_MS } from "../hooks/useSettledPresetState";
 import { getDeviceActionError } from "../utils/apiErrors";
@@ -96,7 +97,8 @@ interface RadioSearchProps {
 const SLOTS = [1, 2, 3, 4, 5, 6];
 
 /** "Save as preset" (play mode, Recently played): six slots; the native modal dialog traps the
- * focus, Esc cancels. The first pick locks the slots until its save has ended. */
+ * focus, Esc cancels. The first pick locks the slots and the way out until its save has ended: that end closes the
+ * picker, which must not be the one of the next station by then. */
 export function SlotPicker({
   title,
   presets,
@@ -121,14 +123,11 @@ export function SlotPicker({
       setSaving(null);
     }
   };
+  const cancel = () => {
+    if (saving === null) onCancel();
+  };
   return (
-    <Modal
-      open
-      onClose={onCancel}
-      size="sm"
-      labelledBy="pn-sheet-t"
-      panelData={{ "data-sheet": "" }}
-    >
+    <Modal open onClose={cancel} size="sm" labelledBy="pn-sheet-t" panelData={{ "data-sheet": "" }}>
       <div className="pn-sheet-head">
         <div>
           <h3 id="pn-sheet-t" className="dlg-title">
@@ -142,7 +141,8 @@ export function SlotPicker({
           aria-label={t("common.cancel")}
           title={t("common.cancel")}
           data-autofocus={firstEmpty === undefined || undefined}
-          onClick={onCancel}
+          aria-disabled={saving !== null || undefined}
+          onClick={cancel}
         >
           {Icon.X(22)}
         </button>
@@ -911,13 +911,13 @@ interface PlayDockProps {
   play: PlayStatus | null;
   onRetry: () => void;
   /** The setup wizard of this speaker, for a speaker that is not set up */
-  setupPath: string;
+  setupHref: string;
   /** Called when the user leaves the dialog for the setup */
   onLeave?: () => void;
 }
 
 /** Fixed status area of the play mode: the content above never moves when the state changes. */
-function PlayDock({ device, play, onRetry, setupPath, onLeave }: Readonly<PlayDockProps>) {
+function PlayDock({ device, play, onRetry, setupHref, onLeave }: Readonly<PlayDockProps>) {
   const { t } = useTranslation();
   if (play?.state === "failed") {
     return (
@@ -929,7 +929,7 @@ function PlayDock({ device, play, onRetry, setupPath, onLeave }: Readonly<PlayDo
           onRetry={onRetry}
         />
         {play.notSetUp && (
-          <Link className="ui-link rs-dock-setup" to={setupPath} onClick={onLeave}>
+          <Link className="ui-link rs-dock-setup" to={setupHref} onClick={onLeave}>
             {t("browse.startSetup")}
           </Link>
         )}
@@ -1414,10 +1414,6 @@ function CloseButton({
   );
 }
 
-/** The page behind "Start setup". */
-const setupWizardPath = (deviceId = "") =>
-  `/setup-wizard?deviceId=${encodeURIComponent(deviceId)}&mode=setup`;
-
 function DialogDock({ d }: Readonly<{ d: Dialog }>) {
   if (!d.playOn) return null;
   return (
@@ -1425,7 +1421,7 @@ function DialogDock({ d }: Readonly<{ d: Dialog }>) {
       device={d.playOn}
       play={d.play}
       onRetry={d.retryPlay}
-      setupPath={setupWizardPath(d.deviceId)}
+      setupHref={setupPath(d.deviceId ?? "")}
       onLeave={d.onClose}
     />
   );

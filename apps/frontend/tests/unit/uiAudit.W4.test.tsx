@@ -124,6 +124,10 @@ describe("zones page", () => {
     expect(update).toHaveFocus();
     fireEvent.click(update);
     expect(zones.addMembers).toHaveBeenCalledTimes(1);
+    // Cancel cannot take back what is on the way
+    expect(button("Cancel")).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(button("Cancel"));
+    expect(screen.getByRole("heading", { name: "Edit zone: Speaker A zone" })).toBeInTheDocument();
   });
 
   it("dissolving shows its progress in the button and leaves the focus on the page (UA-093, UA-009)", async () => {
