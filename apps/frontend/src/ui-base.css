@@ -23,7 +23,7 @@
   max-width: 100%;
   padding: var(--space-xs) 20px; /* vertical only felt by a label of several lines */
   text-align: center;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   border-radius: var(--border-radius-sm);
   border: 1px solid transparent;
   font-size: var(--fs-lg);
@@ -256,6 +256,7 @@
   gap: 2px;
 }
 .wz-status-title {
+  overflow-wrap: anywhere;
   font-size: var(--fs-body);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
@@ -902,6 +903,10 @@ fieldset.ui-chips {
   flex-basis: 100%;
   align-items: center;
   flex-wrap: wrap;
+}
+.ui-setting-error > span {
+  flex: 1 1 10rem; /* next to the icon; Retry wraps below when it does not fit */
+  min-width: 0;
 }
 .ui-setting-saved {
   display: inline-flex;

@@ -1,4 +1,14 @@
 /* em-: emergency recovery guide */
+.ui-card.dg-kv {
+  gap: var(--space-sm);
+}
+.dg-kv > ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding-left: var(--space-md);
+  list-style: disc;
+}
 .dg-kv > :is(p, ul) {
   font-size: var(--fs-body);
   line-height: 1.5;
@@ -54,7 +64,7 @@
   font-size: var(--fs-body);
   line-height: 1.5;
   text-wrap: pretty;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere; /* the text is a flex item: it must be able to shrink next to its number */
   counter-increment: em-step;
 }
 .em-steps li::before {

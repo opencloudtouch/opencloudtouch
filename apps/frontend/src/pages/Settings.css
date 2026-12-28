@@ -27,7 +27,7 @@
   align-items: center;
   gap: var(--space-sm);
   min-width: 0;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 .st-h2:focus {
   outline: none;
@@ -101,8 +101,7 @@
 }
 
 .st-level {
-  width: auto;
-  min-width: min(12rem, 100%);
+  width: 12rem;
   max-width: 100%;
 }
 

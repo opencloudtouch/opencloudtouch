@@ -47,6 +47,7 @@
   justify-content: space-between;
   gap: 0 var(--space-md);
   min-width: 0;
+  font-size: var(--fs-md);
 }
 .ms-used > .ui-setting-hint {
   flex: 1 1 14rem;
@@ -71,6 +72,7 @@
 }
 .ms-state-t {
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: var(--fs-md);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
@@ -109,6 +111,7 @@
 }
 .ms-result {
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: var(--fs-small);
   line-height: 1.5;
   color: var(--text-primary);

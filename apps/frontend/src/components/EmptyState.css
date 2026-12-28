@@ -84,6 +84,7 @@
 }
 .es-step-body h2 {
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: var(--fs-h3);
   line-height: 1.3;
   font-weight: var(--font-weight-bold);

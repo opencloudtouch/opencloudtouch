@@ -27,6 +27,10 @@
 .dg-more {
   align-self: flex-start;
 }
+.dg-more,
+.dg-links {
+  font-size: var(--fs-md);
+}
 @media (min-width: 769px) {
   .dg {
     padding: var(--space-lg);
@@ -134,8 +138,9 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 0;
-  flex: 1 1 min-content; /* the badge wraps below before a word of the name is split */
+  /* the badge wraps below before a word of the name is split or the name becomes a narrow column */
+  flex: 1 1 min-content;
+  min-width: min(10rem, 100%);
 }
 .dg-device-title > .ui-h3 {
   overflow-wrap: break-word;
@@ -192,6 +197,9 @@
   gap: var(--space-sm);
 }
 
+.dg-readonly svg {
+  flex: none;
+}
 .dg-readonly {
   display: flex;
   align-items: center;
@@ -249,7 +257,7 @@
   display: flex;
   flex: 1 1 min-content;
   flex-direction: column;
-  min-width: 0;
+  min-width: min(10rem, 100%);
   font-size: var(--fs-body);
   overflow-wrap: break-word;
 }

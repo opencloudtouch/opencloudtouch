@@ -63,7 +63,7 @@
 }
 .bk-notice > :last-child {
   min-width: 0;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 .bk-notice b {
   display: block;
@@ -88,6 +88,7 @@
   font-weight: var(--font-weight-bold);
 }
 .bk-actions {
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-sm);

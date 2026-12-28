@@ -75,8 +75,9 @@
   grid-column: 2;
   grid-row: 1;
   justify-self: end;
-  white-space: normal;
-  text-align: center;
+}
+.lic-item .lic-badge {
+  white-space: normal; /* "BSD-3-Clause" wraps with a very large font */
 }
 .lic-version {
   grid-column: 1 / -1;
@@ -108,6 +109,9 @@
   gap: var(--space-sm);
 }
 .lic-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target-min);
   color: var(--primary-text);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -121,10 +125,6 @@
 }
 .lic-trademark .wz-status-body > p {
   font-size: var(--fs-md);
-}
-.lic-trademark .lic-link {
-  display: inline-block;
-  min-height: 24px;
 }
 .lic-attribution {
   padding: 0 var(--space-xs) var(--space-lg);
@@ -157,7 +157,7 @@
   }
 }
 
-/* Stage 14 F3: the whole library row is the 44px target on phones (the name link is stretched over the row); other links get 44px. The desktop grid is unchanged. */
+/* Stage 14 F3: the whole library row is the 44px target on phones (the name link is stretched over the row). The desktop grid is unchanged. */
 @media (max-width: 599px) {
   .lic-item {
     position: relative;
@@ -174,11 +174,5 @@
     outline: 2px solid var(--focus-ring);
     outline-offset: -2px;
     border-radius: var(--border-radius-sm);
-  }
-  .lic-link,
-  .lic-trademark .lic-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--touch-target-min);
   }
 }

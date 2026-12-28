@@ -16,6 +16,7 @@
   border-bottom: 1px solid var(--border-color);
 }
 .app-main {
+  position: relative; /* holds the visually hidden texts: without it they stretch the document, which then scrolls into nothing */
   flex: 1;
   min-height: 0;
   overflow-x: hidden;
@@ -45,6 +46,7 @@
   border-radius: var(--border-radius-sm);
   background: var(--color-accent);
   color: var(--color-text-primary);
+  font-size: var(--fs-lg);
   font-weight: var(--font-weight-medium);
 }
 .skip-link:focus {
