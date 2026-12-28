@@ -169,10 +169,14 @@ describe("movement ends (UA-016)", () => {
   });
 
   // The browser tests wait for every finite animation except a marquee (tests/e2e/support/animations.ts)
-  it("a finite animation of a second or more is a marquee", () => {
+  it("a finite animation of a second or more is a marquee, and there is one marquee", () => {
     const long = /animation: (?=[^;]*(?<![\d.])(?:[1-9]\d*(?:\.\d+)?s|\d{4,}ms))[^;]*;/;
-    expect(offenders(long).filter((hit) => !/infinite|[\w-]*marquee /.test(hit))).toEqual([]);
-    expect(offenders(long).filter((hit) => /[\w-]*marquee /.test(hit))).toHaveLength(2);
+    expect(offenders(long).filter((hit) => !hit.includes("infinite"))).toEqual([]);
+    // utils/marquee.ts sets its duration, so it is known by the names animations.ts looks for
+    expect(offenders(/@keyframes [\w-]*marquee[\w-]*/)).toEqual([
+      "utils/marquee.css: @keyframes marquee-out",
+      "utils/marquee.css: @keyframes marquee-back",
+    ]);
   });
 });
 
@@ -190,7 +194,7 @@ describe("one definition per primitive (UA-053)", () => {
 describe("tokens (UA-158)", () => {
   // Set by a component: in its own rule, in an inline style or by a script
   const LOCAL =
-    /^--(?:c|bg|bd|i|key[\w-]*|np-[\w-]+|sb-[\w-]+|ds-[\w-]+|marquee-distance|rename-\w+|scrollbar-w|toast-offset|wz-frame)$/;
+    /^--(?:c|bg|bd|i|key[\w-]*|np-[\w-]+|sb-[\w-]+|ds-[\w-]+|marquee-distance|rename-\w+|scrollbar-w|toast-[\w-]+|page-pad-max|wz-frame)$/;
 
   it("every var() in a stylesheet is defined", () => {
     const defined = new Set([...read("index.css").matchAll(/^\s+(--[\w-]+):/gm)].map((m) => m[1]));

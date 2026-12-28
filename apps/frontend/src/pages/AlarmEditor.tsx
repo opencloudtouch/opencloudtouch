@@ -6,6 +6,7 @@
  */
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import type { AlarmIn } from "../api/alarms";
 import SettingRow from "../components/SettingRow";
 import Switch from "../components/Switch";
@@ -81,6 +82,18 @@ function SummaryRow({
       )}
     </div>
   );
+}
+
+/** "Preset 2", with its station when there is one speaker whose presets are known. */
+function presetSummary(
+  { preset: n, device_ids: [first, ...others] }: AlarmIn,
+  names: ReturnType<typeof usePresetNames>,
+  t: TFunction
+): string {
+  if (others.length > 0) return t("alarms.presetNoPerDevice", { n });
+  const slots = first ? names[first] : undefined;
+  if (!slots) return t("alarms.presetNo", { n });
+  return t("alarms.presetNoNamed", { n, station: slots[n] ?? t("alarms.slotEmpty") });
 }
 
 export default function AlarmEditor({
@@ -173,13 +186,7 @@ export default function AlarmEditor({
         chosen.map((d) => d.name),
         lang
       );
-  const single = alarm.device_ids.length === 1 ? alarm.device_ids[0] : undefined;
-  const singleSlots = single ? names[single] : undefined;
-  const singleStation = singleSlots && (singleSlots[alarm.preset] ?? t("alarms.slotEmpty"));
-  let presetValue = t("alarms.presetNo", { n: alarm.preset });
-  if (alarm.device_ids.length > 1) presetValue = t("alarms.presetNoPerDevice", { n: alarm.preset });
-  else if (singleStation)
-    presetValue = t("alarms.presetNoNamed", { n: alarm.preset, station: singleStation });
+  const presetValue = presetSummary(alarm, names, t);
   const durationValue =
     alarm.duration == null ? t("alarms.never") : t("alarms.minutesShort", { n: alarm.duration });
 

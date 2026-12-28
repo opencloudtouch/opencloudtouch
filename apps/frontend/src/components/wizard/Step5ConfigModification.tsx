@@ -57,6 +57,67 @@ function validateTargetAddr(
   return { valid: true };
 }
 
+/** The addresses before and after, and the changed lines on demand. */
+function AppliedConfig({ data, newUrl }: Readonly<{ data: ModifyConfigResponse; newUrl: string }>) {
+  const { t } = useTranslation();
+  const [showDiff, setShowDiff] = useState(false);
+  return (
+    <div className="config-success wz-result">
+      <span className="success-icon" aria-hidden="true">
+        {Icon.CircleCheck(28)}
+      </span>
+      <h3 className="success-title">{t("setup.wizard.step5.successTitle")}</h3>
+      <p className="success-message">{t("setup.wizard.step5.configApplied")}</p>
+
+      <div className="config-details">
+        <div className="config-detail-item">
+          <strong>{t("setup.wizard.step5.oldUrl")}</strong>
+          <code>{data.old_url || "—"}</code>
+        </div>
+        <div className="config-detail-item">
+          <strong>{t("setup.wizard.step5.newUrl")}</strong>
+          <code>{newUrl}</code>
+        </div>
+        {data.backup_path && (
+          <div className="config-detail-item">
+            <strong>{t("setup.wizard.step5.backupLabel")}</strong>
+            <code
+              tabIndex={0} // NOSONAR(S6845): keyboard-focusable so scrollable content can be scrolled
+            >
+              {data.backup_path}
+            </code>
+          </div>
+        )}
+      </div>
+
+      {/* Diff Viewer */}
+      {data.diff && (
+        <div className="config-diff-section">
+          <button
+            className="btn btn-outline config-diff-toggle"
+            onClick={() => setShowDiff(!showDiff)}
+            aria-expanded={showDiff}
+            aria-controls="config-diff-content"
+          >
+            {showDiff ? Icon.ChevronDown() : Icon.ChevronRight(18)}
+            {showDiff ? t("setup.hideChanges") : t("setup.showChanges")}
+          </button>
+
+          {showDiff && (
+            <pre
+              className="config-diff"
+              id="config-diff-content"
+              tabIndex={0} // NOSONAR(S6845): keyboard-focusable so scrollable content can be scrolled
+            >
+              <code>{data.diff}</code>
+            </pre>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Step5ConfigModification({
   deviceId: _deviceId,
   deviceIp,
@@ -76,7 +137,6 @@ export default function Step5ConfigModification({
     null
   );
   const [error, setError] = useWizardState("config:error", "");
-  const [showDiff, setShowDiff] = useState(false);
   const [strategy, setStrategy] = useWizardState<DetectStrategyResponse | null>(
     "config:strategy",
     null
@@ -90,6 +150,8 @@ export default function Step5ConfigModification({
   const [detectionFailed, setDetectionFailed] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const applyRef = useRef<HTMLButtonElement>(null);
+  // Retry and "use default" go away with their warning box: the focus moves on before it closes
+  const areaRef = useRef<HTMLDivElement>(null);
   const applied = Boolean(modifyData?.success) && appliedUrl === customUrl.trim();
 
   const detect = async () => {
@@ -116,10 +178,17 @@ export default function Step5ConfigModification({
       strategy: "bmx_and_hosts",
       message: "",
     };
+    areaRef.current?.focus();
     setCustomUrl(octUrl);
     setDetectionFailed(false);
     setStrategy(fallback);
     onStrategyDetected?.(fallback);
+    requestAnimationFrame(() => inputRef.current?.focus()); // the address field the user now checks
+  };
+
+  const retryDetect = () => {
+    areaRef.current?.focus();
+    void detect();
   };
 
   // Auto-detect strategy and fill server URL on the first visit (a later visit keeps what the user typed)
@@ -319,7 +388,7 @@ export default function Step5ConfigModification({
       actionPending={!strategy?.proxy_available && !applied}
       status={modifyData?.success ? t("setup.wizard.step5.successTitle") : ""}
     >
-      <div className="config-modification">
+      <div ref={areaRef} tabIndex={-1} className="config-modification">
         {detecting && (
           <output className="config-detecting wz-status">
             <span className="wz-spinner" aria-hidden="true" />
@@ -336,7 +405,7 @@ export default function Step5ConfigModification({
             title={t("setup.wizard.step5.detectionFailed")}
             text={t("setup.wizard.step5.detectionFailedHint")}
           >
-            <button className="btn btn-primary" onClick={() => void detect()}>
+            <button className="btn btn-primary" onClick={retryDetect}>
               {t("common.retry")}
             </button>
             <button className="btn btn-secondary" onClick={chooseDefault}>
@@ -493,61 +562,8 @@ export default function Step5ConfigModification({
           />
         )}
 
-        {/* Success */}
         {modifyData?.success && (
-          <div className="config-success wz-result">
-            <span className="success-icon" aria-hidden="true">
-              {Icon.CircleCheck(28)}
-            </span>
-            <h3 className="success-title">{t("setup.wizard.step5.successTitle")}</h3>
-            <p className="success-message">{t("setup.wizard.step5.configApplied")}</p>
-
-            <div className="config-details">
-              <div className="config-detail-item">
-                <strong>{t("setup.wizard.step5.oldUrl")}</strong>
-                <code>{modifyData.old_url || "—"}</code>
-              </div>
-              <div className="config-detail-item">
-                <strong>{t("setup.wizard.step5.newUrl")}</strong>
-                <code>{normalizeUrl(modifyData.new_url || customUrl)}</code>
-              </div>
-              {modifyData.backup_path && (
-                <div className="config-detail-item">
-                  <strong>{t("setup.wizard.step5.backupLabel")}</strong>
-                  <code
-                    tabIndex={0} // NOSONAR(S6845): keyboard-focusable so scrollable content can be scrolled
-                  >
-                    {modifyData.backup_path}
-                  </code>
-                </div>
-              )}
-            </div>
-
-            {/* Diff Viewer */}
-            {modifyData.diff && (
-              <div className="config-diff-section">
-                <button
-                  className="btn btn-outline config-diff-toggle"
-                  onClick={() => setShowDiff(!showDiff)}
-                  aria-expanded={showDiff}
-                  aria-controls="config-diff-content"
-                >
-                  {showDiff ? Icon.ChevronDown() : Icon.ChevronRight(18)}
-                  {showDiff ? t("setup.hideChanges") : t("setup.showChanges")}
-                </button>
-
-                {showDiff && (
-                  <pre
-                    className="config-diff"
-                    id="config-diff-content"
-                    tabIndex={0} // NOSONAR(S6845): keyboard-focusable so scrollable content can be scrolled
-                  >
-                    <code>{modifyData.diff}</code>
-                  </pre>
-                )}
-              </div>
-            )}
-          </div>
+          <AppliedConfig data={modifyData} newUrl={normalizeUrl(modifyData.new_url || customUrl)} />
         )}
       </div>
     </WizardStep>

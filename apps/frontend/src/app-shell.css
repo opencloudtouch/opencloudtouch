@@ -17,11 +17,28 @@
 }
 .app-main {
   position: relative; /* holds the visually hidden texts: without it they stretch the document, which then scrolls into nothing */
+  /* a focused control stops below a toast that stays; it always stays on the screen, however high the toast is */
+  --page-pad-max: calc(100dvh - var(--header-h) - var(--toast-notice, 0px) - 64px);
+  scroll-padding-top: min(var(--toast-room, 0px), var(--page-pad-max));
   flex: 1;
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-gutter: stable; /* the scrollbar appearing when a page grows must not shift the content sideways */
+}
+/* a toast that stays: room to scroll everything under it clear (useToastRoom) */
+.app-main::before,
+.app-main::after {
+  content: "";
+  display: block;
+  height: var(--toast-room, 0px);
+}
+.app-main::after {
+  height: var(--toast-room-end, 0px);
+}
+/* an open menu of the header lies above a toast */
+.app-header:has([aria-expanded="true"]) {
+  z-index: var(--z-menu);
 }
 .app-main:focus {
   outline: none;

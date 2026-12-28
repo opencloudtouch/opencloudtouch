@@ -3,7 +3,6 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Device, rebootDevice } from "../../api/devices";
-import { busyProps } from "../../utils/busy";
 import ConfirmDialog from "../ConfirmDialog";
 import { Icon } from "./Icon";
 import StepNotice from "./StepNotice";
@@ -41,7 +40,7 @@ export default function DeviceInfoHeader({
     }
   };
   const ask = () => {
-    if (!sending) setConfirmOpen(true);
+    if (!sending && !rebootLocked) setConfirmOpen(true);
   };
 
   return (
@@ -67,9 +66,10 @@ export default function DeviceInfoHeader({
       <button
         className="btn btn-secondary btn-sm device-reboot"
         onClick={ask}
-        disabled={rebootLocked}
+        // Locked by aria-disabled, not disabled: a step can lock it while it holds the focus
+        aria-disabled={rebootLocked || sending || undefined}
+        aria-busy={sending || undefined}
         aria-describedby={rebootLocked ? "device-reboot-locked" : undefined}
-        {...busyProps(sending)}
       >
         {sending ? <span className="spinner-small" aria-hidden="true" /> : Icon.Rotate()}
         {sending ? t("deviceHeader.sending") : t("deviceHeader.reboot")}

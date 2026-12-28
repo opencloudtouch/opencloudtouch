@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { HAS_TUNEIN_SUPPORT } from "../config/capabilities";
+import { marqueeProps } from "../utils/marquee";
 import { Icon } from "./Icon";
 import "./NowPlaying.css";
 
@@ -231,22 +232,14 @@ function MarqueeText({
   }, [text]);
 
   const animate = overflows && active;
-  const duration = Math.max(6, distance / 10);
 
   return (
     <div ref={wrapRef} className={`np-marquee ${className}`} title={text}>
       <span
         ref={spanRef}
-        className={`np-marquee-inner${animate ? " np-marquee-inner--scrolling" : ""}`}
-        style={
-          animate
-            ? ({
-                "--marquee-distance": `-${distance}px`,
-                animationDuration: `${duration}s`,
-              } as React.CSSProperties)
-            : undefined
-        }
-        onAnimationEnd={onCycleEnd}
+        {...(animate
+          ? marqueeProps(distance, "np-marquee-inner", onCycleEnd)
+          : { className: "np-marquee-inner" })}
       >
         {text}
       </span>
@@ -343,9 +336,8 @@ function NowPlayingArt({ nowPlaying }: Readonly<{ nowPlaying: NowPlayingData }>)
   const source = nowPlaying.source ?? "";
   // The same for a source nobody knows: a stock picture would pretend that it is a station
   const named = !source || RADIO_SOURCES.has(source) || source in SOURCE_LABEL_KEYS;
-  const tileIcon = nowPlaying.art_url
-    ? undefined
-    : (ART_TILE_ICONS[source] ?? (named ? undefined : () => Icon.Music(56)));
+  const unknownIcon = named ? undefined : () => Icon.Music(56);
+  const tileIcon = nowPlaying.art_url ? undefined : (ART_TILE_ICONS[source] ?? unknownIcon);
   if (tileIcon) {
     return (
       <div className="np-art np-art--none" aria-hidden="true">

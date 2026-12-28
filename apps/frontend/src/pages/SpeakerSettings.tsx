@@ -38,6 +38,9 @@ import { focusSurroundings } from "../utils/focus";
 import BackToDevice from "../components/BackToDevice";
 import "./SpeakerSettings.css";
 
+/** The confirmation starts on Cancel. Stable, so it runs once when the button appears. */
+const focusOnMount = (el: HTMLButtonElement | null) => el?.focus();
+
 /** Firmware sysLanguage code -> BCP 47 tag, named in the page language by Intl.DisplayNames. */
 export const SPEAKER_LANGUAGES: Record<number, string> = {
   1: "da",
@@ -631,7 +634,12 @@ function BluetoothRows({ deviceId, locked }: Readonly<{ deviceId: string; locked
             {t("speakerSettings.bluetooth.confirmText")}
           </p>
           <div className="ss-confirm-actions">
-            <button type="button" className="btn btn-outline" autoFocus onClick={closeConfirm}>
+            <button
+              type="button"
+              className="btn btn-outline"
+              ref={focusOnMount}
+              onClick={closeConfirm}
+            >
               {t("common.cancel")}
             </button>
             <button

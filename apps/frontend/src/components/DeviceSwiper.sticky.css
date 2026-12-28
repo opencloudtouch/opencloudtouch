@@ -52,7 +52,10 @@
     color: var(--color-text-primary);
   }
   .app-main {
-    scroll-padding-top: calc(var(--touch-target-min) + 16px);
+    scroll-padding-top: min(
+      var(--touch-target-min) + 16px + var(--toast-room, 0px),
+      var(--page-pad-max)
+    );
   } /* keyboard focus / anchors never end up under the bar (WCAG 2.4.11) */
 }
 @media (prefers-reduced-motion: reduce) {

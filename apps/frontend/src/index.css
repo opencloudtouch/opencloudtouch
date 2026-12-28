@@ -92,9 +92,9 @@
   /* ---- Layers ---- */
   --z-sticky: 10; /* bars inside the scrolling page */
   --z-header: 20;
+  --z-toast: 25; /* above page and header, below a menu the user opened */
   --z-menu: 30;
   --z-skip: 100; /* skip link */
-  --z-toast: 1000;
 
   /* ---- Motion ---- */
   --motion-base: 0.2s; /* every open, close, move and colour change */

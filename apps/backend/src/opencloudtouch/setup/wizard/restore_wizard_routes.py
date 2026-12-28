@@ -11,6 +11,7 @@ from fastapi import APIRouter, HTTPException
 
 from opencloudtouch.core import device_timing
 from opencloudtouch.core.dependencies import RestoreServiceDep
+from opencloudtouch.core.exceptions import CodedApiError
 from opencloudtouch.setup.api_models import (
     BackupFileInfoResponse,
     BackupSetResponse,
@@ -90,13 +91,19 @@ async def wizard_scan_backups(
 @restore_wizard_router.post(
     "/wizard/restore-wizard",
     response_model=RestoreWizardResponse,
-    responses={500: {"description": "Restore wizard execution failed"}},
+    responses={
+        409: {
+            "description": "A restore for this speaker is already running "
+            "(restore_already_running); nothing new was started",
+        },
+        500: {"description": "Restore wizard execution failed"},
+    },
 )
 async def wizard_restore_wizard(
     request: RestoreWizardRequest,
     restore: RestoreServiceDep,
 ):
-    """Execute full restore wizard sequence."""
+    """Execute full restore wizard sequence. At most one restore per speaker runs at a time."""
     logger.info(
         "Executing %s restore on %s (device %s)",
         request.restore_type,
@@ -144,6 +151,8 @@ async def wizard_restore_wizard(
             device_rebooted=result.device_rebooted,
             total_duration_seconds=result.total_duration_seconds,
         )
+    except CodedApiError:
+        raise  # keeps its status and code
     except Exception as e:
         logger.exception("Restore wizard failed")
         raise HTTPException(status_code=500, detail=str(e))

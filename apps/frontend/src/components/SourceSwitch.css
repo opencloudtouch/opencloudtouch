@@ -28,6 +28,11 @@
   flex: 1;
 }
 .si-b {
+  /* <fieldset> reset: semantic group only, no visible box */
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
   display: flex;
   flex: none;
 }

@@ -376,8 +376,13 @@ function reachIssues(layer: Element): RawIssue[] {
     if (!isHit(px, py)) {
       const top = document.elementFromPoint(px, py);
       const bar = top && isPinned(top);
-      if (top?.closest(".toast")) underToast.push(base.text);
-      else if (top && !top.contains(el))
+      if (top?.closest(".toast")) {
+        // A toast that stays makes room (useToastRoom): the control may be clear further down
+        el.scrollIntoView({ block: "start", inline: "center", behavior: "instant" });
+        const now = (line ? el : (parts[0] ?? el)).getBoundingClientRect();
+        if (!isHit((now.left + now.right) / 2, (now.top + now.bottom) / 2))
+          underToast.push(base.text);
+      } else if (top && !top.contains(el))
         issues.push({
           ...base,
           kind: bar ? "covered-by-pinned" : "covered",
@@ -409,7 +414,7 @@ function reachIssues(layer: Element): RawIssue[] {
         amount: round(TARGET_MIN - Math.min(width, height)),
       });
   }
-  // One entry for the toast: it goes away, and which controls it hits depends on the scroll position.
+  // One entry for the toast, for all controls that no scrolling brings out from under it.
   if (underToast.length)
     issues.push({
       kind: "covered-by-toast",
@@ -951,7 +956,7 @@ function endFocusWalk(complete: boolean): RawIssue[] {
     if ((el as HTMLElement).tabIndex < 0) {
       // Roving tabindex: another member of the group takes the focus.
       const group = el.closest(
-        '[role="menu"], [role="listbox"], [role="radiogroup"], [role="tablist"], [role="group"]'
+        '[role="menu"], [role="listbox"], [role="radiogroup"], [role="tablist"], [role="group"], fieldset.si-b'
       );
       return !group || ![...visited].some((v) => group.contains(v));
     }

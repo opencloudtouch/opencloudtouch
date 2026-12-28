@@ -25,24 +25,23 @@ export default function ProgressTracker({
 
   return (
     <div className="progress-tracker">
-      <div
-        className="progress-segments"
-        role="progressbar"
+      {/* read out; the segments below are what the eye gets */}
+      <progress
+        className="visually-hidden"
         aria-label={name}
-        aria-valuemin={1}
-        aria-valuemax={steps.length}
-        aria-valuenow={currentStep}
+        max={steps.length}
+        value={currentStep}
         aria-valuetext={t("setup.stepOf", {
           current: currentStep,
           total: steps.length,
           label: steps[currentStep - 1]?.label ?? "",
         })}
-      >
+      />
+      <div className="progress-segments" aria-hidden="true">
         {steps.map((step) => (
           <span
             key={step.id}
             className={`progress-segment${step.id <= currentStep ? " done" : ""}`}
-            aria-hidden="true"
           />
         ))}
       </div>

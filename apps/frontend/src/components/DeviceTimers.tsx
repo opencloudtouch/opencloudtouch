@@ -9,7 +9,7 @@ import {
   setWakeTimer,
   type SleepTimer,
 } from "../api/devices";
-import { useToast } from "../contexts/ToastContext";
+import { useActionToast } from "../hooks/useActionToast";
 import LoadError from "./LoadError";
 import TimerPills, { type TimerBusy } from "./TimerPills";
 import { getDeviceActionError } from "../utils/apiErrors";
@@ -33,7 +33,7 @@ const onBrowserClock = (instant: string | null | undefined, serverTime: string) 
  */
 export default function DeviceTimers({ deviceId, zoneMember }: Readonly<Props>) {
   const { t } = useTranslation();
-  const { show: showToast } = useToast();
+  const failure = useActionToast(deviceId);
   const [sleep, setSleep] = useState<(SleepTimer & { endsAt: number }) | null>(null);
   const [wakesAt, setWakesAt] = useState<number | null>(null);
   const [busy, setBusy] = useState<TimerBusy | null>(null);
@@ -93,12 +93,13 @@ export default function DeviceTimers({ deviceId, zoneMember }: Readonly<Props>) 
   async function run(kind: TimerBusy, action: () => Promise<void>) {
     if (busyRef.current) return;
     busyRef.current = true;
+    failure.close();
     setBusy(kind);
     try {
       await action();
     } catch (err) {
       const fallback = kind.endsWith("cancel") ? "timer.cancelFailed" : "timer.setFailed";
-      showToast(getDeviceActionError(t, err, fallback), "error", {
+      failure.show(getDeviceActionError(t, err, fallback), "error", {
         action: { label: t("common.retry"), onClick: () => void run(kind, action) },
       });
     } finally {
@@ -107,9 +108,11 @@ export default function DeviceTimers({ deviceId, zoneMember }: Readonly<Props>) 
     }
   }
 
-  const startSleep = (kind: TimerBusy, minutes: number) =>
-    run(kind, async () => showSleep(await setSleepTimer(deviceId, minutes)));
-  const remainingSeconds = sleep ? Math.max(0, Math.round((sleep.endsAt - now) / 1000)) : null;
+  const secondsUntil = (endsAt: number, from: number) =>
+    Math.max(0, Math.round((endsAt - from) / 1000));
+  const remainingSeconds = sleep ? secondsUntil(sleep.endsAt, now) : null;
+  const sleepRef = useRef(sleep); // a Retry adds to what is left when it is pressed
+  sleepRef.current = sleep;
   const fading = sleep !== null && (sleep.fading || (remainingSeconds ?? Infinity) <= FADE_SECONDS);
 
   // what the pills do not show: why the sleep pill is locked, the zone the timer runs for, the fade
@@ -129,9 +132,15 @@ export default function DeviceTimers({ deviceId, zoneMember }: Readonly<Props>) 
         wakeAt={wakesAt}
         sleepDisabled={zoneMember}
         busy={busy}
-        onSleepStart={(minutes) => void startSleep("sleep-start", minutes)}
+        onSleepStart={(minutes) =>
+          void run("sleep-start", async () => showSleep(await setSleepTimer(deviceId, minutes)))
+        }
         onSleepExtend={() =>
-          void startSleep("sleep-extend", Math.ceil((remainingSeconds ?? 0) / 60) + 15)
+          void run("sleep-extend", async () => {
+            const endsAt = sleepRef.current?.endsAt ?? 0;
+            const minutes = Math.ceil(secondsUntil(endsAt, Date.now()) / 60) + 15;
+            showSleep(await setSleepTimer(deviceId, minutes));
+          })
         }
         onSleepCancel={() =>
           void run("sleep-cancel", async () => {

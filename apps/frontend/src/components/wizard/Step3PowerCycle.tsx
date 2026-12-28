@@ -5,7 +5,7 @@
  * server does not touch the device for "temporary". Next waits for the answer of the speaker, so the step says when
  * permanent SSH could not be enabled.
  */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { checkPorts } from "../../api/wizard";
 import WizardStep from "./WizardStep";
@@ -51,6 +51,13 @@ export default function Step3PowerCycle({
   const [saveFailed, setSaveFailed] = useState(false);
   // A request got no answer: the speaker may have permanent SSH, whatever a later one says
   const [sshLost, setSshLost] = useWizardState("power:sshLost", false);
+
+  // The retry button goes away with its error box: the focus waits on the SSH choice meanwhile
+  const decisionRef = useRef<HTMLDivElement>(null);
+  const retrySave = () => {
+    decisionRef.current?.focus();
+    void handleNext();
+  };
 
   const handleNext = async () => {
     if (saving || sshDecision === null) return;
@@ -203,7 +210,7 @@ export default function Step3PowerCycle({
           </button>
 
           {portsAvailable && (
-            <div className="ssh-decision">
+            <div ref={decisionRef} tabIndex={-1} className="ssh-decision">
               <h4 className="ssh-decision-title">
                 {Icon.Lock(20)} {t("setup.wizard.step3.sshTitle")}
               </h4>
@@ -236,7 +243,7 @@ export default function Step3PowerCycle({
                     `setup.wizard.step3.${sshLost ? "sshSaveUnknownHint" : "sshSaveFailedHint"}`
                   )}
                 >
-                  <button className="btn btn-outline" onClick={() => void handleNext()}>
+                  <button className="btn btn-outline" onClick={retrySave}>
                     {t("common.retry")}
                   </button>
                   <button className="btn btn-secondary" onClick={onContinueWithoutSsh}>

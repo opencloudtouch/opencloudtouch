@@ -215,7 +215,7 @@ describe("now playing", () => {
     // jsdom knows no AnimationEvent, so React listens to the prefixed name
     const endOfRun = (el: Element) =>
       fireEvent(el, new Event("webkitAnimationEnd", { bubbles: true }));
-    const scrolling = () => document.querySelector(".np-marquee-inner--scrolling");
+    const scrolling = () => document.querySelector(".np-marquee-inner.marquee");
     expect(scrolling()).toHaveTextContent("Track");
     endOfRun(scrolling()!);
     expect(scrolling()).toHaveTextContent("Artist");
@@ -224,7 +224,7 @@ describe("now playing", () => {
     fireEvent.pointerDown(screen.getByText("Track"));
     expect(scrolling()).toHaveTextContent("Track");
     vi.unstubAllGlobals();
-    expect(css("components/NowPlaying.css")).not.toMatch(/marquee[^;]*infinite/);
+    expect(css("utils/marquee.css")).not.toMatch(/marquee[^;]*infinite/);
   });
 });
 

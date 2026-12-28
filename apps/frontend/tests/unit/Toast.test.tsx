@@ -231,7 +231,7 @@ describe("Toast Component", () => {
   });
 
   describe("persistent toast with an action", () => {
-    it("stays after the duration, runs the action and reports a manual close", () => {
+    const setup = () => {
       const onAction = vi.fn();
       const onDismiss = vi.fn();
       const onClose = vi.fn();
@@ -246,18 +246,29 @@ describe("Toast Component", () => {
           onClose={onClose}
         />
       );
+      return { onAction, onDismiss, onClose };
+    };
+    const button = (name: string) => screen.getByRole("button", { name });
 
-      act(() => {
-        vi.advanceTimersByTime(10000);
-      });
+    it("stays after the duration and reports a manual close", () => {
+      const { onDismiss, onClose } = setup();
+      act(() => void vi.advanceTimersByTime(600_000));
       expect(screen.getByText("AUX not reachable")).toBeInTheDocument();
       expect(onClose).not.toHaveBeenCalled();
 
-      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-      expect(onAction).toHaveBeenCalledTimes(1);
-
-      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      fireEvent.click(button("Close"));
       expect(onDismiss).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText("AUX not reachable")).not.toBeInTheDocument();
+    });
+
+    it("goes away when its action is used, which runs once (UA-036)", () => {
+      const { onAction, onDismiss, onClose } = setup();
+      fireEvent.click(button("Try again"));
+      expect(onAction).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText("AUX not reachable")).not.toBeInTheDocument();
+      act(() => void vi.advanceTimersByTime(300));
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(onDismiss).not.toHaveBeenCalled();
     });
   });
 });

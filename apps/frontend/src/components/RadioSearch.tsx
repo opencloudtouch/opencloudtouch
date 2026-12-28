@@ -152,9 +152,8 @@ export function SlotPicker({
         {SLOTS.map((n) => {
           const name = presets?.[n]?.station_name;
           const busy = saving === n;
-          const state = busy
-            ? t("dlna.save.saving", { number: n })
-            : t(name ? "browse.slotOverwrite" : "browse.slotEmpty");
+          let state = t(name ? "browse.slotOverwrite" : "browse.slotEmpty");
+          if (busy) state = t("dlna.save.saving", { number: n });
           const slotName = t("player.dlna.preset", { number: n });
           return (
             <li key={n}>

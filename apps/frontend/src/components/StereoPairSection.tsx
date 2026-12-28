@@ -6,6 +6,7 @@ import type { StereoPair, StereoRole } from "../api/stereoPairs";
 import { useStereoPairs } from "../hooks/useStereoPairs";
 import { useStereoPairCreate } from "../hooks/useStereoPairCreate";
 import { useToast } from "../contexts/ToastContext";
+import { useActionToast } from "../hooks/useActionToast";
 import { failedAction } from "../utils/failedAction";
 import StereoPairCard from "./StereoPairCard";
 import StereoPairCreateDialog from "./StereoPairCreateDialog";
@@ -20,6 +21,14 @@ type EmptyKind = "none" | "one" | "setup" | "blocked" | "ready";
 
 const sideOf = (pair: StereoPair | null, role: StereoRole) =>
   pair?.members.find((m) => m.role === role)?.name;
+
+/** Why there is no pair yet: what the empty section explains. */
+function emptyKindOf(capable: Device[], eligible: Device[]): EmptyKind {
+  if (capable.length === 0) return "none";
+  if (capable.length === 1) return "one";
+  if (capable.every((d) => !d.oct_provisioned)) return "setup";
+  return eligible.length < 2 ? "blocked" : "ready";
+}
 
 export default function StereoPairSection({
   devices,
@@ -40,6 +49,7 @@ export default function StereoPairSection({
   } = useStereoPairs(onPairsChanged);
   const create = useStereoPairCreate();
   const { show: showToast } = useToast();
+  const { show: showActionToast } = useActionToast("stereo");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dissolving, setDissolving] = useState<StereoPair | null>(null);
 
@@ -119,11 +129,10 @@ export default function StereoPairSection({
       create.reset();
     } else if (ended && !failedToastShownRef.current) {
       failedToastShownRef.current = true;
-      showToast(
+      showActionToast(
         t(create.phase === "failed" ? "stereo.toast.createFailed" : "stereo.toast.createUnknown"),
         "error",
         {
-          persistent: true,
           action: {
             label: t("stereo.toast.details"),
             onClick: () => setDialogOpen(true),
@@ -131,7 +140,7 @@ export default function StereoPairSection({
         }
       );
     }
-  }, [create, dialogOpen, showToast, t]);
+  }, [create, dialogOpen, showActionToast, showToast, t]);
 
   // The pair list must show the result whether or not the dialog is still open
   const finished = create.phase !== "idle" && create.phase !== "running";
@@ -139,11 +148,7 @@ export default function StereoPairSection({
     if (finished) reload();
   }, [finished, reload]);
 
-  let emptyKind: EmptyKind = "ready";
-  if (capable.length === 0) emptyKind = "none";
-  else if (capable.length === 1) emptyKind = "one";
-  else if (capable.every((d) => !d.oct_provisioned)) emptyKind = "setup";
-  else if (eligible.length < 2) emptyKind = "blocked";
+  const emptyKind = emptyKindOf(capable, eligible);
   const canCreate = eligible.length >= 2 && !running;
 
   const emptyTitle = {

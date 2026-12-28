@@ -982,7 +982,7 @@ const restart = group(
     title: "Speaker does not come back in 4 minutes",
     matrix: "compact",
     mocks: { [REBOOT]: OK, [DIAGNOSE]: DIAGNOSIS_GONE },
-    actions: steps(confirmRestart, sees('[role="status"].wz-status'), wait(245)),
+    actions: steps(confirmRestart, sees(".wz-status"), wait(245)),
     ready: says("main", "restartPage.timeoutTitle"),
   },
   "restart-error": {

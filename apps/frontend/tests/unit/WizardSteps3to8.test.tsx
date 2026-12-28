@@ -255,6 +255,9 @@ describe("Step3PowerCycle — SSH decision", () => {
     ).toBeInTheDocument();
     await act(async () => screen.getByRole("button", { name: "Retry" }).click());
     expect(onSSHDecision).toHaveBeenCalledTimes(2);
+    // Retry goes away with its box: the focus waits on the SSH choice, not on the page body
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(document.activeElement).toHaveClass("ssh-decision");
   });
 
   it("keeps Next disabled until a decision is made", async () => {
@@ -649,6 +652,8 @@ describe("Step9Completion — one screen", () => {
     expect(document.body).not.toHaveTextContent("RAW");
     await act(async () => screen.getByRole("button", { name: "Retry" }).click());
     expect(onFinish).toHaveBeenCalledTimes(2);
+    // The box is shown again after the second failure; the focus stayed on the result area meanwhile
+    expect(document.activeElement).toHaveClass("wz-finish-result");
     await act(async () => screen.getByRole("button", { name: "Leave without saving" }).click());
     expect(onLeave).toHaveBeenCalledTimes(1);
   });

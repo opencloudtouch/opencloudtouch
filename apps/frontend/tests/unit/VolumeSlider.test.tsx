@@ -555,8 +555,17 @@ describe("VolumeSlider Component", () => {
       expect(mockOnVolumeChange.mock.calls).toHaveLength(callsAfterUp);
     });
 
+    it("the release gives the focus to the slider, so the arrow keys go on from there", () => {
+      const { track } = setup(50);
+      fireEvent.pointerDown(track, { clientX: 100, pointerId: 1 });
+      fireEvent.pointerUp(track, { clientX: 100, pointerId: 1 });
+      expect(screen.getByRole("slider")).toHaveFocus();
+    });
+
     it("pointerUp clears a pending throttle timer so it never fires again", () => {
       const { mockOnVolumeChange, track } = setup(50);
+      screen.getByRole("slider").focus(); // the release does it too; jsdom starts a timer for it
+      vi.runAllTimers();
       vi.setSystemTime(1000000);
       fireEvent.pointerDown(track, { clientX: 100, pointerId: 1 });
       fireEvent.pointerMove(track, { clientX: 150, pointerId: 1 });

@@ -45,6 +45,7 @@ describe("userErrorMessage", () => {
     "play_failed",
     "speaker_not_set_up",
     "no_recent_item",
+    "restore_already_running",
     "speaker_setting_unsupported",
     "speaker_setting_not_applied",
     "dlna_server_not_found",

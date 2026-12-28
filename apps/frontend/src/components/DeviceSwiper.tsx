@@ -252,8 +252,7 @@ export default function DeviceSwiper({
     return () => io.disconnect();
   }, []);
 
-  // A toast appears below the stuck bar, not on its arrows (Toast.css adds the offset to the header).
-  // The connection notice between header and page moves the bar down: measured again when <main> resizes.
+  // A toast appears below the stuck bar, not on its arrows (Toast.css adds the offset to the start of the page).
   useEffect(() => {
     const bar = barRef.current;
     const main = bar?.closest("main");
@@ -261,9 +260,10 @@ export default function DeviceSwiper({
     if (!stuck || !bar || !main || getComputedStyle(bar).position !== "sticky") return;
     const root = document.documentElement;
     const update = () => {
-      const header = parseFloat(getComputedStyle(root).getPropertyValue("--header-h")) || 0;
-      const below = Math.max(0, bar.getBoundingClientRect().bottom - header);
-      root.style.setProperty("--toast-offset", `${below}px`);
+      // Turned to landscape or made wider it is no bar any more, and may lie anywhere
+      const sticky = getComputedStyle(bar).position === "sticky";
+      const below = bar.getBoundingClientRect().bottom - main.getBoundingClientRect().top;
+      root.style.setProperty("--toast-offset", `${sticky ? Math.max(0, below) : 0}px`);
     };
     const observer = new ResizeObserver(update);
     observer.observe(main);

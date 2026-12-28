@@ -156,12 +156,12 @@ describe("InlineRename", () => {
       vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(200);
       setup();
       const text = screen.getByText("Living room");
-      expect(text).toHaveClass("dne-text--scrolling");
+      expect(text).toHaveClass("marquee");
       // React listens for the prefixed name because jsdom has no AnimationEvent
       fireEvent(text, new Event("webkitAnimationEnd", { bubbles: true }));
-      expect(text).not.toHaveClass("dne-text--scrolling");
+      expect(text).not.toHaveClass("marquee");
       act(() => nameButton().focus());
-      expect(text).toHaveClass("dne-text--scrolling");
+      expect(text).toHaveClass("marquee");
     });
   });
 });

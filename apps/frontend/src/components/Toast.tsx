@@ -18,6 +18,7 @@ import "./Toast.css";
  *
  * Displays temporary notifications below the header (top-right; full width on phones).
  * Auto-hides after specified duration (default 5s); pointing at it or focusing it stops the countdown.
+ * A persistent one (ToastContext: every toast with an action) stays until its action or Close is used.
  * Read out through the announcer, so it carries no live region of its own; a landmark named by its
  * message makes it reachable.
  *
@@ -81,6 +82,13 @@ export default function Toast({
 
   if (!isVisible) return null;
 
+  /** The user answered: the focus leaves the toast before its buttons go away. */
+  const answer = (then?: () => void) => {
+    handFocusBack();
+    setIsVisible(false);
+    then?.();
+  };
+
   const icons: Record<ToastType, ReactElement> = {
     success: Icon.CircleCheck(22),
     error: Icon.CircleX(22),
@@ -113,17 +121,13 @@ export default function Toast({
         </p>
       </div>
       {action && (
-        <button type="button" className="toast-action" onClick={action.onClick}>
+        <button type="button" className="toast-action" onClick={() => answer(action.onClick)}>
           {action.label}
         </button>
       )}
       <button
         className="toast-close"
-        onClick={() => {
-          handFocusBack();
-          setIsVisible(false);
-          onDismiss?.();
-        }}
+        onClick={() => answer(onDismiss)}
         aria-label={t("common.close")}
         title={t("common.close")}
         data-test="toast-close-button"

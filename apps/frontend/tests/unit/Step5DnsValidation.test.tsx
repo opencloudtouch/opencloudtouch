@@ -431,7 +431,10 @@ describe("Step5ConfigModification — DNS validation", () => {
 
     await act(async () => screen.getByRole("button", { name: "Retry" }).click());
     expect(mockDetectStrategy).toHaveBeenCalledTimes(2);
+    expect(document.activeElement).toHaveClass("config-modification"); // not lost with the box
     await act(async () => screen.getByRole("button", { name: "Continue with default" }).click());
+    await act(async () => new Promise((r) => requestAnimationFrame(() => r(undefined))));
+    expect(document.querySelector("#oct-url")).toHaveFocus(); // on to the address the user now checks
     expect(onStrategyDetected).toHaveBeenCalledWith(
       expect.objectContaining({ proxy_available: false })
     );

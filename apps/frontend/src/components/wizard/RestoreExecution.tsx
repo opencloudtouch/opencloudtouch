@@ -16,6 +16,7 @@ import type {
 } from "../../api/restore";
 import { useEffect, useRef, type ReactElement } from "react";
 import { Icon } from "./Icon";
+import { isApiErrorInstance } from "../../api/types";
 import { isUnanswered, userErrorMessage } from "../../utils/errorMessages";
 import { useWizardState } from "../../hooks/useWizardState";
 import { useDeviceEventContext } from "../../contexts/DeviceEventContext";
@@ -74,9 +75,13 @@ export default function RestoreExecution({
   const finished = Boolean(data?.success) && !isPending;
   // No answer of OCT: it may still be restoring. Nothing is sent again by itself, and the restart stays locked.
   const lost = !data && !isPending && isUnanswered(error);
+  // OCT refused a second restore: the first one still works on the speaker, so its restart stays locked as well
+  const alreadyRunning =
+    !data && !isPending && isApiErrorInstance(error) && error.code === "restore_already_running";
   let phase = "running";
   if (data) phase = data.success ? "done" : "failed";
   else if (lost) phase = "lost";
+  else if (alreadyRunning) phase = "already";
   else if (error) phase = "refused";
   useFocusOnPhaseChange(
     boxRef,
@@ -88,7 +93,7 @@ export default function RestoreExecution({
   const retryButton = onRetry && (
     <button className="btn btn-outline" onClick={onRetry}>
       {/* without the icon the long German word fits on one line of a small phone */}
-      {lost ? (
+      {lost || alreadyRunning ? (
         t("restore.execution.again")
       ) : (
         <>
@@ -112,7 +117,7 @@ export default function RestoreExecution({
       onNext={data?.success ? () => onComplete(data.steps) : undefined}
       isNextDisabled={!data?.success}
       busy={isPending}
-      speakerBusy={lost}
+      speakerBusy={lost || alreadyRunning}
       nextLabel={t("restore.execution.continue")}
     >
       {isPending && (
@@ -129,17 +134,21 @@ export default function RestoreExecution({
       )}
 
       <div ref={boxRef} hidden={isPending}>
-        {lost && (
+        {(lost || alreadyRunning) && (
           <div
-            className="restore-execution__lost restore-execution__result wz-status wz-status--warning"
+            className={`restore-execution__${phase} restore-execution__result wz-status wz-status--warning`}
             role="alert"
           >
             <span className="wz-icon" aria-hidden="true">
               {Icon.Alert()}
             </span>
             <div className="wz-status-body">
-              <strong className="wz-status-title">{t("restore.execution.unknownTitle")}</strong>
-              <p>{t("restore.execution.lost")}</p>
+              <strong className="wz-status-title">
+                {t(
+                  lost ? "restore.execution.unknownTitle" : "restore.execution.alreadyRunningTitle"
+                )}
+              </strong>
+              <p>{lost ? t("restore.execution.lost") : userErrorMessage(error)}</p>
               <p>
                 {t("restore.execution.lostWait")} {t("restore.execution.running_warning")}
               </p>
@@ -149,7 +158,7 @@ export default function RestoreExecution({
           </div>
         )}
 
-        {error && !lost && !data && (
+        {error && !lost && !alreadyRunning && !data && (
           <div
             className="restore-execution__error restore-execution__result wz-status wz-status--error"
             role="alert"

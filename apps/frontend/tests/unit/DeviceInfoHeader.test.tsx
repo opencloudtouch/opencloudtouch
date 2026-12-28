@@ -38,7 +38,11 @@ describe("DeviceInfoHeader", () => {
         <DeviceInfoHeader device={device} rebootLocked />
       </MemoryRouter>
     );
-    expect(reboot()).toBeDisabled();
+    // aria-disabled, not disabled: a step may lock it while it holds the focus
+    expect(reboot()).toHaveAttribute("aria-disabled", "true");
+    expect(reboot()).toBeEnabled();
+    fireEvent.click(reboot());
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(reboot()).toHaveAccessibleDescription(/while this step works on the device/);
     expect(screen.getByText(/while this step works on the device/)).toBeVisible();
   });

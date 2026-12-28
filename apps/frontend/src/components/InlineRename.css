@@ -50,21 +50,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.dne-text--scrolling {
-  display: inline-block;
-  overflow: visible;
-  animation: dne-marquee 8s linear 2 alternate; /* out and back */
-}
-@keyframes dne-marquee {
-  0%,
-  12% {
-    transform: translateX(0);
-  }
-  88%,
-  100% {
-    transform: translateX(var(--marquee-distance));
-  }
-}
 .dne-btn:disabled {
   color: var(--color-text-primary);
   cursor: default;
@@ -111,10 +96,6 @@
   .dne-text {
     white-space: normal;
     overflow-wrap: anywhere;
-  }
-  .dne-text--scrolling {
-    animation: none;
-    display: block;
   }
 }
 @media (forced-colors: active) {
