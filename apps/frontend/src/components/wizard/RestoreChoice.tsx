@@ -28,6 +28,7 @@ function lastRun(entries: RestoreRunEntry[]): LastRun | null {
 interface RestoreChoiceProps {
   /** When set, the outcome of the device's last restore is shown (read from the audit log). */
   deviceId?: string;
+  /** Asks for confirmation; the backup choice goes on to the backups first. */
   onCleanRestore: () => void;
   onBackupRestore: () => void;
   onPrevious: () => void;
@@ -65,6 +66,7 @@ export default function RestoreChoice({
       )}
       onPrevious={onPrevious}
       onNext={choice === "clean" ? onCleanRestore : onBackupRestore}
+      nextLabel={choice === "clean" ? t("restore.confirm.action") : undefined}
     >
       {last && (
         <p className="ui-small restore-choice__last" data-result={last.result}>

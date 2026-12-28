@@ -716,9 +716,9 @@
       "title": "Scegli il tipo di ripristino",
       "description": "Seleziona come desideri ripristinare il dispositivo.",
       "clean_title": "Ripristino pulito",
-      "clean_desc": "Rimuovi tutte le modifiche OCT. Nessun backup necessario.",
+      "clean_desc": "Rimuove OCT ed elimina tutti i preset sull'altoparlante. Nessun backup necessario.",
       "backup_title": "Ripristina dal backup",
-      "backup_desc": "Ripristina i file di configurazione originali dal backup USB."
+      "backup_desc": "Sostituisce configurazione e preset con quelli del backup USB."
     },
     "backup_scan": {
       "title": "Ricerca backup",
@@ -830,6 +830,12 @@
       "failed": "non riuscito",
       "outcome_unknown": "risultato sconosciuto",
       "interrupted": "interrotto"
+    },
+    "confirm": {
+      "title": "Ripristinare «{{name}}»?",
+      "clean": "Tutti i preset sull'altoparlante vengono eliminati e la radio tramite OCT non funziona più. Poi l'altoparlante si riavvia. Ci vogliono circa 8-9 minuti.",
+      "backup": "La configurazione e i preset sull'altoparlante vengono sostituiti dal backup scelto. Poi l'altoparlante si riavvia. Ci vogliono circa 8-9 minuti.",
+      "action": "Ripristina"
     }
   },
   "errors": {

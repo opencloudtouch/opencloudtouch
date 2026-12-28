@@ -13,6 +13,7 @@ import { Device } from "../api/devices";
 import { getServerInfo, enablePermanentSsh, completeWizard } from "../api/wizard";
 import { createWizardAudit, WizardAuditLogger } from "../hooks/useWizardAudit";
 import DeviceInfoHeader from "../components/wizard/DeviceInfoHeader";
+import ConfirmDialog from "../components/ConfirmDialog";
 import BackToDevice from "../components/BackToDevice";
 import ProgressTracker, { WizardStep } from "../components/wizard/ProgressTracker";
 import Step2USBPreparation from "../components/wizard/Step2USBPreparation";
@@ -123,6 +124,8 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
   const [restoreRunning, setRestoreRunning] = useState(false);
   const [restoreType, setRestoreType] = useState<"backup" | "clean">("clean");
   const [selectedBackupSet, setSelectedBackupSet] = useState<BackupSetResponse | null>(null);
+  // A restore changes the speaker as soon as its step opens: this question stands before it
+  const [confirmRestore, setConfirmRestore] = useState<"backup" | "clean" | null>(null);
   const [restoreResults, setRestoreResults] = useState<RestoreStepResponse[]>([]);
   // Step can be initialized via URL param ?step=N (N is 1-based, matching old step numbering where
   // step 1 was device selection; remaining steps 2-9 map to internal steps 1-8).
@@ -351,6 +354,12 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
     handleBackToPresets();
   };
 
+  const startRestore = (type: "backup" | "clean") => {
+    setConfirmRestore(null);
+    setRestoreType(type);
+    setRestoreStep(3);
+  };
+
   const renderRestoreStep = () => {
     const ip = selectedDevice?.ip || "";
     const id = selectedDevice?.device_id || "";
@@ -360,10 +369,7 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
         return (
           <RestoreChoice
             deviceId={id}
-            onCleanRestore={() => {
-              setRestoreType("clean");
-              setRestoreStep(3); // Skip backup scan
-            }}
+            onCleanRestore={() => setConfirmRestore("clean")}
             onBackupRestore={() => {
               setRestoreType("backup");
               setRestoreStep(2); // Go to backup scan
@@ -379,7 +385,7 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
             deviceId={id}
             onBackupSelected={(set) => {
               setSelectedBackupSet(set);
-              setRestoreStep(3);
+              setConfirmRestore("backup");
             }}
             onPrevious={() => setRestoreStep(1)}
           />
@@ -599,6 +605,17 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
           </AnimatePresence>
         </div>
       </WizardMemoryContext>
+
+      <ConfirmDialog
+        open={confirmRestore !== null}
+        title={t("restore.confirm.title", { name: selectedDevice?.name ?? "" })}
+        message={t(`restore.confirm.${confirmRestore ?? "clean"}`)}
+        confirmLabel={t("restore.confirm.action")}
+        destructive
+        notice
+        onConfirm={() => confirmRestore && startRestore(confirmRestore)}
+        onCancel={() => setConfirmRestore(null)}
+      />
     </div>
   );
 }

@@ -716,9 +716,9 @@
       "title": "Choisir le type de restauration",
       "description": "Sélectionnez comment vous souhaitez restaurer l'appareil.",
       "clean_title": "Restauration propre",
-      "clean_desc": "Supprimer toutes les modifications OCT. Aucune sauvegarde nécessaire.",
+      "clean_desc": "Supprime OCT et tous les préréglages de l'enceinte. Aucune sauvegarde nécessaire.",
       "backup_title": "Restaurer depuis la sauvegarde",
-      "backup_desc": "Restaurer les fichiers de configuration d'origine depuis la sauvegarde USB."
+      "backup_desc": "Remplace la configuration et les préréglages par ceux de la sauvegarde USB."
     },
     "backup_scan": {
       "title": "Recherche de sauvegardes",
@@ -830,6 +830,12 @@
       "failed": "échouée",
       "outcome_unknown": "résultat inconnu",
       "interrupted": "interrompue"
+    },
+    "confirm": {
+      "title": "Restaurer « {{name}} » ?",
+      "clean": "Tous les préréglages de l'enceinte sont supprimés et la radio via OCT ne fonctionne plus. L'enceinte redémarre ensuite. Cela prend environ 8 à 9 minutes.",
+      "backup": "La configuration et les préréglages de l'enceinte sont remplacés par la sauvegarde choisie. L'enceinte redémarre ensuite. Cela prend environ 8 à 9 minutes.",
+      "action": "Restaurer"
     }
   },
   "errors": {

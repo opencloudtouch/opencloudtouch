@@ -716,9 +716,9 @@
       "title": "Välj återställningstyp",
       "description": "Välj hur du vill återställa enheten.",
       "clean_title": "Ren återställning",
-      "clean_desc": "Ta bort alla OCT-ändringar. Ingen säkerhetskopia behövs.",
+      "clean_desc": "Tar bort OCT och raderar alla förinställningar på högtalaren. Ingen säkerhetskopia behövs.",
       "backup_title": "Återställ från säkerhetskopia",
-      "backup_desc": "Återställ originalfiler från USB-säkerhetskopia."
+      "backup_desc": "Ersätter konfiguration och förinställningar med dem från USB-säkerhetskopian."
     },
     "backup_scan": {
       "title": "Söker efter säkerhetskopior",
@@ -830,6 +830,12 @@
       "failed": "misslyckad",
       "outcome_unknown": "okänt resultat",
       "interrupted": "avbruten"
+    },
+    "confirm": {
+      "title": "Återställa ”{{name}}”?",
+      "clean": "Alla förinställningar på högtalaren raderas och radio via OCT slutar fungera. Därefter startar högtalaren om. Det tar ungefär 8 till 9 minuter.",
+      "backup": "Konfigurationen och förinställningarna på högtalaren ersätts med den valda säkerhetskopian. Därefter startar högtalaren om. Det tar ungefär 8 till 9 minuter.",
+      "action": "Återställ"
     }
   },
   "errors": {

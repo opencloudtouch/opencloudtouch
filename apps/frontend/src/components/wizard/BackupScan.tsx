@@ -108,6 +108,7 @@ export default function BackupScan({
       }
       onPrevious={onPrevious}
       onNext={() => chosen && onBackupSelected(chosen)}
+      nextLabel={t("restore.confirm.action")}
       isNextDisabled={!chosen}
       isLoading={isPending}
     >

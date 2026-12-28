@@ -36,8 +36,12 @@ describe("RestoreChoice", () => {
     expect(screen.getByText("Select how you want to restore the device.")).toBeInTheDocument();
     expect(screen.getByText("Clean restore")).toBeInTheDocument();
     expect(screen.getByText("Restore from backup")).toBeInTheDocument();
-    expect(screen.getByText("Remove all OCT modifications. No backup needed.")).toBeInTheDocument();
-    expect(screen.getByText("Restore original config files from USB backup.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Removes OCT and deletes all presets on the speaker. No backup needed.")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Replaces configuration and presets with those of the USB backup.")
+    ).toBeInTheDocument();
   });
 
   it("offers the two options as radio rows with the clean restore preselected", () => {
@@ -47,11 +51,11 @@ describe("RestoreChoice", () => {
     expect(screen.getByRole("radio", { name: /Restore from backup/ })).not.toBeChecked();
   });
 
-  it("chooses nothing by itself: Next starts the clean restore", () => {
+  it("chooses nothing by itself: the button asks for the clean restore", () => {
     const onClean = vi.fn();
     render(<RestoreChoice {...defaultProps} onCleanRestore={onClean} />);
     expect(onClean).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Restore" }));
     expect(onClean).toHaveBeenCalledOnce();
   });
 

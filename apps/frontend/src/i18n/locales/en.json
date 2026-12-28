@@ -716,9 +716,9 @@
       "title": "Choose restore type",
       "description": "Select how you want to restore the device.",
       "clean_title": "Clean restore",
-      "clean_desc": "Remove all OCT modifications. No backup needed.",
+      "clean_desc": "Removes OCT and deletes all presets on the speaker. No backup needed.",
       "backup_title": "Restore from backup",
-      "backup_desc": "Restore original config files from USB backup."
+      "backup_desc": "Replaces configuration and presets with those of the USB backup."
     },
     "backup_scan": {
       "title": "Scanning for backups",
@@ -830,6 +830,12 @@
       "failed": "failed",
       "outcome_unknown": "outcome unknown",
       "interrupted": "interrupted"
+    },
+    "confirm": {
+      "title": "Restore “{{name}}”?",
+      "clean": "All presets on the speaker are deleted and radio through OCT stops working. The speaker then restarts. This takes about 8 to 9 minutes.",
+      "backup": "The configuration and presets on the speaker are replaced by the chosen backup. The speaker then restarts. This takes about 8 to 9 minutes.",
+      "action": "Restore"
     }
   },
   "errors": {

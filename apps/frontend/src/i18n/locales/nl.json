@@ -716,9 +716,9 @@
       "title": "Kies hersteltype",
       "description": "Selecteer hoe je het apparaat wilt herstellen.",
       "clean_title": "Schoon herstel",
-      "clean_desc": "Alle OCT-aanpassingen verwijderen. Geen back-up nodig.",
+      "clean_desc": "Verwijdert OCT en wist alle presets op de speaker. Geen back-up nodig.",
       "backup_title": "Herstellen vanuit back-up",
-      "backup_desc": "Originele configuratiebestanden herstellen van USB-back-up."
+      "backup_desc": "Vervangt configuratie en presets door die van de USB-back-up."
     },
     "backup_scan": {
       "title": "Zoeken naar back-ups",
@@ -830,6 +830,12 @@
       "failed": "mislukt",
       "outcome_unknown": "resultaat onbekend",
       "interrupted": "onderbroken"
+    },
+    "confirm": {
+      "title": "‘{{name}}’ herstellen?",
+      "clean": "Alle presets op de speaker worden gewist en radio via OCT werkt niet meer. Daarna start de speaker opnieuw op. Dit duurt ongeveer 8 tot 9 minuten.",
+      "backup": "De configuratie en presets op de speaker worden vervangen door de gekozen back-up. Daarna start de speaker opnieuw op. Dit duurt ongeveer 8 tot 9 minuten.",
+      "action": "Herstellen"
     }
   },
   "errors": {

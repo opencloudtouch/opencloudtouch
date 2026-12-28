@@ -1,0 +1,138 @@
+/** UI audit, setup and restore wizard: one block per finding, on the real page with a mocked API. */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactElement } from "react";
+import { MemoryRouter } from "react-router";
+import SetupWizard from "../../src/pages/SetupWizard";
+import type { Device } from "../../src/api/devices";
+import * as restoreApi from "../../src/api/restore";
+
+let params = new URLSearchParams();
+const navigate = vi.fn();
+vi.mock("react-router", async () => ({
+  ...(await vi.importActual("react-router")),
+  useNavigate: () => navigate,
+  useSearchParams: () => [params, vi.fn()],
+}));
+vi.mock("../../src/api/restore");
+vi.mock("../../src/contexts/DeviceEventContext", () => ({
+  useDeviceEventContext: () => ({ subscribe: () => () => undefined }),
+}));
+
+const DEVICE = {
+  device_id: "AABBCC112233",
+  name: "Living Room",
+  model: "SoundTouch 10",
+  ip: "192.0.2.10",
+} as Device;
+
+const renderPage = (ui: ReactElement) =>
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>
+  );
+const openWizard = (search: string, devices = [DEVICE]) => {
+  params = new URLSearchParams(search);
+  return renderPage(<SetupWizard devices={devices} />);
+};
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const press = async (element: Element) => {
+  await act(async () => {
+    fireEvent.click(element);
+  });
+};
+
+const BACKUP = {
+  device_id: DEVICE.device_id,
+  backup_date: "20261020-101500",
+  is_legacy: false,
+  is_match: true,
+  files: [
+    {
+      filename: "nv.tgz",
+      volume_type: "persistent",
+      file_path: "/media/sda1/oct-backup/nv.tgz",
+      size_bytes: 2_500_000,
+      device_id: DEVICE.device_id,
+      backup_date: "20261020-101500",
+      is_pre_restore: false,
+      validation_status: "ok",
+      validation_message: "",
+    },
+  ],
+};
+const SCAN = {
+  usb_mounted: true,
+  backup_dir: "/media/sda1/oct-backup",
+  selected_set: BACKUP,
+  all_sets: [BACKUP],
+  error: null,
+};
+
+beforeEach(() => {
+  navigate.mockReset();
+  vi.mocked(restoreApi.getRestoreRun).mockReset().mockResolvedValue([]);
+  vi.mocked(restoreApi.scanBackups).mockReset().mockResolvedValue(SCAN);
+  vi.mocked(restoreApi.executeRestore)
+    .mockReset()
+    .mockReturnValue(new Promise(() => undefined));
+});
+afterEach(() => vi.useRealTimers());
+
+describe("the restore asks before it changes the speaker (UA-001)", () => {
+  const RESTORE = `deviceId=${DEVICE.device_id}&mode=restore`;
+  const dialog = () => screen.getByRole("alertdialog");
+
+  it("a clean restore names the speaker and the loss of the presets, and starts only when confirmed", async () => {
+    openWizard(RESTORE);
+    expect(screen.getByRole("radio", { name: /Clean restore/ })).toHaveAccessibleName(/presets/);
+    const start = button("Restore");
+    start.focus();
+    await press(start);
+
+    expect(restoreApi.executeRestore).not.toHaveBeenCalled();
+    expect(dialog()).toHaveAccessibleName(/Living Room/);
+    expect(dialog()).toHaveTextContent(/All presets on the speaker are deleted/);
+    expect(dialog()).toHaveTextContent(/8 to 9 minutes/);
+    const cancel = within(dialog()).getByRole("button", { name: "Cancel" });
+    expect(cancel).toHaveFocus();
+
+    await press(cancel);
+    expect(restoreApi.executeRestore).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(button("Restore")).toHaveFocus();
+
+    await press(button("Restore"));
+    const confirm = within(dialog()).getByRole("button", { name: "Restore" });
+    expect(confirm).toHaveClass("btn-danger");
+    await press(confirm);
+    await press(confirm);
+    expect(restoreApi.executeRestore).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(restoreApi.executeRestore).mock.calls[0]?.[0]).toMatchObject({
+      restore_type: "clean",
+    });
+  });
+
+  it("a restore from a backup asks the same way", async () => {
+    openWizard(RESTORE);
+    await press(screen.getByRole("radio", { name: /Restore from backup/ }));
+    await press(button("Next"));
+    await waitFor(() => expect(button("Restore")).toBeEnabled());
+    await press(button("Restore"));
+
+    expect(restoreApi.executeRestore).not.toHaveBeenCalled();
+    expect(dialog()).toHaveAccessibleName(/Living Room/);
+    expect(dialog()).toHaveTextContent(/presets on the speaker are replaced by the chosen backup/);
+    expect(within(dialog()).getByRole("button", { name: "Cancel" })).toHaveFocus();
+    await press(within(dialog()).getByRole("button", { name: "Restore" }));
+    expect(restoreApi.executeRestore).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(restoreApi.executeRestore).mock.calls[0]?.[0]).toMatchObject({
+      restore_type: "backup",
+      backup_set: { backup_date: BACKUP.backup_date },
+    });
+  });
+});

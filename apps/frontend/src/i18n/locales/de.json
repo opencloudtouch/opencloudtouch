@@ -716,9 +716,9 @@
       "title": "Wiederherstellungstyp wählen",
       "description": "Wählen Sie, wie das Gerät wiederhergestellt werden soll.",
       "clean_title": "Saubere Wiederherstellung",
-      "clean_desc": "Alle OCT-Änderungen entfernen. Kein Backup nötig.",
+      "clean_desc": "Entfernt OCT und löscht alle Presets auf dem Lautsprecher. Kein Backup nötig.",
       "backup_title": "Aus Backup wiederherstellen",
-      "backup_desc": "Original-Konfigurationsdateien vom USB-Backup wiederherstellen."
+      "backup_desc": "Ersetzt Konfiguration und Presets durch die aus dem USB-Backup."
     },
     "backup_scan": {
       "title": "Suche nach Backups",
@@ -830,6 +830,12 @@
       "failed": "fehlgeschlagen",
       "outcome_unknown": "Ergebnis unbekannt",
       "interrupted": "abgebrochen"
+    },
+    "confirm": {
+      "title": "„{{name}}“ wiederherstellen?",
+      "clean": "Alle Presets auf dem Lautsprecher werden gelöscht, und Radio über OCT funktioniert nicht mehr. Danach startet der Lautsprecher neu. Das dauert etwa 8 bis 9 Minuten.",
+      "backup": "Konfiguration und Presets auf dem Lautsprecher werden durch die gewählte Sicherung ersetzt. Danach startet der Lautsprecher neu. Das dauert etwa 8 bis 9 Minuten.",
+      "action": "Wiederherstellen"
     }
   },
   "errors": {

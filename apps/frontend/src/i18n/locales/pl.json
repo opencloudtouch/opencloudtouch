@@ -722,9 +722,9 @@
       "title": "Wybierz typ przywracania",
       "description": "Wybierz sposób przywracania urządzenia.",
       "clean_title": "Czyste przywracanie",
-      "clean_desc": "Usuń wszystkie modyfikacje OCT. Kopia zapasowa nie jest wymagana.",
+      "clean_desc": "Usuwa OCT i wszystkie presety z głośnika. Kopia zapasowa nie jest wymagana.",
       "backup_title": "Przywróć z kopii zapasowej",
-      "backup_desc": "Przywróć oryginalne pliki konfiguracji z kopii zapasowej USB."
+      "backup_desc": "Zastępuje konfigurację i presety tymi z kopii zapasowej USB."
     },
     "backup_scan": {
       "title": "Wyszukiwanie kopii zapasowych",
@@ -836,6 +836,12 @@
       "failed": "nieudane",
       "outcome_unknown": "wynik nieznany",
       "interrupted": "przerwane"
+    },
+    "confirm": {
+      "title": "Przywrócić „{{name}}”?",
+      "clean": "Wszystkie presety na głośniku zostaną usunięte, a radio przez OCT przestanie działać. Następnie głośnik uruchomi się ponownie. Zajmuje to około 8 do 9 minut.",
+      "backup": "Konfiguracja i presety na głośniku zostaną zastąpione wybraną kopią zapasową. Następnie głośnik uruchomi się ponownie. Zajmuje to około 8 do 9 minut.",
+      "action": "Przywróć"
     }
   },
   "errors": {

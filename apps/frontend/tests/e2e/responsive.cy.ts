@@ -151,6 +151,7 @@ describe("Responsive layout", { retries: 0 }, () => {
 
         // Step 2 -> execution (runs automatically, mocked result incl. a failed step)
         cy.get(".wizard-btn-next:not([disabled])").click();
+        cy.get('[data-testid="confirm-dialog-confirm"]').click();
         cy.get(".restore-execution__steps").should("be.visible");
         // Labels and messages are translated from the backend codes (the UI language is German here).
         cy.contains(".restore-execution__label", "Snapshot vor der Wiederherstellung").should(
@@ -226,6 +227,7 @@ describe("Responsive layout", { retries: 0 }, () => {
         visitDe(`/setup-wizard?deviceId=${DEVICE.device_id}&mode=restore`);
         cy.get(".wz-radio").eq(0).click();
         cy.get(".wizard-btn-next").click();
+        cy.get('[data-testid="confirm-dialog-confirm"]').click();
         cy.get(".restore-execution__steps").should("be.visible");
         cy.get(".progress-segment").should("have.length", 5);
         settle();
@@ -255,6 +257,7 @@ describe("Responsive layout", { retries: 0 }, () => {
         visitDe(`/setup-wizard?deviceId=${DEVICE.device_id}&mode=restore`);
         cy.get(".wz-radio").eq(0).click();
         cy.get(".wizard-btn-next").click();
+        cy.get('[data-testid="confirm-dialog-confirm"]').click();
         cy.get(".restore-execution__progress").should("be.visible");
         // Back is hidden while the restore runs
         cy.get(".wizard-btn-previous").should("not.exist");
@@ -275,6 +278,7 @@ describe("Responsive layout", { retries: 0 }, () => {
         visitDe(`/setup-wizard?deviceId=${DEVICE.device_id}&mode=restore`);
         cy.get(".wz-radio").eq(0).click();
         cy.get(".wizard-btn-next").click();
+        cy.get('[data-testid="confirm-dialog-confirm"]').click();
         cy.get(".restore-execution__failed").should("be.visible");
         cy.contains(
           ".restore-execution__message",
@@ -310,6 +314,7 @@ describe("Responsive layout", { retries: 0 }, () => {
         visitDe(`/setup-wizard?deviceId=${DEVICE.device_id}&mode=restore`);
         cy.get(".wz-radio").eq(0).click();
         cy.get(".wizard-btn-next").click();
+        cy.get('[data-testid="confirm-dialog-confirm"]').click();
         cy.get(".restore-execution__steps").should("be.visible");
         cy.get(".wizard-btn-next:not([disabled])").click();
         cy.get('.restore-verification__state[data-phase="waiting_offline"]').should("be.visible");

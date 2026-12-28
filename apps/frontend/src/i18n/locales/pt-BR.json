@@ -716,9 +716,9 @@
       "title": "Escolher tipo de restauração",
       "description": "Selecione como deseja restaurar o dispositivo.",
       "clean_title": "Restauração limpa",
-      "clean_desc": "Remover todas as modificações do OCT. Nenhum backup necessário.",
+      "clean_desc": "Remove o OCT e apaga todos os presets da caixa de som. Nenhum backup necessário.",
       "backup_title": "Restaurar a partir do backup",
-      "backup_desc": "Restaurar arquivos de configuração originais do backup USB."
+      "backup_desc": "Substitui a configuração e os presets pelos do backup USB."
     },
     "backup_scan": {
       "title": "Procurando backups",
@@ -830,6 +830,12 @@
       "failed": "falhou",
       "outcome_unknown": "resultado desconhecido",
       "interrupted": "interrompida"
+    },
+    "confirm": {
+      "title": "Restaurar “{{name}}”?",
+      "clean": "Todos os presets da caixa de som são apagados e o rádio pelo OCT deixa de funcionar. Depois a caixa de som reinicia. Isso leva cerca de 8 a 9 minutos.",
+      "backup": "A configuração e os presets da caixa de som são substituídos pelo backup escolhido. Depois a caixa de som reinicia. Isso leva cerca de 8 a 9 minutos.",
+      "action": "Restaurar"
     }
   },
   "errors": {

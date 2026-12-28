@@ -716,9 +716,9 @@
       "title": "Elegir tipo de restauración",
       "description": "Selecciona cómo deseas restaurar el dispositivo.",
       "clean_title": "Restauración limpia",
-      "clean_desc": "Eliminar todas las modificaciones de OCT. No se necesita copia de seguridad.",
+      "clean_desc": "Elimina OCT y borra todos los presets del altavoz. No se necesita copia de seguridad.",
       "backup_title": "Restaurar desde copia de seguridad",
-      "backup_desc": "Restaurar archivos de configuración originales desde la copia de seguridad USB."
+      "backup_desc": "Sustituye la configuración y los presets por los de la copia de seguridad USB."
     },
     "backup_scan": {
       "title": "Buscando copias de seguridad",
@@ -830,6 +830,12 @@
       "failed": "fallida",
       "outcome_unknown": "resultado desconocido",
       "interrupted": "interrumpida"
+    },
+    "confirm": {
+      "title": "¿Restaurar «{{name}}»?",
+      "clean": "Se borran todos los presets del altavoz y la radio a través de OCT deja de funcionar. Después, el altavoz se reinicia. Esto tarda entre 8 y 9 minutos.",
+      "backup": "La configuración y los presets del altavoz se sustituyen por la copia de seguridad elegida. Después, el altavoz se reinicia. Esto tarda entre 8 y 9 minutos.",
+      "action": "Restaurar"
     }
   },
   "errors": {
