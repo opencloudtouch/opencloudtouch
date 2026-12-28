@@ -954,7 +954,7 @@ function endFocusWalk(complete: boolean): RawIssue[] {
     if ((el as HTMLElement).tabIndex < 0) {
       // Roving tabindex: another member of the group takes the focus.
       const group = el.closest(
-        '[role="menu"], [role="listbox"], [role="radiogroup"], [role="tablist"], [role="group"]'
+        '[role="menu"], [role="listbox"], [role="radiogroup"], [role="tablist"], [role="group"], fieldset.si-b'
       );
       return !group || ![...visited].some((v) => group.contains(v));
     }

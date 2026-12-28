@@ -62,8 +62,11 @@ const alwaysCovered = (page: Page) =>
       const box = document.querySelector(".toast")!.getBoundingClientRect();
       for (const control of left) {
         const r = control.getBoundingClientRect();
-        const apart = r.top >= box.bottom || r.right <= box.left || r.left >= box.right;
-        if (apart && r.bottom <= innerHeight) left.delete(control);
+        const beside = r.right <= box.left || r.left >= box.right;
+        // A touch target of it is free: its whole height, or 44 px of a bigger one
+        const free =
+          Math.min(r.bottom, innerHeight) - (beside ? r.top : Math.max(r.top, box.bottom));
+        if (free >= Math.min(r.height, 44)) left.delete(control);
       }
       if (el.scrollTop < top) break;
     }
@@ -152,4 +155,20 @@ test("a lasting toast lies below the connection notice and under an open menu", 
     });
     expect(free).toBe(true);
   }
+});
+
+test("a wider window takes the toast back under the header", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await open(page);
+  await main(page).evaluate((el) => (el.scrollTop = 400));
+  await expect(page.locator(".ds-bar[data-stuck]")).toBeVisible();
+  await fail(page);
+  await expect(toast(page)).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect
+    .poll(async () => {
+      const start = (await main(page).boundingBox())!.y;
+      return Math.round((await toast(page).boundingBox())!.y - start);
+    })
+    .toBe(8);
 });

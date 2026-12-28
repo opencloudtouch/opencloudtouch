@@ -71,6 +71,8 @@
 }
 /* a long action ("Opnieuw proberen") goes below the message with the close button instead of squeezing it */
 .toast--act {
+  /* it stays, so it leaves the height of a control free below it, where the screen has it */
+  max-height: min(100dvh - var(--toast-top) - 16px, max(160px, 100dvh - var(--toast-top) - 80px));
   row-gap: 20px; /* both buttons reach 6 px into it: 8 px stay between them */
   flex-wrap: wrap;
   justify-content: flex-end;

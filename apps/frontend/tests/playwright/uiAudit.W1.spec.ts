@@ -205,7 +205,7 @@ test("a long title scrolls once, 60 px/s out and 120 px/s back, and shows its en
     track: "Ein Titel mit einem langen Namen, der nicht in die Zeile passt",
   });
   const text = page.locator(".np-track > span");
-  await expect(text).toHaveClass(/marquee/);
+  await expect(text).toHaveClass(/ marquee/);
   const run = await text.evaluate((el) => {
     const right = () =>
       el.getBoundingClientRect().right - el.parentElement!.getBoundingClientRect().right;
@@ -237,7 +237,7 @@ test("a long title scrolls once, 60 px/s out and 120 px/s back, and shows its en
   expect(run.total).toBeGreaterThan(2000 + run.out * 1.4);
   expect(run.total).toBeLessThan(2000 + run.out * 1.6);
 
-  await expect(text).not.toHaveClass(/marquee/, { timeout: 15_000 });
+  await expect(text).not.toHaveClass(/ marquee/, { timeout: 15_000 });
   await text.hover();
-  await expect(text).toHaveClass(/marquee/); // pointing at it runs it again
+  await expect(text).toHaveClass(/ marquee/); // pointing at it runs it again
 });

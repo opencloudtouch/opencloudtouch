@@ -260,8 +260,10 @@ export default function DeviceSwiper({
     if (!stuck || !bar || !main || getComputedStyle(bar).position !== "sticky") return;
     const root = document.documentElement;
     const update = () => {
+      // Turned to landscape or made wider it is no bar any more, and may lie anywhere
+      const sticky = getComputedStyle(bar).position === "sticky";
       const below = bar.getBoundingClientRect().bottom - main.getBoundingClientRect().top;
-      root.style.setProperty("--toast-offset", `${below}px`);
+      root.style.setProperty("--toast-offset", `${sticky ? Math.max(0, below) : 0}px`);
     };
     const observer = new ResizeObserver(update);
     observer.observe(main);
