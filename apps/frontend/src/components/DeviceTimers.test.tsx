@@ -48,7 +48,9 @@ describe("DeviceTimers", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
 
     await waitFor(() => expect(set).toHaveBeenCalledWith("A", 30));
-    expect(await screen.findByRole("button", { name: /^Sleep timer, 4[45] min left$/ })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: /^Sleep timer, 4[45] min left$/ })
+    ).toBeInTheDocument();
     // a single speaker without fading: nothing below the pills
     expect(screen.queryByTestId("sleep-timer-hint")).toBeNull();
   });
