@@ -125,32 +125,48 @@ The 09:03 screenshot, with the list at the top, shows a clean divider.
   screenshot matches the 12 px padding of the filter alone.
 - **Not reproduced in Chromium:** static markup with the real stylesheets at 402 px, pixel
   ratio 3, ten fractional positions of the scroll area and 27 scroll positions each.
-- **Hypothesis, not proven:** WebKit rounds the sticky layer and the clip edge of the scroll
-  area to different device pixels, which leaves about 1 px uncovered.
+- **WebKit, 2026-12-28** (Playwright WebKit 27.2 for Linux, 402 px, pixel ratio 3, touch; this is
+  not Safari on an iPhone). Measured with the state before the UI audit (f8a1f1c) and after it:
+  - *Reported slit of about 1 px:* **not reproduced in either state.** 240 screenshots each (ten
+    fractional positions, twelve scroll positions, normal and coloured rows) and 1500 video frames of
+    wheel and smooth scrolling (608 before, 892 after) show no list pixel above the field. A control run with the filter
+    moved by 0.4 px was detected, so the comparison would have seen it.
+  - *Larger gap with the same symptom:* **reproduced in f8a1f1c, only in WebKit, cause proven.** The
+    top padding of `.rs-dlna` was removed by
+    `.rs-dlna:has(> .dlp > .dlb:first-child > .dlb-filter:first-child)`. WebKit does not evaluate
+    such a rule again when a sibling before the `:first-child` goes. The 16 px stayed, the filter
+    stuck below them and the rows were visible in those 16 px. Any later full style update (also a
+    screenshot of the test tool) hides the fault.
+- The screenshot of the report shows 1 px and a distance of 12 px, so this gap does not explain it.
+- **Hypothesis for the reported slit, not proven:** Safari on iOS rounds the sticky layer and the clip
+  edge of the scroll area to different device pixels, which leaves about 1 px uncovered.
 
-**Next step:** Reproduce in Safari on iOS or in Playwright WebKit, and record the position of
-`.rs-scroll` and `.dlb-filter` with the Web Inspector.
+**Changes so far:** Since 775134f the filter sticks with its label out of view; its opaque background
+reaches 33 px past the edge of the scroll area. A rounding of one pixel can no longer uncover a row,
+if the hypothesis is right. The `:has()` rule is replaced by a rule of the filter itself, so the
+padding cannot be wrong any more. In the state after the audit WebKit showed no rows above the
+field, but a warning above the list stuck to the divider for the same reason; that is fixed too.
 
-**Possible fix, if the hypothesis holds:** let the opaque background of `.dlb-filter` reach
-slightly past its top edge, or move the search area out of the scroll area. The second option
-changes the structure and needs a look at the short-screen layout (`max-height: 520px`), where
-the whole dialog scrolls.
+**Next step:** Look at it on the reporting iPhone with a build of this version. The finding stays open
+until then.
 
 **Acceptance criteria:**
 
-- [ ] The cause is proven on WebKit and recorded here.
+- [ ] The cause of the reported slit is proven on iOS and recorded here (the larger gap is, see above).
 - [ ] No list pixels above the search field at any scroll position, also during momentum
       scrolling, on the reporting iPhone.
 - [ ] The divider and the distance to the search field look the same as before.
 - [ ] Landscape and open keyboard are checked.
-- [ ] A regression test exists, or the reason why it cannot be automated is recorded here;
-      re-test guide and hardware spec updated.
+- [x] A regression test exists: "nothing of the list shows above the sticky filter (F-02)" in
+      `tests/playwright/uiAudit.W2.spec.ts`, for Chromium and WebKit.
+- [ ] Re-test guide and hardware spec updated.
 
 **History:**
 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12-26 | Open | Reported with screenshot; not reproducible in Chromium, WebKit check pending |
+| 2026-12-28 | Open | Reported 1 px slit not reproducible in WebKit for Linux, before or after the audit. A 16 px gap caused by a stale `:has()` rule was found in f8a1f1c and removed (commit 14beb1e). Check on the iPhone pending |
 
 ---
 

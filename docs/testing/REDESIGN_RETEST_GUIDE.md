@@ -4661,6 +4661,44 @@ Result: ☐ passed ☐ failed — Note: ______________________________
 
 Result: ☐ passed ☐ failed — Note: ______________________________
 
+### T205 — Nothing of the list shows above the search field (finding F-02)
+
+| | |
+|---|---|
+| **What changed** | The search field of the media library covers the whole space up to the line under the path, also while the list scrolls. |
+| **Old behaviour** | On an iPhone parts of the rows showed in a narrow slit between that line and the search field. |
+
+**Steps (iPhone, portrait, then landscape)**
+1. Browse > DLNA > open "Audio" and "Albums", type "Bad", scope "In this folder".
+2. Scroll the list slowly, then with a quick flick, and watch the line above the search field.
+3. Tap into the field, so that the keyboard opens, and scroll again.
+4. Tap Play at a folder that asks before it starts, then "Choose something else".
+
+**Expected**
+- 2, 3: no text and no button edge between the line and the field, neither during nor after the movement. In landscape the field may scroll away with the list. 4: the question has space above it; afterwards the field stands as before.
+
+**Automatic:** `tests/playwright/uiAudit.W2.spec.ts` (Chromium and WebKit for Linux). An iPhone cannot be replaced: the reported slit did not show there. No hardware spec, the speaker is not involved.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T206 — After a dialog closes, the button that opened it is in use again (Safari)
+
+| | |
+|---|---|
+| **What changed** | Closing a dialog gives the focus back to the button that was tapped or clicked. |
+| **Old behaviour** | In Safari the focus went to the top of the page, because Safari does not focus a clicked button. |
+
+**Steps (Safari on a Mac or iPhone, VoiceOver on)**
+1. Tap or click Browse at a speaker, close the dialog.
+2. Browse > DLNA > "Remove" at a media server, then "Cancel".
+
+**Expected**
+- 1: VoiceOver is on "Browse". 2: it is on "Remove" of that server, the dialog behind is still open.
+
+**Automatic:** `tests/playwright/safari.spec.ts` with Safari's rule imitated. No hardware spec, the speaker is not involved.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
