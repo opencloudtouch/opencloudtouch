@@ -1,48 +1,51 @@
 import { useState, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { useZones } from "./useZones";
 import { useZoneNames } from "./useZoneNames";
 import { useToast } from "../contexts/ToastContext";
 import type { ZoneInfo } from "../api/zones";
-import { isApiErrorInstance } from "../api/types";
-import { i18next } from "../i18n";
+import { getDeviceActionError } from "../utils/apiErrors";
 
-interface ZoneBuilderMessages {
-  zoneCreated?: string;
-  zoneUpdated?: string;
-  zoneCreateFailed?: string;
-  zoneUpdateFailed?: string;
-  zoneDissolved?: string;
-  zoneDissolveFailed?: string;
+/** Message for an update that stopped half-way, by what was already done. */
+function partialKey(masterChanged: boolean, removed: boolean): string {
+  if (masterChanged && removed) return "multiroom.partialMasterRemoved";
+  return masterChanged ? "multiroom.partialMaster" : "multiroom.partialRemoved";
 }
 
-const DEFAULT_MESSAGES: Required<ZoneBuilderMessages> = {
-  zoneCreated: "Zone erstellt",
-  zoneUpdated: "Zone aktualisiert",
-  zoneCreateFailed: "Zone konnte nicht erstellt werden",
-  zoneUpdateFailed: "Zone konnte nicht aktualisiert werden",
-  zoneDissolved: "Zone aufgelöst",
-  zoneDissolveFailed: "Zone konnte nicht aufgelöst werden",
-};
+/** The zone after `masterId` became its master; the new master may not have been a member before. */
+function withMaster(zone: ZoneInfo, masterId: string): ZoneInfo {
+  const known = zone.members.some((m) => m.device_id === masterId);
+  const members = known
+    ? zone.members
+    : [...zone.members, { device_id: masterId, ip_address: "", role: "slave" as const }];
+  return {
+    ...zone,
+    master_id: masterId,
+    members: members.map((m) => ({ ...m, role: m.device_id === masterId ? "master" : "slave" })),
+  };
+}
 
-export function useZoneBuilder(messages?: ZoneBuilderMessages) {
-  const msgs = { ...DEFAULT_MESSAGES, ...messages };
+export function useZoneBuilder() {
+  const { t } = useTranslation();
   const {
-    zoneCreated,
-    zoneUpdated,
-    zoneCreateFailed,
-    zoneUpdateFailed,
-    zoneDissolved,
-    zoneDissolveFailed,
-  } = msgs;
-  const { zones, isLoading, error, refetch, createZone, dissolveZone, addMembers, removeMembers } =
-    useZones();
+    zones,
+    isLoading,
+    error,
+    refetch,
+    createZone,
+    dissolveZone,
+    addMembers,
+    removeMembers,
+    changeMaster,
+  } = useZones();
   const { getZoneName, setZoneName, removeZoneName } = useZoneNames();
   const { show: showToast } = useToast();
 
   const [selectedDevices, setSelectedDevices] = useState<string[]>([]);
   const [editingZone, setEditingZone] = useState<ZoneInfo | null>(null);
   const [operationLoading, setOperationLoading] = useState(false);
-  const [confirmDissolve, setConfirmDissolve] = useState<string | null>(null);
+  /** master id of the zone that is being dissolved */
+  const [dissolvingZone, setDissolvingZone] = useState<string | null>(null);
 
   const handleDeviceToggle = (deviceId: string) => {
     setSelectedDevices((prev) => {
@@ -60,79 +63,115 @@ export function useZoneBuilder(messages?: ZoneBuilderMessages) {
     });
   };
 
-  const handleCreateZone = useCallback(async () => {
-    if (selectedDevices.length < 2) return;
+  const cancelEdit = useCallback(() => {
+    setEditingZone(null);
+    setSelectedDevices([]);
+  }, []);
 
-    const masterId = selectedDevices[0]!;
-    const slaveIds = selectedDevices.slice(1);
+  /** Sends only the differences: master first, then the members to remove, then those to add. */
+  const updateZone = useCallback(
+    async (zone: ZoneInfo, selected: string[]) => {
+      const masterId = selected[0]!;
+      let current = zone;
+      let removed = false;
+      let sent = false;
+      try {
+        if (masterId !== zone.master_id) {
+          await changeMaster(zone.master_id, masterId);
+          sent = true;
+          current = withMaster(zone, masterId);
+          const customName = getZoneName(zone.master_id, "");
+          if (customName) {
+            setZoneName(masterId, customName);
+            removeZoneName(zone.master_id);
+          }
+        }
+        const memberIds = current.members.map((m) => m.device_id);
+        const toRemove = memberIds.filter((id) => !selected.includes(id));
+        const toAdd = selected.filter((id) => !memberIds.includes(id));
+        if (toRemove.length > 0) {
+          await removeMembers(masterId, toRemove);
+          sent = true;
+          removed = true;
+          current = {
+            ...current,
+            members: current.members.filter((m) => !toRemove.includes(m.device_id)),
+          };
+        }
+        if (toAdd.length > 0) {
+          await addMembers(masterId, toAdd);
+          sent = true;
+        }
+        cancelEdit();
+        if (sent) showToast(t("multiroom.zoneUpdated"), "success");
+      } catch (err) {
+        if (sent) {
+          // Stay in the edit with what is true now, so a second try sends only the rest
+          setEditingZone(current);
+          showToast(t(partialKey(current.master_id !== zone.master_id, removed)), "error");
+          void refetch();
+        } else {
+          showToast(getDeviceActionError(t, err, "multiroom.zoneUpdateFailed"), "error");
+        }
+      }
+    },
+    [
+      changeMaster,
+      removeMembers,
+      addMembers,
+      getZoneName,
+      setZoneName,
+      removeZoneName,
+      cancelEdit,
+      refetch,
+      showToast,
+      t,
+    ]
+  );
+
+  const handleCreateZone = useCallback(async () => {
+    if (operationLoading || selectedDevices.length < 2) return;
 
     setOperationLoading(true);
     try {
       if (editingZone) {
-        const currentMemberIds = editingZone.members.map((m) => m.device_id);
-        const toAdd = slaveIds.filter((id) => !currentMemberIds.includes(id));
-        const toRemove = currentMemberIds.filter(
-          (id) => id !== editingZone.master_id && !selectedDevices.includes(id)
-        );
-
-        if (toRemove.length > 0) {
-          await removeMembers(editingZone.master_id, toRemove);
-        }
-        if (toAdd.length > 0) {
-          await addMembers(editingZone.master_id, toAdd);
-        }
-      } else {
-        await createZone(masterId, slaveIds);
+        await updateZone(editingZone, selectedDevices);
+        return;
       }
+      await createZone(selectedDevices[0]!, selectedDevices.slice(1));
       setSelectedDevices([]);
-      setEditingZone(null);
-      showToast(editingZone ? zoneUpdated : zoneCreated, "success");
+      showToast(t("multiroom.zoneCreated"), "success");
     } catch (err) {
-      // The master plays the Wave console's own source: the speaker would form the zone, but no member hears it
-      const playsLocal = isApiErrorInstance(err) && err.code === "zone_master_plays_local";
-      const failed = editingZone ? zoneUpdateFailed : zoneCreateFailed;
-      showToast(playsLocal ? i18next.t("errors.api.zone_master_plays_local") : failed, "error");
+      showToast(getDeviceActionError(t, err, "multiroom.zoneCreateFailed"), "error");
     } finally {
       setOperationLoading(false);
     }
-  }, [
-    selectedDevices,
-    editingZone,
-    createZone,
-    addMembers,
-    removeMembers,
-    showToast,
-    zoneCreated,
-    zoneUpdated,
-    zoneCreateFailed,
-    zoneUpdateFailed,
-  ]);
+  }, [operationLoading, selectedDevices, editingZone, updateZone, createZone, showToast, t]);
 
   const handleDissolveZone = useCallback(
     async (masterId: string) => {
+      if (operationLoading) return;
       setOperationLoading(true);
+      setDissolvingZone(masterId);
       try {
         await dissolveZone(masterId);
         removeZoneName(masterId);
-        setConfirmDissolve(null);
-        showToast(zoneDissolved, "success");
-      } catch {
-        showToast(zoneDissolveFailed, "error");
+        showToast(t("multiroom.zoneDissolved"), "success");
+      } catch (err) {
+        showToast(getDeviceActionError(t, err, "multiroom.zoneDissolveFailed"), "error");
       } finally {
         setOperationLoading(false);
+        setDissolvingZone(null);
       }
     },
-    [dissolveZone, removeZoneName, showToast, zoneDissolved, zoneDissolveFailed]
+    [operationLoading, dissolveZone, removeZoneName, showToast, t]
   );
 
   const handleEditZone = (zone: ZoneInfo) => {
     setEditingZone(zone);
-    setSelectedDevices(zone.members.map((m) => m.device_id));
-  };
-
-  const cancelEdit = () => {
-    setEditingZone(null);
-    setSelectedDevices([]);
+    // The first entry is the master
+    const members = zone.members.map((m) => m.device_id).filter((id) => id !== zone.master_id);
+    setSelectedDevices([zone.master_id, ...members]);
   };
 
   return {
@@ -143,8 +182,7 @@ export function useZoneBuilder(messages?: ZoneBuilderMessages) {
     selectedDevices,
     editingZone,
     operationLoading,
-    confirmDissolve,
-    setConfirmDissolve,
+    dissolvingZone,
     handleDeviceToggle,
     handleSetMaster,
     handleCreateZone,

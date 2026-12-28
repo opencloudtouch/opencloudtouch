@@ -91,7 +91,8 @@ export function DeviceNowPlaying({
           {sourceIcon()}
         </span>
       )}
-      <div className="dnp-text">
+      {/* one line by design (the card must not jump with every song): the tooltip has the full text */}
+      <div className="dnp-text" title={[title, subtitle].filter(Boolean).join(" · ")}>
         {title && <span className="dnp-title">{title}</span>}
         {subtitle && <span className="dnp-artist">{subtitle}</span>}
       </div>

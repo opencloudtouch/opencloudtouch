@@ -29,34 +29,6 @@
   fill: currentColor;
 }
 
-/* loading */
-.mr-loading {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: var(--fs-body);
-  color: var(--text-primary);
-}
-.zn--skeleton {
-  gap: 12px;
-}
-.zn-sk-icon {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--border-radius-sm);
-}
-.zn-sk-line {
-  flex: 1;
-  max-width: 220px;
-  height: 22px;
-  border-radius: var(--border-radius-sm);
-}
-.zn-sk-block {
-  height: 72px;
-  border-radius: var(--border-radius-md);
-}
-
 /* zone cards */
 .mr-zones {
   display: grid;
@@ -86,45 +58,20 @@
   background: rgba(var(--primary-rgb), 0.15);
   color: var(--primary-text);
 }
-.zn-title {
-  margin: 0;
-  flex: 1;
-  min-width: 0;
-  font-size: inherit;
-  font-weight: inherit;
+/* the name is changed in place (InlineRename), here left-aligned next to the icon */
+.zn-head .dne-heading {
+  --rename-align: flex-start;
 }
-.zn-name {
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-sm);
-  max-width: 100%;
-  min-height: var(--touch-target-min);
-  padding: 0 var(--space-sm);
+.zn-head .dne-btn {
   margin-left: -8px;
-  border-radius: var(--border-radius-sm);
+}
+/* a name that cannot be changed now is still a title to read */
+.zn-head .dne-btn:disabled {
   color: var(--color-text-primary);
-  font-size: var(--fs-h2);
-  font-weight: var(--font-weight-bold);
-  line-height: 1.25;
-  text-align: left;
-  transition: background var(--motion-base) var(--ease-out);
 }
-.zn-name:hover {
-  background: var(--bg-tertiary);
-}
-.zn-name-text {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.zn-name-icon {
-  flex: none;
-  display: flex;
-  color: var(--primary-text);
-}
-.zn-name-input {
-  font-size: var(--fs-xl);
-  font-weight: var(--font-weight-bold);
+.zn-head .dne-input {
+  text-align: start;
+  padding-inline-start: 12px;
 }
 
 /* zone now playing: the standard .np laid out as a compact row */
@@ -169,6 +116,9 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
   gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .zn-member {
   display: flex;
@@ -184,8 +134,9 @@
 }
 .zn-member-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-xs) var(--space-sm);
   min-width: 0;
   padding-top: var(--space-xs);
 }
@@ -208,8 +159,10 @@
   flex-wrap: wrap;
   gap: var(--space-sm);
 }
+/* from the width of the label on: two buttons that do not fit side by side wrap */
 .zn-actions > .btn {
-  flex: 1 1 140px;
+  flex: 1 1 auto;
+  padding-inline: var(--space-md);
 }
 @media (min-width: 601px) {
   .zn-actions > .btn {
@@ -298,6 +251,10 @@ fieldset.mr-grid {
   gap: 6px;
   max-width: 100%;
 }
+.mr-dev-badges .ui-badge {
+  white-space: normal;
+  text-align: left;
+}
 .mr-dev .dnp {
   align-self: stretch;
 }
@@ -310,9 +267,9 @@ fieldset.mr-grid {
   color: var(--primary-text);
 }
 
-/* the design-system box (ui-check, 22 px) centred in the 44 px column; ::before widens the hit area to 44 px */
-.mr-dev-check {
-  position: relative;
+/* the design-system box (ui-check, 22 px) centred in the 44 px column; ::before widens the hit area to 44 px.
+   Two classes: ui-check resets the margin and may be loaded later. */
+.mr-dev > .mr-dev-check {
   z-index: 1;
   grid-column: 1;
   grid-row: 1;
@@ -324,11 +281,18 @@ fieldset.mr-grid {
   inset: -11px;
 }
 
-/* selection bar: sticks to the bottom of the scrolling <main>, so create/update is never far below the fold */
-.mr-bar {
+.mr-select-title {
+  scroll-margin-top: var(--space-md);
+}
+
+/* selection bar: sticks to the bottom of the scrolling <main>, so create/update is never far below the fold.
+   It is only pinned while there is room (MultiRoom.tsx, SelectionBar) */
+.mr-bar--pinned {
   position: sticky;
   bottom: var(--space-sm);
   z-index: var(--z-sticky);
+}
+.mr-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -358,7 +322,7 @@ fieldset.mr-grid {
     flex: 1 1 100%;
   }
   .mr-bar-actions > .btn {
-    flex: 1 1 140px;
+    flex: 1 1 auto;
   }
 }
 
@@ -380,7 +344,9 @@ fieldset.mr-grid {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  max-width: 70ch;
   margin-top: 6px;
+  text-wrap: pretty;
 }
 .mr-info-list li {
   position: relative;
@@ -402,7 +368,6 @@ fieldset.mr-grid {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .zn-name,
   .mr-dev,
   .mr-dev-check::before {
     transition: none;
@@ -411,15 +376,5 @@ fieldset.mr-grid {
 @media (forced-colors: active) {
   .mr-dev--selected {
     border: 2px solid Highlight;
-  }
-  .mr-dev-check::before {
-    border-color: CanvasText;
-  }
-  .mr-dev-check:checked::before {
-    background: Highlight;
-    border-color: Highlight;
-  }
-  .mr-dev-check::after {
-    background: HighlightText;
   }
 }
