@@ -133,7 +133,8 @@ describe("TimerPills", () => {
 
   it("shows the last minute as Quieter with a warning frame, in rest and open", () => {
     renderPills({ ...base(), sleepRemaining: 42, sleepFading: true });
-    const pill = screen.getByRole("button", { name: "Quieter · 0:42" });
+    const pill = screen.getByRole("button", { name: "Quieter: sleep timer, 1 min left" });
+    expect(pill).toHaveTextContent("Quieter · 0:42");
     expect(pill).toHaveClass("tm-pill--fade");
     fireEvent.click(pill);
     expect(screen.getByRole("timer")).toHaveTextContent("Quieter · 0:42");
@@ -143,7 +144,8 @@ describe("TimerPills", () => {
   it("shows the countdown, and extends or stops a running sleep timer", () => {
     const props = { ...base(), sleepRemaining: 1792 };
     renderPills(props);
-    const pill = screen.getByRole("button", { name: /29:52/ });
+    const pill = screen.getByRole("button", { name: "Sleep timer, 30 min left" });
+    expect(pill).toHaveTextContent("29:52");
     fireEvent.click(pill);
     expect(screen.getByRole("timer")).toHaveTextContent("Asleep in 29:52");
     fireEvent.click(screen.getByRole("button", { name: "+15 minutes" }));

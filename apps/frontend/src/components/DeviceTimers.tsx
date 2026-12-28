@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   cancelSleepTimer,
@@ -10,7 +10,8 @@ import {
   type SleepTimer,
 } from "../api/devices";
 import { useToast } from "../contexts/ToastContext";
-import TimerPills from "./TimerPills";
+import LoadError from "./LoadError";
+import TimerPills, { type TimerBusy } from "./TimerPills";
 import { getDeviceActionError } from "../utils/apiErrors";
 
 interface Props {
@@ -35,31 +36,47 @@ export default function DeviceTimers({ deviceId, zoneMember }: Readonly<Props>) 
   const { show: showToast } = useToast();
   const [sleep, setSleep] = useState<(SleepTimer & { endsAt: number }) | null>(null);
   const [wakesAt, setWakesAt] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<TimerBusy | null>(null);
+  const busyRef = useRef(false); // a Retry in a toast keeps the state of its own render
+  const [unread, setUnread] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(() => Date.now());
 
   /** The clock below only ticks while a timer runs, so each timer brings the current time. */
-  const showSleep = (timer: SleepTimer) => {
+  const showSleep = useCallback((timer: SleepTimer) => {
     const endsAt = onBrowserClock(timer.ends_at, timer.server_time);
     setNow(Date.now());
     setSleep(endsAt === null ? null : { ...timer, endsAt });
-  };
+  }, []);
+
+  // Only the answers of the latest read count: the device may have changed, or Retry was tapped
+  const readRef = useRef(0);
+  const read = useCallback(() => {
+    const id = ++readRef.current;
+    const isLatest = () => readRef.current === id;
+    // The controls stay usable when a read fails, but the page says that the state is unknown
+    const failed = () => {
+      if (isLatest()) setUnread(true);
+    };
+    setUnread(false);
+    getSleepTimer(deviceId)
+      .then((current) => isLatest() && showSleep(current))
+      .catch(failed);
+    getWakeTimer(deviceId)
+      .then(
+        (current) => isLatest() && setWakesAt(onBrowserClock(current.wakes_at, current.server_time))
+      )
+      .catch(failed);
+  }, [deviceId, showSleep]);
 
   useEffect(() => {
-    let alive = true;
     setSleep(null);
     setWakesAt(null);
-    // the controls stay usable when a read fails; setting reports errors
-    getSleepTimer(deviceId)
-      .then((current) => alive && showSleep(current))
-      .catch(() => undefined);
-    getWakeTimer(deviceId)
-      .then((current) => alive && setWakesAt(onBrowserClock(current.wakes_at, current.server_time)))
-      .catch(() => undefined);
+    read();
     return () => {
-      alive = false;
+      readRef.current += 1;
     };
-  }, [deviceId]);
+  }, [read]);
 
   const running = sleep !== null || wakesAt !== null;
   useEffect(() => {
@@ -73,67 +90,87 @@ export default function DeviceTimers({ deviceId, zoneMember }: Readonly<Props>) 
     return () => window.clearInterval(tick);
   }, [running, sleep]);
 
-  async function run(action: () => Promise<void>) {
-    setBusy(true);
+  async function run(kind: TimerBusy, action: () => Promise<void>) {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(kind);
     try {
       await action();
     } catch (err) {
-      showToast(getDeviceActionError(t, err, "errors.unknown"), "error");
+      const fallback = kind.endsWith("cancel") ? "timer.cancelFailed" : "timer.setFailed";
+      showToast(getDeviceActionError(t, err, fallback), "error", {
+        action: { label: t("common.retry"), onClick: () => void run(kind, action) },
+      });
     } finally {
-      setBusy(false);
+      busyRef.current = false;
+      setBusy(null);
     }
   }
 
-  const startSleep = (minutes: number) =>
-    run(async () => showSleep(await setSleepTimer(deviceId, minutes)));
+  const startSleep = (kind: TimerBusy, minutes: number) =>
+    run(kind, async () => showSleep(await setSleepTimer(deviceId, minutes)));
   const remainingSeconds = sleep ? Math.max(0, Math.round((sleep.endsAt - now) / 1000)) : null;
   const fading = sleep !== null && (sleep.fading || (remainingSeconds ?? Infinity) <= FADE_SECONDS);
 
   // what the pills do not show: why the sleep pill is locked, the zone the timer runs for, the fade
-  const hint = [
+  const hints = [
     zoneMember ? t("sleepTimer.zoneMember") : null,
     sleep?.ends_at && (sleep.devices?.length ?? 0) > 1
       ? t("sleepTimer.zone", { count: sleep.devices?.length ?? 0 })
       : null,
     fading ? t("sleepTimer.fading") : null,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  ].filter((line) => line !== null);
 
   return (
-    <div className="sleep-timer" data-testid="sleep-timer">
+    <div className="sleep-timer" data-testid="sleep-timer" ref={rootRef}>
       <TimerPills
         sleepRemaining={remainingSeconds}
         sleepFading={fading}
         wakeAt={wakesAt}
-        sleepDisabled={zoneMember || busy}
-        wakeDisabled={busy}
-        onSleepStart={(minutes) => void startSleep(minutes)}
-        onSleepExtend={() => void startSleep(Math.ceil((remainingSeconds ?? 0) / 60) + 15)}
+        sleepDisabled={zoneMember}
+        busy={busy}
+        onSleepStart={(minutes) => void startSleep("sleep-start", minutes)}
+        onSleepExtend={() =>
+          void startSleep("sleep-extend", Math.ceil((remainingSeconds ?? 0) / 60) + 15)
+        }
         onSleepCancel={() =>
-          void run(async () => {
+          void run("sleep-cancel", async () => {
             await cancelSleepTimer(deviceId);
             setSleep(null);
           })
         }
         onWakeStart={(seconds) =>
-          void run(async () => {
+          void run("wake-start", async () => {
             const timer = await setWakeTimer(deviceId, seconds);
             setWakesAt(onBrowserClock(timer.wakes_at, timer.server_time));
           })
         }
         onWakeCancel={() =>
-          void run(async () => {
+          void run("wake-cancel", async () => {
             await cancelWakeTimer(deviceId);
             setWakesAt(null);
           })
         }
         alarmsPath="/alarms"
       />
-      {hint && (
-        <p className="ui-small" data-testid="sleep-timer-hint" aria-live="polite">
-          {hint}
-        </p>
+      {hints.length > 0 && (
+        <div className="tm-hints ui-small" data-testid="sleep-timer-hint" aria-live="polite">
+          {hints.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </div>
+      )}
+      {unread && (
+        <div className="tm-unread">
+          <LoadError
+            variant="inline"
+            message={t("timer.readFailed")}
+            onRetry={() => {
+              rootRef.current?.querySelector("fieldset")?.focus(); // the message goes away
+              read();
+            }}
+          />
+        </div>
       )}
     </div>
   );
