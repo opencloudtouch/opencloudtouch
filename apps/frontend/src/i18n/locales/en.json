@@ -1784,7 +1784,8 @@
     "lostHint": "The page could not reconnect. Displayed states may be out of date.",
     "connectNow": "Connect now",
     "offlineTitle": "This device is offline",
-    "offlineHint": "No network. The page reconnects by itself once it is back. Shown states may be out of date."
+    "offlineHint": "No network. The page reconnects by itself once it is back. Shown states may be out of date.",
+    "restored": "Connected to OCT again"
   },
   "deviceMenu": {
     "gear": "Settings",

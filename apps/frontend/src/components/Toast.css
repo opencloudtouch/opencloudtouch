@@ -9,7 +9,8 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  top: calc(var(--header-h) + 8px + env(safe-area-inset-top));
+  /* --toast-offset: a bar that is stuck under the header (speaker switcher) moves the toast below it */
+  top: calc(var(--header-h) + 8px + env(safe-area-inset-top) + var(--toast-offset, 0px));
   right: max(var(--space-md), env(safe-area-inset-right));
   width: 400px;
   max-width: calc(100vw - 2 * var(--space-md));

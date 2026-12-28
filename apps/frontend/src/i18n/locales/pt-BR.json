@@ -1784,7 +1784,8 @@
     "lostHint": "A página não conseguiu se reconectar. Os estados exibidos podem estar desatualizados.",
     "connectNow": "Conectar agora",
     "offlineTitle": "Este dispositivo está offline",
-    "offlineHint": "Sem rede. A página se reconecta sozinha assim que ela voltar. Os estados exibidos podem estar desatualizados."
+    "offlineHint": "Sem rede. A página se reconecta sozinha assim que ela voltar. Os estados exibidos podem estar desatualizados.",
+    "restored": "Conectado ao OCT novamente"
   },
   "deviceMenu": {
     "gear": "Configurações",

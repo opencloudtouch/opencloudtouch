@@ -1,4 +1,4 @@
-import { createContext, use, useState, useCallback, useMemo, ReactNode } from "react";
+import { createContext, use, useState, useCallback, useMemo, useRef, ReactNode } from "react";
 import Toast from "../components/Toast";
 
 /**
@@ -36,6 +36,11 @@ export interface ToastData extends ToastOptions {
   duration: number;
 }
 
+interface ShownToast extends ToastData {
+  id: number;
+  close: () => void;
+}
+
 export interface ToastContextValue {
   show: (message: string, type?: ToastType, options?: number | ToastOptions) => void;
   hide: () => void;
@@ -48,12 +53,22 @@ interface ToastProviderProps {
 }
 
 export function ToastProvider({ children }: Readonly<ToastProviderProps>) {
-  const [toast, setToast] = useState<ToastData | null>(null);
+  const [toast, setToast] = useState<ShownToast | null>(null);
+  const lastIdRef = useRef(0);
 
   const show = useCallback(
     (message: string, type: ToastType = "info", options: number | ToastOptions = 5000) => {
       const opts = typeof options === "number" ? { duration: options } : options;
-      setToast({ ...opts, message, type, duration: opts.duration ?? 5000 });
+      const id = ++lastIdRef.current;
+      setToast({
+        ...opts,
+        message,
+        type,
+        duration: opts.duration ?? 5000,
+        id,
+        // an old toast that finishes fading must not take a newer one with it
+        close: () => setToast((current) => (current?.id === id ? null : current)),
+      });
     },
     []
   );
@@ -69,13 +84,14 @@ export function ToastProvider({ children }: Readonly<ToastProviderProps>) {
       {children}
       {toast && (
         <Toast
+          key={toast.id} // every message starts its own countdown
           message={toast.message}
           type={toast.type}
           duration={toast.duration}
           persistent={toast.persistent}
           action={toast.action}
           onDismiss={toast.onDismiss}
-          onClose={hide}
+          onClose={toast.close}
         />
       )}
     </ToastContext>

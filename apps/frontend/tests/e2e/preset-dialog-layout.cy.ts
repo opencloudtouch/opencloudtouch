@@ -170,8 +170,8 @@ describe("Preset dialog chrome and layout", () => {
       "contain.text",
       "Saving to preset 3"
     );
-    // The toast outlives the dialog: success is an <output> (status), not an alert.
-    cy.get("output.toast", { timeout: 15000 })
+    // The toast outlives the dialog; the announcer reads it out, it carries no role itself.
+    cy.get(".toast-success", { timeout: 15000 })
       .should("contain.text", "Preset 3 saved.")
       .and("have.attr", "data-test", "toast-notification");
   });

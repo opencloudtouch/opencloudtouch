@@ -1784,7 +1784,8 @@
     "lostHint": "De pagina kon niet opnieuw verbinden. Getoonde statussen kunnen verouderd zijn.",
     "connectNow": "Nu verbinden",
     "offlineTitle": "Dit apparaat is offline",
-    "offlineHint": "Geen netwerk. De pagina verbindt vanzelf opnieuw zodra het terug is. Getoonde statussen kunnen verouderd zijn."
+    "offlineHint": "Geen netwerk. De pagina verbindt vanzelf opnieuw zodra het terug is. Getoonde statussen kunnen verouderd zijn.",
+    "restored": "Weer verbonden met OCT"
   },
   "deviceMenu": {
     "gear": "Instellingen",

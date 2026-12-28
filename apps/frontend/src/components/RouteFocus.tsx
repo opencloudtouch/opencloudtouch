@@ -12,11 +12,11 @@ import { useLocation, useNavigationType } from "react-router";
 export default function RouteFocus() {
   const { pathname, search, hash, key } = useLocation();
   const navigationType = useNavigationType();
-  const last = useRef({ pathname, key });
+  const lastRef = useRef({ pathname, key });
 
   useEffect(() => {
-    const previous = last.current;
-    last.current = { pathname, key };
+    const previous = lastRef.current;
+    lastRef.current = { pathname, key };
     if (previous.pathname === pathname) return;
     // "/" -> "/welcome" right after the start is still the first load
     const firstRedirect =

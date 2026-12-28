@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router";
 import { useState, useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
+import { AnnouncerProvider } from "./contexts/AnnouncerContext";
 import { ToastProvider } from "./contexts/ToastContext";
 import { DeviceEventProvider } from "./contexts/DeviceEventContext";
 import ConnectionBanner from "./components/ConnectionBanner";
@@ -281,17 +282,19 @@ function App() {
       {/* reducedMotion="user": framer-motion animations respect the OS "reduce motion" setting */}
       <MotionConfig reducedMotion="user">
         <BrowserRouter {...routerFutureFlagsAny}>
-          <ToastProvider>
-            <DeviceEventProvider>
-              <AppRouter
-                devices={devices ?? NO_DEVICES}
-                isLoading={isLoading}
-                // A failed refresh keeps the cached list: the open page, wizard or dialog must survive it
-                error={devices === undefined ? error : null}
-                onRetry={() => refetch()}
-              />
-            </DeviceEventProvider>
-          </ToastProvider>
+          <AnnouncerProvider>
+            <ToastProvider>
+              <DeviceEventProvider>
+                <AppRouter
+                  devices={devices ?? NO_DEVICES}
+                  isLoading={isLoading}
+                  // A failed refresh keeps the cached list: the open page, wizard or dialog must survive it
+                  error={devices === undefined ? error : null}
+                  onRetry={() => refetch()}
+                />
+              </DeviceEventProvider>
+            </ToastProvider>
+          </AnnouncerProvider>
         </BrowserRouter>
       </MotionConfig>
     </ErrorBoundary>

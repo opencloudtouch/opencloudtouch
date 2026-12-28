@@ -13,7 +13,9 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
+import React from "react";
 import Toast from "../../src/components/Toast";
+import { AnnouncerProvider } from "../../src/contexts/AnnouncerContext";
 
 describe("Toast Component", () => {
   beforeEach(() => {
@@ -146,21 +148,86 @@ describe("Toast Component", () => {
   });
 
   describe("screen reader announcements", () => {
-    it("announces errors and warnings as alerts", () => {
-      const { unmount } = render(<Toast message="Failed!" type="error" />);
-      expect(screen.getByRole("alert")).toHaveTextContent("Failed!");
+    const renderAnnounced = (toast: React.ReactElement) =>
+      render(<AnnouncerProvider>{toast}</AnnouncerProvider>);
+
+    it("reads errors and warnings out at once, from a region that was there before", () => {
+      const { unmount } = renderAnnounced(<Toast message="Failed!" type="error" />);
+      expect(screen.getByTestId("announcer-assertive")).toHaveTextContent("Failed!");
+      expect(screen.getByTestId("announcer-polite")).toBeEmptyDOMElement();
       unmount();
-      render(<Toast message="Careful" type="warning" />);
-      expect(screen.getByRole("alert")).toHaveTextContent("Careful");
+      renderAnnounced(<Toast message="Careful" type="warning" />);
+      expect(screen.getByTestId("announcer-assertive")).toHaveTextContent("Careful");
     });
 
-    it("announces success and info politely as status", () => {
-      const { unmount } = render(<Toast message="Saved" type="success" />);
-      expect(screen.getByRole("status")).toHaveTextContent("Saved");
+    it("reads success and info out politely", () => {
+      const { unmount } = renderAnnounced(<Toast message="Saved" type="success" />);
+      expect(screen.getByTestId("announcer-polite")).toHaveTextContent("Saved");
+      expect(screen.getByTestId("announcer-assertive")).toBeEmptyDOMElement();
       unmount();
-      render(<Toast message="FYI" type="info" />);
-      expect(screen.getByRole("status")).toHaveTextContent("FYI");
+      renderAnnounced(<Toast message="FYI" type="info" />);
+      expect(screen.getByTestId("announcer-polite")).toHaveTextContent("FYI");
     });
+
+    it("carries no live region itself, so nothing is read twice", () => {
+      render(<Toast message="Failed!" type="error" />);
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("countdown while the user is at the toast (UA-004)", () => {
+    const tick = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+
+    it("stops while the pointer is over it and starts anew afterwards", () => {
+      render(<Toast message="Hover me" duration={5000} />);
+      const toast = screen.getByText("Hover me").closest(".toast")!;
+      tick(4000);
+      fireEvent.pointerEnter(toast);
+      tick(20000);
+      expect(screen.getByText("Hover me")).toBeInTheDocument();
+      fireEvent.pointerLeave(toast);
+      tick(4999);
+      expect(screen.getByText("Hover me")).toBeInTheDocument();
+      tick(1);
+      expect(screen.queryByText("Hover me")).not.toBeInTheDocument();
+    });
+
+    it("stops while the focus is inside, also when it moves between its buttons", () => {
+      render(
+        <>
+          <button>outside</button>
+          <Toast message="Focus me" action={{ label: "Retry", onClick: vi.fn() }} />
+        </>
+      );
+      act(() => screen.getByRole("button", { name: "Retry" }).focus());
+      act(() => screen.getByRole("button", { name: "Close" }).focus());
+      tick(20000);
+      expect(screen.getByText("Focus me")).toBeInTheDocument();
+      act(() => screen.getByRole("button", { name: "outside" }).focus());
+      tick(5000);
+      expect(screen.queryByText("Focus me")).not.toBeInTheDocument();
+    });
+  });
+
+  it("gives the focus back to where the user came from when it is closed (UA-066)", () => {
+    render(
+      <>
+        <button>opener</button>
+        <Toast message="Done" />
+      </>
+    );
+    const opener = screen.getByRole("button", { name: "opener" });
+    const close = screen.getByRole("button", { name: "Close" });
+    act(() => opener.focus());
+    act(() => close.focus());
+    fireEvent.click(close);
+    expect(opener).toHaveFocus();
+  });
+
+  it("the close button has a tooltip (UA-074)", () => {
+    render(<Toast message="Done" />);
+    expect(screen.getByRole("button", { name: "Close" })).toHaveAttribute("title", "Close");
   });
 
   describe("persistent toast with an action", () => {

@@ -1784,7 +1784,8 @@
     "lostHint": "Sidan kunde inte återansluta. Visade lägen kan vara föråldrade.",
     "connectNow": "Anslut nu",
     "offlineTitle": "Den här enheten är offline",
-    "offlineHint": "Inget nätverk. Sidan ansluter igen av sig själv när det är tillbaka. Visade lägen kan vara föråldrade."
+    "offlineHint": "Inget nätverk. Sidan ansluter igen av sig själv när det är tillbaka. Visade lägen kan vara föråldrade.",
+    "restored": "Ansluten till OCT igen"
   },
   "deviceMenu": {
     "gear": "Inställningar",
