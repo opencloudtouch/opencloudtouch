@@ -26,7 +26,7 @@ describe("Licenses Page", () => {
     );
 
     // Page title
-    expect(screen.getByText(/Open-Source Licenses/i)).toBeInTheDocument();
+    expect(screen.getByText(/Open-source licenses/i)).toBeInTheDocument();
 
     // Frontend dependencies must be listed
     expect(screen.getByText("React", { exact: true })).toBeInTheDocument();
@@ -36,7 +36,7 @@ describe("Licenses Page", () => {
     expect(screen.getByText(/FastAPI/i)).toBeInTheDocument();
 
     // Legal compliance sections
-    expect(screen.getByText(/License Compliance/i)).toBeInTheDocument();
+    expect(screen.getByText(/License compliance/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /About/i })).toBeInTheDocument();
     // the back link to the About page
     expect(screen.getByRole("link", { name: "Info" })).toHaveAttribute("href", "/about");

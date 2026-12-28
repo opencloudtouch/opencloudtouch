@@ -164,7 +164,9 @@
     },
     "discovery": {
       "devicesFound_one": "Znaleziono {{count}} nowe urządzenie",
-      "devicesFound_other": "Znaleziono {{count}} nowe urządzenia",
+      "devicesFound_few": "Znaleziono {{count}} nowe urządzenia",
+      "devicesFound_many": "Znaleziono {{count}} nowych urządzeń",
+      "devicesFound_other": "Znaleziono {{count}} nowego urządzenia",
       "moreDevices": "+ {{count}} więcej"
     },
     "deviceDiscovery": {
@@ -284,7 +286,7 @@
     "saving": "Zapisywanie...",
     "hint": "Adres IP znajdziesz w powiązanej aplikacji w Ustawienia → Informacje lub w swoim routerze.",
     "placeholder": "Przykład:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "Zapisano adresy IP!"
+    "saved": "Zapisano adresy IP"
   },
   "multiroom": {
     "pageTitle": "Strefy wielopomieszczeniowe",
@@ -299,8 +301,14 @@
     "noActiveZonesHint": "Wybierz co najmniej 2 urządzenia, aby utworzyć strefę.",
     "editTitle": "Edytuj strefę: {{name}}",
     "newTitle": "Utwórz nową strefę",
-    "selectedCount": "Wybrano {{count}} urządzenie(a)",
-    "selectedCountMin": "Wybrano {{count}} urządzenie(a) (wymagane co najmniej 2)",
+    "selectedCount_one": "Wybrano {{count}} urządzenie",
+    "selectedCount_few": "Wybrano {{count}} urządzenia",
+    "selectedCount_many": "Wybrano {{count}} urządzeń",
+    "selectedCount_other": "Wybrano {{count}} urządzenia",
+    "selectedCountMin_one": "Wybrano {{count}} urządzenie (wymagane co najmniej 2)",
+    "selectedCountMin_few": "Wybrano {{count}} urządzenia (wymagane co najmniej 2)",
+    "selectedCountMin_many": "Wybrano {{count}} urządzeń (wymagane co najmniej 2)",
+    "selectedCountMin_other": "Wybrano {{count}} urządzenia (wymagane co najmniej 2)",
     "infoTitle": "Informacje o wielopomieszczeniowości",
     "infoItem1": "Pierwsze wybrane urządzenie automatycznie staje się masterem",
     "infoItem2": "Kliknij ★, aby ustawić inne urządzenie jako master",
@@ -384,7 +392,7 @@
       "step2": {
         "title": "Przygotuj dysk USB",
         "description": "Sformatuj dysk USB i utwórz plik konfiguracyjny.",
-        "warning": "Dysk USB zostanie całkowicie wymazany! Najpierw wykonaj kopię zapasową wszystkich danych.",
+        "warning": "Dysk USB zostanie całkowicie wymazany. Najpierw wykonaj kopię danych.",
         "nextDisabled": "Zaznacz wszystkie kroki powyżej, aby kontynuować.",
         "deviceNeeds": "Twoje urządzenie wymaga:",
         "model": "Model:",
@@ -432,7 +440,7 @@
       "step3": {
         "title": "Restartuj urządzenie",
         "description": "Włóż dysk USB i restartuj urządzenie.",
-        "warning": "NIE wyjmuj dysku USB podczas restartu!",
+        "warning": "Zostaw dysk USB podłączony podczas restartu.",
         "sectionInstructions": "Instrukcje",
         "instructionStep1": "Włóż dysk USB",
         "instructionStep1Desc": "Włóż przygotowany dysk USB do urządzenia.",
@@ -449,7 +457,7 @@
         "statusWaitingHint": "Automatyczne sprawdzenie za 30 sekund",
         "statusChecking": "Sprawdzanie połączenia SSH...",
         "statusCheckingDevice": "Urządzenie:",
-        "statusAvailable": "SSH dostępny!",
+        "statusAvailable": "SSH dostępny",
         "statusAvailableHint": "Urządzenie jest gotowe do konfiguracji.",
         "statusError": "Porty niedostępne",
         "btnCheckNow": "Sprawdź teraz",
@@ -482,7 +490,7 @@
       "step4": {
         "title": "Utwórz kopię zapasową",
         "description": "Utwórz pełną kopię zapasową urządzenia.",
-        "warning": "Kopia zapasowa jest WYMAGANA! Bez kopii zapasowej NIE można przywrócić urządzenia w przypadku problemów.",
+        "warning": "Kopia zapasowa jest wymagana. Tylko z nią można przywrócić urządzenie w razie problemów.",
         "sectionTitle": "Utwórz pełną kopię zapasową",
         "backupInfo": "Wszystkie partycje zostaną zarchiwizowane: RootFS (~141 MB), Persistent (~10 KB) i Update (~1 MB).",
         "btnCreate": "Utwórz kopię",
@@ -491,7 +499,7 @@
         "progressMessage": "Tworzenie kopii zapasowej dla {{device}}",
         "progressNote": "Może to potrwać do 10 minut...",
         "errorTitle": "Kopia zapasowa nie powiodła się",
-        "successTitle": "Kopia zapasowa utworzona pomyślnie!",
+        "successTitle": "Utworzono kopię zapasową",
         "successHint": "Kopie zapasowe zostały zapisane na dysku USB. Wyjmij dysk po kreatorze — zawiera pliki odzyskiwania.",
         "filesTitle": "Zapisane pliki (na dysku USB):",
         "totalLabel": "Łącznie:",
@@ -508,7 +516,7 @@
         "nextDisabledDetecting": "Wykrywanie strategii...",
         "nextDisabledApply": "Najpierw zastosuj konfigurację pomyślnie.",
         "detecting": "Wykrywanie strategii konfiguracji...",
-        "proxySuccessTitle": "Wykryto reverse proxy HTTPS!",
+        "proxySuccessTitle": "Wykryto reverse proxy HTTPS",
         "strategyLabel": "Strategia:",
         "strategyValue": "Tylko zmiana /etc/hosts (przekierowanie DNS)",
         "bmxLabel": "URL BMX:",
@@ -534,7 +542,7 @@
         "btnApplying": "Stosowanie...",
         "btnShowChanges": "▶ Pokaż zmiany",
         "btnHideChanges": "▼ Ukryj zmiany",
-        "successTitle": "Konfiguracja zastosowana pomyślnie!",
+        "successTitle": "Konfiguracja zmieniona",
         "oldUrl": "Stary URL:",
         "newUrl": "Nowy URL:",
         "backupLabel": "Kopia zap.:",
@@ -542,9 +550,9 @@
         "dnsWarningTitle": "Ostrzeżenie DNS",
         "octUnreachableTitle": "Serwer niedostępny",
         "dnsUnresolvable": "Ta nazwa hosta nie mogła zostać rozwiązana przez DNS. Głośnik może nie być w stanie dotrzeć do Twojego serwera.",
-        "dnsMismatch": "Hostname resolved to {{resolved}}, but the expected server IP is {{expected}}. This mismatch may cause connection issues.",
-        "dnsProceed": "Proceed anyway",
-        "dnsCheckFailed": "DNS validation could not be performed."
+        "dnsMismatch": "Nazwa hosta wskazuje na {{resolved}}, a oczekiwany adres IP serwera to {{expected}}. Ta różnica może powodować problemy z połączeniem.",
+        "dnsProceed": "Kontynuuj mimo to",
+        "dnsCheckFailed": "Nie udało się sprawdzić DNS."
       },
       "step6": {
         "title": "Modyfikuj plik hosts",
@@ -564,7 +572,7 @@
         "btnModifyAgain": "Modyfikuj plik hosts ponownie",
         "btnModifying": "Modyfikowanie pliku hosts...",
         "errorTitle": "Modyfikacja nie powiodła się",
-        "successTitle": "Plik hosts zmodyfikowany pomyślnie!",
+        "successTitle": "Plik hosts zmieniony",
         "changedEntries": "Zmienione wpisy:",
         "backupLabel": "Kopia zap.:",
         "btnShowChanges": "▶ Pokaż zmiany",
@@ -580,7 +588,7 @@
         "btnPatchAgain": "Zastosuj serwer NTP ponownie",
         "btnPatching": "Stosowanie...",
         "errorTitle": "Patch NTP nie powiódł się",
-        "successTitle": "Serwer NTP zaktualizowany!",
+        "successTitle": "Serwer NTP zaktualizowany",
         "nextDisabled": "Najpierw zastosuj serwer NTP."
       },
       "step8": {
@@ -632,7 +640,7 @@
         "resultsTitle": "Wyniki testów",
         "domainInternetRadio": "Radio internetowe",
         "domainStreaming": "Usługi streamingowe",
-        "allPassedTitle": "Wszystkie testy zaliczone!",
+        "allPassedTitle": "Wszystkie testy zaliczone",
         "allPassedMessage": "Urządzenie jest gotowe do użycia.",
         "someFailedTitle": "Niektóre testy nie powiodły się",
         "someFailedMessage": "Zmiany DNS mogą jeszcze nie być aktywne. Wypróbuj następujące kroki:",
@@ -722,7 +730,7 @@
       "title": "Wyszukiwanie kopii zapasowych",
       "description": "Przeszukiwanie pamięci USB w poszukiwaniu plików kopii zapasowej...",
       "scanning": "Skanowanie pamięci USB...",
-      "error": "Scan failed: {{message}}",
+      "error": "Wyszukiwanie nie powiodło się: {{message}}",
       "no_usb": "Nie wykryto pamięci USB. Włóż pamięć USB i spróbuj ponownie.",
       "legacy": "starszy",
       "groupLabel": "Kopia zapasowa do przywrócenia",
@@ -741,7 +749,7 @@
       "title": "Przywracanie urządzenia",
       "description": "Cofanie wszystkich modyfikacji OCT...",
       "running": "Przywracanie w toku...",
-      "error": "Restore failed: {{message}}",
+      "error": "Przywracanie nie powiodło się: {{message}}",
       "continue": "Kontynuuj",
       "running_hint": "Może to potrwać kilka minut (zwykle 8–9). Pozostaw tę stronę otwartą i nie odłączaj urządzenia.",
       "running_warning": "Nie uruchamiaj ponownie urządzenia i nie odłączaj zasilania podczas przywracania.",
@@ -777,7 +785,7 @@
       "skipped": "Pominięte",
       "failed": "Niepowodzenie",
       "note": "Urządzenie jest teraz w stanie fabrycznym. Możesz je bezpiecznie odłączyć.",
-      "done": "Done"
+      "done": "Gotowe"
     },
     "step_labels": {
       "pre_snapshot": "Migawka przed przywróceniem",
@@ -916,7 +924,7 @@
     "checkingUpdates": "Sprawdzanie aktualizacji...",
     "updateAvailable": "Dostępna aktualizacja: {{version}}",
     "viewRelease": "Zobacz wydanie",
-    "upToDate": "Jesteś na bieżąco!",
+    "upToDate": "OpenCloudTouch jest aktualny",
     "devBuild": "Wersja budowana lokalnie — sprawdzanie aktualizacji wyłączone",
     "github": "GitHub",
     "externalLink": "(otwiera się w nowej karcie)",
@@ -942,7 +950,9 @@
   "discovery": {
     "unreachable": {
       "title_one": "{{count}} głośnik jest niedostępny",
-      "title_other": "{{count}} głośniki są niedostępne",
+      "title_few": "{{count}} głośniki są niedostępne",
+      "title_many": "{{count}} głośników jest niedostępnych",
+      "title_other": "{{count}} głośnika jest niedostępne",
       "hint": "Wyszukiwanie zakończyło się dla wszystkich pozostałych. Sprawdź, czy głośnik jest włączony i w tej samej sieci.",
       "recheck": "Sprawdź {{who}} ponownie",
       "checking": "Sprawdzanie …",
@@ -985,7 +995,7 @@
   },
   "bugReport": {
     "downloading": "Pobieranie...",
-    "diagnosticsSuccess": "Diagnostyka pobrana! Dołącz plik .log.gz do swojego zgłoszenia na GitHub.",
+    "diagnosticsSuccess": "Diagnostyka pobrana. Dołącz plik .log.gz do swojego zgłoszenia na GitHub.",
     "diagnosticsFailed": "Nie udało się pobrać diagnostyki: {{error}}"
   },
   "diagnostics": {
@@ -1525,10 +1535,14 @@
       "onlyHiResFlac": "Tylko FLAC hi-res",
       "onlyHiResFlacWhy": "Głośnik nie odtwarza FLAC hi-res (powyżej 16 bitów/48 kHz).",
       "loaded": "Wczytano {{loaded}} z {{total}} pozycji",
-      "trackCount_one": "Utwory: {{count}}",
-      "trackCount_other": "Utwory: {{count}}",
-      "entryCount_one": "Elementy: {{count}}",
-      "entryCount_other": "Elementy: {{count}}"
+      "trackCount_one": "{{count}} utwór",
+      "trackCount_few": "{{count}} utwory",
+      "trackCount_many": "{{count}} utworów",
+      "trackCount_other": "{{count}} utworu",
+      "entryCount_one": "{{count}} element",
+      "entryCount_few": "{{count}} elementy",
+      "entryCount_many": "{{count}} elementów",
+      "entryCount_other": "{{count}} elementu"
     },
     "search": {
       "clear": "Wyczyść pole wyszukiwania",

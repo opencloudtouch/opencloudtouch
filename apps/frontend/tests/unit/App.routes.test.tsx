@@ -135,7 +135,7 @@ describe("page titles and focus (UA-005)", () => {
   it.each([
     ["/", "Devices"],
     ["/recovery/emergency", "Emergency recovery"],
-    ["/licenses", "Open-Source Licenses"],
+    ["/licenses", "Open-source licenses"],
     ["/no-such-page", "Page not found"],
   ])("%s is named in the browser tab", async (path, title) => {
     renderApp(path);

@@ -215,7 +215,7 @@ describe("EmptyState Component", () => {
       fireEvent.click(manualAddButton);
 
       await waitFor(() => {
-        expect(screen.getByText("Manual IP Configuration")).toBeInTheDocument();
+        expect(screen.getByText("Manual IP configuration")).toBeInTheDocument();
       });
     });
 
@@ -280,7 +280,7 @@ describe("EmptyState Component", () => {
 
       // Success message
       await waitFor(() => {
-        expect(screen.getByText("IP addresses saved!")).toBeInTheDocument();
+        expect(screen.getByText("IP addresses saved")).toBeInTheDocument();
       });
     });
 
@@ -295,7 +295,7 @@ describe("EmptyState Component", () => {
       fireEvent.click(manualAddButton);
 
       await waitFor(() => {
-        expect(screen.getByText("Manual IP Configuration")).toBeInTheDocument();
+        expect(screen.getByText("Manual IP configuration")).toBeInTheDocument();
       });
 
       // Click cancel
@@ -303,7 +303,7 @@ describe("EmptyState Component", () => {
       fireEvent.click(cancelButton);
 
       await waitFor(() => {
-        expect(screen.queryByText("Manual IP Configuration")).not.toBeInTheDocument();
+        expect(screen.queryByText("Manual IP configuration")).not.toBeInTheDocument();
       });
     });
   });

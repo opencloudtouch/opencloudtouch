@@ -32,19 +32,19 @@ describe("RestoreChoice", () => {
 
   it("renders title, description, both restore options, and their descriptions", () => {
     render(<RestoreChoice {...defaultProps} />);
-    expect(screen.getByText("Choose Restore Type")).toBeInTheDocument();
+    expect(screen.getByText("Choose restore type")).toBeInTheDocument();
     expect(screen.getByText("Select how you want to restore the device.")).toBeInTheDocument();
-    expect(screen.getByText("Clean Restore")).toBeInTheDocument();
-    expect(screen.getByText("Restore from Backup")).toBeInTheDocument();
+    expect(screen.getByText("Clean restore")).toBeInTheDocument();
+    expect(screen.getByText("Restore from backup")).toBeInTheDocument();
     expect(screen.getByText("Remove all OCT modifications. No backup needed.")).toBeInTheDocument();
     expect(screen.getByText("Restore original config files from USB backup.")).toBeInTheDocument();
   });
 
   it("offers the two options as radio rows with the clean restore preselected", () => {
     render(<RestoreChoice {...defaultProps} />);
-    expect(screen.getByRole("radiogroup", { name: "Choose Restore Type" })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: /Clean Restore/ })).toBeChecked();
-    expect(screen.getByRole("radio", { name: /Restore from Backup/ })).not.toBeChecked();
+    expect(screen.getByRole("radiogroup", { name: "Choose restore type" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Clean restore/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /Restore from backup/ })).not.toBeChecked();
   });
 
   it("chooses nothing by itself: Next starts the clean restore", () => {
@@ -59,7 +59,7 @@ describe("RestoreChoice", () => {
     const onBackup = vi.fn();
     const onClean = vi.fn();
     render(<RestoreChoice {...defaultProps} onBackupRestore={onBackup} onCleanRestore={onClean} />);
-    fireEvent.click(screen.getByRole("radio", { name: /Restore from Backup/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Restore from backup/ }));
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(onBackup).toHaveBeenCalledOnce();
     expect(onClean).not.toHaveBeenCalled();

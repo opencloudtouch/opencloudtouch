@@ -284,7 +284,7 @@
     "saving": "Sparar...",
     "hint": "IP-adressen finns i den tillhörande appen under Inställningar → Om, eller i din router.",
     "placeholder": "Exempel:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "IP-adresserna sparades!"
+    "saved": "IP-adresserna sparades"
   },
   "multiroom": {
     "pageTitle": "Flerrumszoner",
@@ -299,8 +299,10 @@
     "noActiveZonesHint": "Välj minst 2 enheter för att skapa en zon.",
     "editTitle": "Redigera zon: {{name}}",
     "newTitle": "Skapa ny zon",
-    "selectedCount": "{{count}} enhet(er) valda",
-    "selectedCountMin": "{{count}} enhet(er) valda (minst 2 krävs)",
+    "selectedCount_one": "{{count}} enhet vald",
+    "selectedCount_other": "{{count}} enheter valda",
+    "selectedCountMin_one": "{{count}} enhet vald (minst 2 krävs)",
+    "selectedCountMin_other": "{{count}} enheter valda (minst 2 krävs)",
     "infoTitle": "Om flersrumsläge",
     "infoItem1": "Den första valda enheten blir automatiskt master",
     "infoItem2": "Klicka på ★ för att ange en annan enhet som master",
@@ -384,7 +386,7 @@
       "step2": {
         "title": "Förbered USB-enhet",
         "description": "Formatera USB-enheten och skapa konfigurationsfilen.",
-        "warning": "USB-enheten raderas helt! Säkerhetskopiera alla data först.",
+        "warning": "USB-enheten raderas helt. Säkerhetskopiera dess data först.",
         "nextDisabled": "Markera alla steg ovan för att fortsätta.",
         "deviceNeeds": "Din enhet kräver:",
         "model": "Modell:",
@@ -432,7 +434,7 @@
       "step3": {
         "title": "Starta om enheten",
         "description": "Sätt in USB-enheten och starta om enheten.",
-        "warning": "Ta INTE ut USB-enheten under omstarten!",
+        "warning": "Låt USB-enheten sitta i under omstarten.",
         "sectionInstructions": "Instruktioner",
         "instructionStep1": "Sätt in USB-enheten",
         "instructionStep1Desc": "Sätt in den förberedda USB-enheten i enheten.",
@@ -449,7 +451,7 @@
         "statusWaitingHint": "Automatisk kontroll om 30 sekunder",
         "statusChecking": "Kontrollerar SSH-anslutning...",
         "statusCheckingDevice": "Enhet:",
-        "statusAvailable": "SSH tillgänglig!",
+        "statusAvailable": "SSH tillgänglig",
         "statusAvailableHint": "Enheten är redo för konfiguration.",
         "statusError": "Portar ej tillgängliga",
         "btnCheckNow": "Kontrollera nu",
@@ -482,7 +484,7 @@
       "step4": {
         "title": "Skapa säkerhetskopia",
         "description": "Skapa en fullständig säkerhetskopia av enheten.",
-        "warning": "Säkerhetskopia KRÄVS! Utan säkerhetskopia kan enheten INTE återställas vid problem.",
+        "warning": "En säkerhetskopia krävs. Bara med den kan enheten återställas vid problem.",
         "sectionTitle": "Skapa fullständig säkerhetskopia",
         "backupInfo": "Alla partitioner arkiveras: RootFS (~141 MB), Persistent (~10 KB) och Update (~1 MB).",
         "btnCreate": "Skapa kopia",
@@ -491,7 +493,7 @@
         "progressMessage": "Skapar säkerhetskopia för {{device}}",
         "progressNote": "Det kan ta upp till 10 minuter...",
         "errorTitle": "Säkerhetskopiering misslyckades",
-        "successTitle": "Säkerhetskopia skapad!",
+        "successTitle": "Säkerhetskopia skapad",
         "successHint": "Säkerhetskopiorna sparades på USB-enheten. Ta ut enheten efter guiden — den innehåller återställningsfiler.",
         "filesTitle": "Sparade filer (på USB-enheten):",
         "totalLabel": "Totalt:",
@@ -508,7 +510,7 @@
         "nextDisabledDetecting": "Detekterar strategi...",
         "nextDisabledApply": "Tillämpa konfigurationen utan fel först.",
         "detecting": "Detekterar konfigurationsstrategi...",
-        "proxySuccessTitle": "HTTPS omvänd proxy detekterad!",
+        "proxySuccessTitle": "HTTPS omvänd proxy detekterad",
         "strategyLabel": "Strategi:",
         "strategyValue": "Ändra bara /etc/hosts (DNS-omdirigering)",
         "bmxLabel": "BMX URL:",
@@ -534,7 +536,7 @@
         "btnApplying": "Tillämpar...",
         "btnShowChanges": "▶ Visa ändringar",
         "btnHideChanges": "▼ Dölj ändringar",
-        "successTitle": "Konfiguration tillämpad!",
+        "successTitle": "Konfiguration ändrad",
         "oldUrl": "Gammal URL:",
         "newUrl": "Ny URL:",
         "backupLabel": "Säkerhetskopia:",
@@ -542,9 +544,9 @@
         "dnsWarningTitle": "DNS-varning",
         "octUnreachableTitle": "Servern kan inte nås",
         "dnsUnresolvable": "Detta värdnamn kunde inte matchas via DNS. Högtalaren kanske inte kan nå din server.",
-        "dnsMismatch": "Hostname resolved to {{resolved}}, but the expected server IP is {{expected}}. This mismatch may cause connection issues.",
-        "dnsProceed": "Proceed anyway",
-        "dnsCheckFailed": "DNS validation could not be performed."
+        "dnsMismatch": "Värdnamnet leder till {{resolved}}, men serverns förväntade IP är {{expected}}. Skillnaden kan orsaka anslutningsproblem.",
+        "dnsProceed": "Fortsätt ändå",
+        "dnsCheckFailed": "DNS-kontrollen kunde inte genomföras."
       },
       "step6": {
         "title": "Ändra hosts-filen",
@@ -564,7 +566,7 @@
         "btnModifyAgain": "Ändra hosts-filen igen",
         "btnModifying": "Ändrar hosts-filen...",
         "errorTitle": "Ändring misslyckades",
-        "successTitle": "Hosts-filen ändrad!",
+        "successTitle": "Hosts-filen ändrad",
         "changedEntries": "Ändrade poster:",
         "backupLabel": "Säkerhetskopia:",
         "btnShowChanges": "▶ Visa ändringar",
@@ -580,7 +582,7 @@
         "btnPatchAgain": "Tillämpa NTP-server igen",
         "btnPatching": "Tillämpar...",
         "errorTitle": "NTP-patch misslyckades",
-        "successTitle": "NTP-server uppdaterad!",
+        "successTitle": "NTP-server uppdaterad",
         "nextDisabled": "Tillämpa NTP-servern först."
       },
       "step8": {
@@ -632,7 +634,7 @@
         "resultsTitle": "Testresultat",
         "domainInternetRadio": "Internetradio",
         "domainStreaming": "Streamingtjänster",
-        "allPassedTitle": "Alla tester godkända!",
+        "allPassedTitle": "Alla tester godkända",
         "allPassedMessage": "Enheten är redo att användas.",
         "someFailedTitle": "Vissa tester misslyckades",
         "someFailedMessage": "DNS-ändringarna kanske inte är aktiva ännu. Prova följande steg:",
@@ -722,7 +724,7 @@
       "title": "Söker efter säkerhetskopior",
       "description": "Söker på USB-minne efter säkerhetskopior...",
       "scanning": "Skannar USB-minne...",
-      "error": "Scan failed: {{message}}",
+      "error": "Sökningen misslyckades: {{message}}",
       "no_usb": "Inget USB-minne upptäckt. Sätt in USB-minnet och försök igen.",
       "legacy": "äldre",
       "groupLabel": "Säkerhetskopia att återställa",
@@ -741,7 +743,7 @@
       "title": "Återställer enhet",
       "description": "Ångrar alla OCT-ändringar...",
       "running": "Återställning pågår...",
-      "error": "Restore failed: {{message}}",
+      "error": "Återställningen misslyckades: {{message}}",
       "continue": "Fortsätt",
       "running_hint": "Det kan ta flera minuter (oftast 8 till 9). Lämna den här sidan öppen och koppla inte bort enheten.",
       "running_warning": "Starta inte om enheten och koppla inte bort strömmen medan återställningen pågår.",
@@ -777,7 +779,7 @@
       "skipped": "Överhoppad",
       "failed": "Misslyckades",
       "note": "Enheten är nu i sitt ursprungliga tillstånd. Du kan säkert koppla bort den.",
-      "done": "Done"
+      "done": "Klar"
     },
     "step_labels": {
       "pre_snapshot": "Ögonblicksbild före återställning",
@@ -916,7 +918,7 @@
     "checkingUpdates": "Söker efter uppdateringar...",
     "updateAvailable": "Uppdatering tillgänglig: {{version}}",
     "viewRelease": "Visa version",
-    "upToDate": "Du är uppdaterad!",
+    "upToDate": "OpenCloudTouch är uppdaterat",
     "devBuild": "Egenbyggd version — uppdateringskontroll inaktiverad",
     "github": "GitHub",
     "externalLink": "(öppnas i en ny flik)",
@@ -985,7 +987,7 @@
   },
   "bugReport": {
     "downloading": "Laddar ner...",
-    "diagnosticsSuccess": "Diagnostik nedladdad! Bifoga .log.gz-filen till ditt GitHub-ärende.",
+    "diagnosticsSuccess": "Diagnostik nedladdad. Bifoga .log.gz-filen till ditt GitHub-ärende.",
     "diagnosticsFailed": "Kunde inte ladda ner diagnostik: {{error}}"
   },
   "diagnostics": {

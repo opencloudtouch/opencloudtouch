@@ -284,7 +284,7 @@
     "saving": "Opslaan...",
     "hint": "Het IP-adres staat in de bijbehorende app onder Instellingen → Info of in uw router.",
     "placeholder": "Voorbeeld:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "IP-adressen opgeslagen!"
+    "saved": "IP-adressen opgeslagen"
   },
   "multiroom": {
     "pageTitle": "Meerkamers zones",
@@ -299,8 +299,10 @@
     "noActiveZonesHint": "Selecteer minimaal 2 apparaten om een zone aan te maken.",
     "editTitle": "Zone bewerken: {{name}}",
     "newTitle": "Nieuwe zone aanmaken",
-    "selectedCount": "{{count}} apparaat(en) geselecteerd",
-    "selectedCountMin": "{{count}} apparaat(en) geselecteerd (minimaal 2 vereist)",
+    "selectedCount_one": "{{count}} apparaat geselecteerd",
+    "selectedCount_other": "{{count}} apparaten geselecteerd",
+    "selectedCountMin_one": "{{count}} apparaat geselecteerd (minimaal 2 vereist)",
+    "selectedCountMin_other": "{{count}} apparaten geselecteerd (minimaal 2 vereist)",
     "infoTitle": "Meerkamers notities",
     "infoItem1": "Het eerste geselecteerde apparaat wordt automatisch de master",
     "infoItem2": "Klik op ★ om een ander apparaat als master in te stellen",
@@ -384,7 +386,7 @@
       "step2": {
         "title": "USB-stick voorbereiden",
         "description": "Formatteer een USB-stick en maak het configuratiebestand aan.",
-        "warning": "De USB-stick wordt volledig gewist! Maak eerst een back-up van alle gegevens.",
+        "warning": "De USB-stick wordt volledig gewist. Maak eerst een back-up van de gegevens.",
         "nextDisabled": "Vink alle stappen hierboven aan om door te gaan.",
         "deviceNeeds": "Uw apparaat vereist:",
         "model": "Model:",
@@ -432,7 +434,7 @@
       "step3": {
         "title": "Apparaat herstarten",
         "description": "Steek de USB-stick in en herstart het apparaat.",
-        "warning": "Verwijder de USB-stick NIET tijdens het herstarten!",
+        "warning": "Laat de USB-stick tijdens het herstarten zitten.",
         "sectionInstructions": "Instructies",
         "instructionStep1": "USB-stick invoegen",
         "instructionStep1Desc": "Steek de voorbereide USB-stick in het apparaat.",
@@ -449,7 +451,7 @@
         "statusWaitingHint": "Automatische controle over 30 seconden",
         "statusChecking": "SSH-verbinding controleren...",
         "statusCheckingDevice": "Apparaat:",
-        "statusAvailable": "SSH beschikbaar!",
+        "statusAvailable": "SSH beschikbaar",
         "statusAvailableHint": "Het apparaat is klaar voor configuratie.",
         "statusError": "Poorten niet bereikbaar",
         "btnCheckNow": "Nu controleren",
@@ -482,7 +484,7 @@
       "step4": {
         "title": "Back-up maken",
         "description": "Maak een volledige back-up van het apparaat.",
-        "warning": "Een back-up is VERPLICHT! Zonder back-up kunt u het apparaat NIET herstellen als er problemen optreden.",
+        "warning": "Een back-up is nodig. Alleen daarmee kan het apparaat bij problemen worden hersteld.",
         "sectionTitle": "Volledige back-up maken",
         "backupInfo": "Van alle partities wordt een back-up gemaakt: RootFS (~141 MB), Persistent (~10 KB) en Update (~1 MB).",
         "btnCreate": "Back-up maken",
@@ -491,7 +493,7 @@
         "progressMessage": "Back-up maken voor {{device}}",
         "progressNote": "Dit kan tot 10 minuten duren...",
         "errorTitle": "Back-up mislukt",
-        "successTitle": "Back-up succesvol gemaakt!",
+        "successTitle": "Back-up gemaakt",
         "successHint": "De back-ups zijn naar uw USB-stick geschreven. Verwijder de stick na de wizard — hij bevat uw herstelbestanden.",
         "filesTitle": "Opgeslagen bestanden (op USB-stick):",
         "totalLabel": "Totaal:",
@@ -508,7 +510,7 @@
         "nextDisabledDetecting": "Strategie detecteren...",
         "nextDisabledApply": "Pas eerst de configuratie succesvol toe.",
         "detecting": "Installatiesstrategie detecteren...",
-        "proxySuccessTitle": "HTTPS reverse proxy gedetecteerd!",
+        "proxySuccessTitle": "HTTPS-reverse-proxy gedetecteerd",
         "strategyLabel": "Strategie:",
         "strategyValue": "Alleen /etc/hosts wijzigen (DNS-omleiding)",
         "bmxLabel": "BMX-URL:",
@@ -534,7 +536,7 @@
         "btnApplying": "Toepassen...",
         "btnShowChanges": "▶ Wijzigingen tonen",
         "btnHideChanges": "▼ Wijzigingen verbergen",
-        "successTitle": "Configuratie succesvol toegepast!",
+        "successTitle": "Configuratie gewijzigd",
         "oldUrl": "Oude URL:",
         "newUrl": "Nieuwe URL:",
         "backupLabel": "Back-up:",
@@ -542,9 +544,9 @@
         "dnsWarningTitle": "DNS-waarschuwing",
         "octUnreachableTitle": "Server onbereikbaar",
         "dnsUnresolvable": "Deze hostnaam kon niet worden opgelost via DNS. De luidspreker kan mogelijk uw server niet bereiken.",
-        "dnsMismatch": "Hostname resolved to {{resolved}}, but the expected server IP is {{expected}}. This mismatch may cause connection issues.",
-        "dnsProceed": "Proceed anyway",
-        "dnsCheckFailed": "DNS validation could not be performed."
+        "dnsMismatch": "De hostnaam verwijst naar {{resolved}}, maar het verwachte server-IP is {{expected}}. Dit verschil kan verbindingsproblemen veroorzaken.",
+        "dnsProceed": "Toch doorgaan",
+        "dnsCheckFailed": "De DNS-controle kon niet worden uitgevoerd."
       },
       "step6": {
         "title": "Hosts-bestand wijzigen",
@@ -564,7 +566,7 @@
         "btnModifyAgain": "Hosts-bestand opnieuw wijzigen",
         "btnModifying": "Hosts-bestand wijzigen...",
         "errorTitle": "Wijziging mislukt",
-        "successTitle": "Hosts-bestand succesvol gewijzigd!",
+        "successTitle": "Hosts-bestand gewijzigd",
         "changedEntries": "Gewijzigde vermeldingen:",
         "backupLabel": "Back-up:",
         "btnShowChanges": "▶ Wijzigingen tonen",
@@ -580,7 +582,7 @@
         "btnPatchAgain": "NTP-server opnieuw toepassen",
         "btnPatching": "Toepassen...",
         "errorTitle": "NTP-patch mislukt",
-        "successTitle": "NTP-server bijgewerkt!",
+        "successTitle": "NTP-server bijgewerkt",
         "nextDisabled": "Pas eerst de NTP-server toe."
       },
       "step8": {
@@ -632,7 +634,7 @@
         "resultsTitle": "Testresultaten",
         "domainInternetRadio": "Internetradio",
         "domainStreaming": "Streamingdiensten",
-        "allPassedTitle": "Alle tests geslaagd!",
+        "allPassedTitle": "Alle tests geslaagd",
         "allPassedMessage": "Uw apparaat is klaar voor gebruik.",
         "someFailedTitle": "Sommige tests zijn mislukt",
         "someFailedMessage": "DNS-wijzigingen zijn mogelijk nog niet actief. Probeer de volgende stappen:",
@@ -722,7 +724,7 @@
       "title": "Zoeken naar back-ups",
       "description": "USB-stick doorzoeken op back-upbestanden...",
       "scanning": "USB-stick scannen...",
-      "error": "Scan failed: {{message}}",
+      "error": "Zoeken mislukt: {{message}}",
       "no_usb": "Geen USB-stick gedetecteerd. Steek de USB-stick in en probeer opnieuw.",
       "legacy": "verouderd",
       "groupLabel": "Back-up om te herstellen",
@@ -741,7 +743,7 @@
       "title": "Apparaat herstellen",
       "description": "Alle OCT-aanpassingen ongedaan maken...",
       "running": "Herstel bezig...",
-      "error": "Restore failed: {{message}}",
+      "error": "Herstellen mislukt: {{message}}",
       "continue": "Doorgaan",
       "running_hint": "Dit kan enkele minuten duren (meestal 8 tot 9). Laat deze pagina open en koppel het apparaat niet los.",
       "running_warning": "Herstart het apparaat niet en haal de stroom er niet af tijdens het herstel.",
@@ -777,7 +779,7 @@
       "skipped": "Overgeslagen",
       "failed": "Mislukt",
       "note": "Het apparaat is nu in de oorspronkelijke staat. Je kunt het veilig loskoppelen.",
-      "done": "Done"
+      "done": "Klaar"
     },
     "step_labels": {
       "pre_snapshot": "Snapshot vóór het herstel",
@@ -916,7 +918,7 @@
     "checkingUpdates": "Controleren op updates...",
     "updateAvailable": "Update beschikbaar: {{version}}",
     "viewRelease": "Release bekijken",
-    "upToDate": "Je bent up-to-date!",
+    "upToDate": "OpenCloudTouch is up-to-date",
     "devBuild": "Zelfgebouwde versie — updatecontrole uitgeschakeld",
     "github": "GitHub",
     "externalLink": "(opent in een nieuw tabblad)",
@@ -985,7 +987,7 @@
   },
   "bugReport": {
     "downloading": "Downloaden...",
-    "diagnosticsSuccess": "Diagnostiek gedownload! Voeg het .log.gz-bestand toe aan uw GitHub-issue.",
+    "diagnosticsSuccess": "Diagnostiek gedownload. Voeg het .log.gz-bestand toe aan uw GitHub-issue.",
     "diagnosticsFailed": "Diagnostiek downloaden mislukt: {{error}}"
   },
   "diagnostics": {

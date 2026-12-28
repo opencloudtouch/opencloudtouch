@@ -263,7 +263,7 @@ describe("RestoreExecution", () => {
     render(ui);
     expect(mockRestore).toHaveBeenCalledTimes(1);
     // the result as it was left, with the log open and a promise that nothing runs again
-    expect(screen.getByText("Restore Complete")).toBeInTheDocument();
+    expect(screen.getByText("Restore complete")).toBeInTheDocument();
     expect(screen.getByText(/Going back does not run anything again/)).toBeInTheDocument();
     expect(screen.getByText("Log (1)").closest("details")).toHaveAttribute("open");
     fireEvent.click(screen.getByRole("button", { name: /continue/i }));

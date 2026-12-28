@@ -284,7 +284,7 @@
     "saving": "Salvando...",
     "hint": "O endereço IP pode ser encontrado no aplicativo associado em Configurações → Info ou no seu roteador.",
     "placeholder": "Exemplo:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "Endereços IP salvos!"
+    "saved": "Endereços IP salvos"
   },
   "multiroom": {
     "pageTitle": "Zonas multissala",
@@ -299,8 +299,10 @@
     "noActiveZonesHint": "Selecione pelo menos 2 dispositivos para criar uma zona.",
     "editTitle": "Editar zona: {{name}}",
     "newTitle": "Criar nova zona",
-    "selectedCount": "{{count}} dispositivo(s) selecionado(s)",
-    "selectedCountMin": "{{count}} dispositivo(s) selecionado(s) (mínimo 2 necessários)",
+    "selectedCount_one": "{{count}} dispositivo selecionado",
+    "selectedCount_other": "{{count}} dispositivos selecionados",
+    "selectedCountMin_one": "{{count}} dispositivo selecionado (mínimo de 2)",
+    "selectedCountMin_other": "{{count}} dispositivos selecionados (mínimo de 2)",
     "infoTitle": "Notas sobre multissala",
     "infoItem1": "O primeiro dispositivo selecionado se torna automaticamente o mestre",
     "infoItem2": "Clique em ★ para definir outro dispositivo como mestre",
@@ -384,7 +386,7 @@
       "step2": {
         "title": "Preparar pendrive",
         "description": "Formate um pendrive e crie o arquivo de configuração.",
-        "warning": "O pendrive será completamente apagado! Faça backup de todos os dados primeiro.",
+        "warning": "O pendrive será apagado por completo. Faça antes um backup dos dados.",
         "nextDisabled": "Marque todas as etapas acima para continuar.",
         "deviceNeeds": "Seu dispositivo requer:",
         "model": "Modelo:",
@@ -432,7 +434,7 @@
       "step3": {
         "title": "Reiniciar o dispositivo",
         "description": "Insira o pendrive e reinicie o dispositivo.",
-        "warning": "NÃO remova o pendrive durante o reinício!",
+        "warning": "Deixe o pendrive conectado durante o reinício.",
         "sectionInstructions": "Instruções",
         "instructionStep1": "Inserir pendrive",
         "instructionStep1Desc": "Insira o pendrive preparado no dispositivo.",
@@ -449,7 +451,7 @@
         "statusWaitingHint": "Verificação automática em 30 segundos",
         "statusChecking": "Verificando conexão SSH...",
         "statusCheckingDevice": "Dispositivo:",
-        "statusAvailable": "SSH disponível!",
+        "statusAvailable": "SSH disponível",
         "statusAvailableHint": "O dispositivo está pronto para configuração.",
         "statusError": "Portas não acessíveis",
         "btnCheckNow": "Verificar agora",
@@ -482,7 +484,7 @@
       "step4": {
         "title": "Criar backup",
         "description": "Crie um backup completo do dispositivo.",
-        "warning": "Um backup é OBRIGATÓRIO! Sem backup você NÃO pode restaurar o dispositivo se houver problemas.",
+        "warning": "É necessário um backup. Só com ele é possível restaurar o dispositivo em caso de problemas.",
         "sectionTitle": "Criar backup completo",
         "backupInfo": "Backup de todas as partições: RootFS (~141 MB), Persistent (~10 KB) e Update (~1 MB).",
         "btnCreate": "Criar backup",
@@ -491,7 +493,7 @@
         "progressMessage": "Criando backup para {{device}}",
         "progressNote": "Isso pode levar até 10 minutos...",
         "errorTitle": "Backup falhou",
-        "successTitle": "Backup criado com sucesso!",
+        "successTitle": "Backup criado",
         "successHint": "Os backups foram gravados no seu pendrive. Remova o pendrive após o assistente — ele contém seus arquivos de recuperação.",
         "filesTitle": "Arquivos salvos (no pendrive):",
         "totalLabel": "Total:",
@@ -508,7 +510,7 @@
         "nextDisabledDetecting": "Detectando estratégia...",
         "nextDisabledApply": "Primeiro aplique a configuração com sucesso.",
         "detecting": "Detectando estratégia de configuração...",
-        "proxySuccessTitle": "Proxy reverso HTTPS detectado!",
+        "proxySuccessTitle": "Proxy reverso HTTPS detectado",
         "strategyLabel": "Estratégia:",
         "strategyValue": "Alterar apenas /etc/hosts (redirecionamento DNS)",
         "bmxLabel": "URL do BMX:",
@@ -534,7 +536,7 @@
         "btnApplying": "Aplicando...",
         "btnShowChanges": "▶ Mostrar alterações",
         "btnHideChanges": "▼ Ocultar alterações",
-        "successTitle": "Configuração aplicada com sucesso!",
+        "successTitle": "Configuração alterada",
         "oldUrl": "URL antiga:",
         "newUrl": "Nova URL:",
         "backupLabel": "Backup:",
@@ -542,9 +544,9 @@
         "dnsWarningTitle": "Aviso DNS",
         "octUnreachableTitle": "Servidor inacessível",
         "dnsUnresolvable": "Este hostname não pôde ser resolvido via DNS. O alto-falante pode não conseguir acessar seu servidor.",
-        "dnsMismatch": "Hostname resolved to {{resolved}}, but the expected server IP is {{expected}}. This mismatch may cause connection issues.",
-        "dnsProceed": "Proceed anyway",
-        "dnsCheckFailed": "DNS validation could not be performed."
+        "dnsMismatch": "O nome do host leva a {{resolved}}, mas o IP esperado do servidor é {{expected}}. Essa diferença pode causar problemas de conexão.",
+        "dnsProceed": "Continuar mesmo assim",
+        "dnsCheckFailed": "Não foi possível fazer a verificação de DNS."
       },
       "step6": {
         "title": "Modificar arquivo hosts",
@@ -564,7 +566,7 @@
         "btnModifyAgain": "Modificar arquivo hosts novamente",
         "btnModifying": "Modificando arquivo hosts...",
         "errorTitle": "Modificação falhou",
-        "successTitle": "Arquivo hosts modificado com sucesso!",
+        "successTitle": "Arquivo hosts alterado",
         "changedEntries": "Entradas modificadas:",
         "backupLabel": "Backup:",
         "btnShowChanges": "▶ Mostrar alterações",
@@ -580,7 +582,7 @@
         "btnPatchAgain": "Aplicar servidor NTP novamente",
         "btnPatching": "Aplicando...",
         "errorTitle": "Falha no patch NTP",
-        "successTitle": "Servidor NTP atualizado!",
+        "successTitle": "Servidor NTP atualizado",
         "nextDisabled": "Por favor, aplique o servidor NTP primeiro."
       },
       "step8": {
@@ -632,7 +634,7 @@
         "resultsTitle": "Resultados dos testes",
         "domainInternetRadio": "Rádio via Internet",
         "domainStreaming": "Serviços de streaming",
-        "allPassedTitle": "Todos os testes passaram!",
+        "allPassedTitle": "Todos os testes passaram",
         "allPassedMessage": "Seu dispositivo está pronto para uso.",
         "someFailedTitle": "Alguns testes falharam",
         "someFailedMessage": "As alterações de DNS podem ainda não estar ativas. Tente os seguintes passos:",
@@ -722,7 +724,7 @@
       "title": "Procurando backups",
       "description": "Procurando arquivos de backup no pen drive...",
       "scanning": "Escaneando pen drive...",
-      "error": "Scan failed: {{message}}",
+      "error": "A busca falhou: {{message}}",
       "no_usb": "Nenhum pen drive detectado. Insira o pen drive e tente novamente.",
       "legacy": "legado",
       "groupLabel": "Backup para restaurar",
@@ -741,7 +743,7 @@
       "title": "Restaurando dispositivo",
       "description": "Desfazendo todas as modificações do OCT...",
       "running": "Restauração em andamento...",
-      "error": "Restore failed: {{message}}",
+      "error": "A restauração falhou: {{message}}",
       "continue": "Continuar",
       "running_hint": "Isso pode levar vários minutos (geralmente 8 a 9). Mantenha esta página aberta e não desconecte o dispositivo.",
       "running_warning": "Não reinicie o dispositivo nem desligue a energia enquanto a restauração está em andamento.",
@@ -777,7 +779,7 @@
       "skipped": "Ignorado",
       "failed": "Falhou",
       "note": "O dispositivo está agora em seu estado original. Você pode desconectá-lo com segurança.",
-      "done": "Done"
+      "done": "Concluído"
     },
     "step_labels": {
       "pre_snapshot": "Snapshot pré-restauração",
@@ -916,7 +918,7 @@
     "checkingUpdates": "Verificando atualizações...",
     "updateAvailable": "Atualização disponível: {{version}}",
     "viewRelease": "Ver lançamento",
-    "upToDate": "Você está atualizado!",
+    "upToDate": "O OpenCloudTouch está atualizado",
     "devBuild": "Versão compilada localmente — verificação de atualizações desativada",
     "github": "GitHub",
     "externalLink": "(abre em uma nova aba)",
@@ -985,7 +987,7 @@
   },
   "bugReport": {
     "downloading": "Baixando...",
-    "diagnosticsSuccess": "Diagnósticos baixados! Anexe o arquivo .log.gz à sua issue no GitHub.",
+    "diagnosticsSuccess": "Diagnósticos baixados. Anexe o arquivo .log.gz à sua issue no GitHub.",
     "diagnosticsFailed": "Falha ao baixar diagnósticos: {{error}}"
   },
   "diagnostics": {

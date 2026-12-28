@@ -1,7 +1,7 @@
 /// <reference types="node" />
 /**
- * Real hardware: the full setup wizard in the browser, from the USB step to "Alle Checks
- * bestanden!" (GAP-01, GAP-02, GAP-03, GAP-04, Milestone 2 findings a/b; re-test guide T03-T07).
+ * Real hardware: the full setup wizard in the browser, from the USB step to "Alle Prüfungen
+ * bestanden" (GAP-01, GAP-02, GAP-03, GAP-04, Milestone 2 findings a/b; re-test guide T03-T07).
  *
  * Local only (playwright.hardware.config.ts, npm run test:hw:pw). Opt-in, because it rewrites
  * the speaker's override, /etc/hosts and NTP list and reboots it: skips without CYPRESS_OCT_URL,
@@ -99,7 +99,7 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
     await page.getByRole("button", { name: "Weiter" }).click();
     // 2 SSH
     await page.getByRole("button", { name: "Jetzt prüfen" }).click();
-    await expect(page.getByText("SSH verfügbar!")).toBeVisible({ timeout: 60000 });
+    await expect(page.getByText("SSH verfügbar", { exact: true })).toBeVisible({ timeout: 60000 });
     await page.getByRole("button", { name: "Nicht dauerhaft halten" }).click();
     await page.getByRole("button", { name: "Weiter" }).click();
     // 3 Backup on USB: skipped, the backup above covers it
@@ -149,7 +149,7 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
     );
     await request.put(`${oct}/api/devices/${deviceId}/volume`, { data: { level: 1 } });
     await page.getByRole("button", { name: "Vollständige Überprüfung starten" }).click();
-    await expect(page.getByText("Alle Checks bestanden!")).toBeVisible({ timeout: 120000 });
+    await expect(page.getByText("Alle Prüfungen bestanden")).toBeVisible({ timeout: 120000 });
     // WizardPairing (T82): the result says what is true: the speaker wrote its own files
     await expect(page.getByText(/^„.*“ ist an OCT gekoppelt$/)).toBeVisible();
     await expect(page.getByText("Der Lautsprecher hat seine Dateien geschrieben.")).toBeVisible();

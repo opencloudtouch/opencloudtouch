@@ -274,11 +274,11 @@ describe("Settings Page", () => {
     renderWithProviders(<Settings />);
 
     await waitFor(() => {
-      expect(screen.getByText("Find Devices")).toBeInTheDocument();
+      expect(screen.getByText("Find devices")).toBeInTheDocument();
     });
 
-    expect(screen.getByText("Automatic Search")).toBeInTheDocument();
-    expect(screen.getByText("Manual IP Address")).toBeInTheDocument();
+    expect(screen.getByText("Automatic search")).toBeInTheDocument();
+    expect(screen.getByText("Manual IP address")).toBeInTheDocument();
   });
 
   it("rejects empty IP input", async () => {
@@ -447,10 +447,10 @@ describe("Settings Page", () => {
     renderWithProviders(<Settings />);
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Scan Now" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Scan now" })).toBeInTheDocument();
     });
 
-    expect(screen.getByRole("button", { name: "Scan Now" })).not.toBeDisabled();
+    expect(screen.getByRole("button", { name: "Scan now" })).not.toBeDisabled();
   });
 
   it("shows manual IP fallback description", async () => {

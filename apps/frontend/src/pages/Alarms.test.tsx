@@ -116,7 +116,7 @@ describe("Alarms", () => {
     const item = await screen.findByTestId("alarm-item");
     const speakers = within(within(item).getByTestId("alarm-speakers")).getAllByRole("listitem");
     expect(speakers.map((s) => s.textContent)).toEqual(["Kitchen", "Bath"]);
-    expect(within(item).getByTestId("alarm-facts")).toHaveTextContent("Preset No. 2 · per speaker");
+    expect(within(item).getByTestId("alarm-facts")).toHaveTextContent("Preset no. 2 · per speaker");
   });
 
   it("names the result per speaker when not every speaker played", async () => {

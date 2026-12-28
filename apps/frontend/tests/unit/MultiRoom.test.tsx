@@ -152,7 +152,7 @@ describe("MultiRoom - Zone Creation", () => {
   test("should show empty device grid when no devices available", () => {
     render(<MultiRoom devices={[]} />);
 
-    expect(screen.getByText(/Multi-Room Zones/i)).toBeInTheDocument();
+    expect(screen.getByText(/Multi-room zones/i)).toBeInTheDocument();
     expect(screen.getByText(/Create New Zone/i)).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   });
@@ -174,11 +174,11 @@ describe("MultiRoom - Zone Creation", () => {
 
     await user.click(checkboxes[0]!);
     expect(checkboxes[0]).toBeChecked();
-    expect(screen.getByText(/1 device\(s\) selected/i)).toBeInTheDocument();
+    expect(screen.getByText(/1 device selected/i)).toBeInTheDocument();
 
     await user.click(checkboxes[1]!);
     expect(checkboxes[1]).toBeChecked();
-    expect(screen.getByText(/2 device\(s\) selected/i)).toBeInTheDocument();
+    expect(screen.getByText(/2 devices selected/i)).toBeInTheDocument();
   });
 
   test("should disable create button when less than 2 devices selected", async () => {
@@ -190,7 +190,7 @@ describe("MultiRoom - Zone Creation", () => {
 
     await waitFor(() => {
       expect(screen.getByText(/at least 2 required/i)).toBeInTheDocument();
-      const createButton = screen.getByRole("button", { name: /Create Zone/i });
+      const createButton = screen.getByRole("button", { name: /Create zone/i });
       expect(createButton).toBeDisabled();
     });
   });
@@ -203,7 +203,7 @@ describe("MultiRoom - Zone Creation", () => {
     await user.click(checkboxes[0]!);
     await user.click(checkboxes[1]!);
 
-    const createButton = screen.getByRole("button", { name: /Create Zone/i });
+    const createButton = screen.getByRole("button", { name: /Create zone/i });
     expect(createButton).toBeEnabled();
 
     await user.click(createButton);
@@ -219,7 +219,7 @@ describe("MultiRoom - Zone Creation", () => {
     const checkboxes = screen.getAllByRole("checkbox");
     await user.click(checkboxes[0]!);
     await user.click(checkboxes[1]!);
-    await user.click(screen.getByRole("button", { name: /Create Zone/i }));
+    await user.click(screen.getByRole("button", { name: /Create zone/i }));
 
     await waitFor(() =>
       expect(mockShowToast).toHaveBeenCalledWith("Zone could not be created", "error")
@@ -241,7 +241,7 @@ describe("MultiRoom - Zone Creation", () => {
 
     await user.click(checkboxes[0]!);
     expect(checkboxes[0]).not.toBeChecked();
-    expect(screen.queryByText(/device\(s\) selected/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/devices? selected/i)).not.toBeInTheDocument();
   });
 
   test("should clear selection after successful zone creation", async () => {
@@ -252,13 +252,13 @@ describe("MultiRoom - Zone Creation", () => {
     await user.click(checkboxes[2]!);
     await user.click(checkboxes[3]!);
 
-    const createButton = screen.getByRole("button", { name: /Create Zone/i });
+    const createButton = screen.getByRole("button", { name: /Create zone/i });
     await user.click(createButton);
 
     await waitFor(() => {
       expect(checkboxes[2]).not.toBeChecked();
       expect(checkboxes[3]).not.toBeChecked();
-      expect(screen.queryByText(/device\(s\) selected/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/devices? selected/i)).not.toBeInTheDocument();
     });
   });
 });
@@ -272,7 +272,7 @@ describe("MultiRoom - Zone Display", () => {
   test("should display existing zones with master and slaves", () => {
     render(<MultiRoom devices={mockDevices} />);
 
-    expect(screen.getByText(/Active Zones/i)).toBeInTheDocument();
+    expect(screen.getByText(/Active zones/i)).toBeInTheDocument();
     const masterBadges = screen.getAllByText("Master");
     expect(masterBadges.length).toBeGreaterThan(0);
     const slaveBadges = screen.getAllByText("Slave");
@@ -353,7 +353,7 @@ describe("MultiRoom - Zone Management", () => {
 
     await waitFor(() => {
       expect(screen.getByText(/Edit zone/i)).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: /Update Zone/i })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Update zone/i })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /Cancel/i })).toBeInTheDocument();
     });
   });
@@ -366,7 +366,7 @@ describe("MultiRoom - Zone Management", () => {
 
     await user.click(screen.getByRole("button", { name: /Edit/i }));
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: /Update Zone/i })).toBeInTheDocument()
+      expect(screen.getByRole("button", { name: /Update zone/i })).toBeInTheDocument()
     );
     for (const box of screen.getAllByRole("checkbox")) {
       if (!(box as HTMLInputElement).checked && !(box as HTMLInputElement).disabled)
@@ -382,7 +382,7 @@ describe("MultiRoom - Zone Management", () => {
         break;
       }
     }
-    await user.click(screen.getByRole("button", { name: /Update Zone/i }));
+    await user.click(screen.getByRole("button", { name: /Update zone/i }));
 
     await waitFor(() =>
       expect(mockShowToast).toHaveBeenCalledWith("Zone could not be updated", "error")
@@ -394,7 +394,7 @@ describe("MultiRoom - Zone Management", () => {
     render(<MultiRoom devices={mockDevices} />);
 
     // ST10-001 and ST30-002 are in zone → In Zone badge
-    const inZoneBadges = screen.getAllByText("In Zone");
+    const inZoneBadges = screen.getAllByText("In zone");
     expect(inZoneBadges.length).toBeGreaterThan(0);
   });
 });
@@ -417,7 +417,7 @@ describe("MultiRoom - Master Selection (STORY-1011)", () => {
     await user.click(setMasterBtn);
 
     // Now create zone - ST30-002 should be first (master)
-    const createButton = screen.getByRole("button", { name: /Create Zone/i });
+    const createButton = screen.getByRole("button", { name: /Create zone/i });
     await user.click(createButton);
 
     expect(mockCreateZone).toHaveBeenCalledWith("ST30-002", ["ST10-001"]);
@@ -510,7 +510,7 @@ describe("MultiRoom - User Guidance", () => {
   test("should display info box with multi-room hints", () => {
     render(<MultiRoom devices={mockDevices} />);
 
-    expect(screen.getByText(/Multi-Room Notes/i)).toBeInTheDocument();
+    expect(screen.getByText(/Multi-room notes/i)).toBeInTheDocument();
     expect(
       screen.getByText(/first selected device automatically becomes the master/i)
     ).toBeInTheDocument();
@@ -533,7 +533,7 @@ describe("MultiRoom - Toast Notifications (STORY-1008)", () => {
     await user.click(checkboxes[0]!);
     await user.click(checkboxes[1]!);
 
-    const createButton = screen.getByRole("button", { name: /Create Zone/i });
+    const createButton = screen.getByRole("button", { name: /Create zone/i });
     await user.click(createButton);
 
     await waitFor(() => {
@@ -550,7 +550,7 @@ describe("MultiRoom - Toast Notifications (STORY-1008)", () => {
     await user.click(checkboxes[0]!);
     await user.click(checkboxes[1]!);
 
-    const createButton = screen.getByRole("button", { name: /Create Zone/i });
+    const createButton = screen.getByRole("button", { name: /Create zone/i });
     await user.click(createButton);
 
     await waitFor(() => {
@@ -601,10 +601,10 @@ describe("MultiRoom - 5+ Device Zone Display", () => {
     }
 
     await waitFor(() => {
-      expect(screen.getByText(/5 device\(s\) selected/i)).toBeInTheDocument();
+      expect(screen.getByText(/5 devices selected/i)).toBeInTheDocument();
     });
 
-    const createButton = screen.getByRole("button", { name: /Create Zone/i });
+    const createButton = screen.getByRole("button", { name: /Create zone/i });
     expect(createButton).toBeEnabled();
 
     await user.click(createButton);

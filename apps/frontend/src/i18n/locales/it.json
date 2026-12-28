@@ -284,7 +284,7 @@
     "saving": "Salvataggio...",
     "hint": "L'indirizzo IP si trova nell'app associata in Impostazioni → Informazioni o nel proprio router.",
     "placeholder": "Esempio:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "Indirizzi IP salvati!"
+    "saved": "Indirizzi IP salvati"
   },
   "multiroom": {
     "pageTitle": "Zone multi-stanza",
@@ -299,8 +299,10 @@
     "noActiveZonesHint": "Seleziona almeno 2 dispositivi per creare una zona.",
     "editTitle": "Modifica zona: {{name}}",
     "newTitle": "Crea nuova zona",
-    "selectedCount": "{{count}} dispositivo/i selezionato/i",
-    "selectedCountMin": "{{count}} dispositivo/i selezionato/i (richiesti almeno 2)",
+    "selectedCount_one": "{{count}} dispositivo selezionato",
+    "selectedCount_other": "{{count}} dispositivi selezionati",
+    "selectedCountMin_one": "{{count}} dispositivo selezionato (richiesti almeno 2)",
+    "selectedCountMin_other": "{{count}} dispositivi selezionati (richiesti almeno 2)",
     "infoTitle": "Note multi-stanza",
     "infoItem1": "Il primo dispositivo selezionato diventa automaticamente il master",
     "infoItem2": "Clicca su ★ per impostare un altro dispositivo come master",
@@ -384,7 +386,7 @@
       "step2": {
         "title": "Preparare la chiavetta USB",
         "description": "Formattare una chiavetta USB e creare il file di configurazione.",
-        "warning": "La chiavetta USB verrà completamente cancellata! Salvare i dati prima.",
+        "warning": "La chiavetta USB verrà cancellata completamente. Salvare prima i dati.",
         "nextDisabled": "Spuntare tutti i passaggi sopra per continuare.",
         "deviceNeeds": "Il dispositivo richiede:",
         "model": "Modello:",
@@ -432,7 +434,7 @@
       "step3": {
         "title": "Riavviare il dispositivo",
         "description": "Inserire la chiavetta USB e riavviare il dispositivo.",
-        "warning": "NON rimuovere la chiavetta USB durante il riavvio!",
+        "warning": "Lasciare la chiavetta USB inserita durante il riavvio.",
         "sectionInstructions": "Istruzioni",
         "instructionStep1": "Inserire la chiavetta USB",
         "instructionStep1Desc": "Inserire la chiavetta USB preparata nel dispositivo.",
@@ -449,7 +451,7 @@
         "statusWaitingHint": "Verifica automatica tra 30 secondi",
         "statusChecking": "Verifica della connessione SSH...",
         "statusCheckingDevice": "Dispositivo:",
-        "statusAvailable": "SSH disponibile!",
+        "statusAvailable": "SSH disponibile",
         "statusAvailableHint": "Il dispositivo è pronto per la configurazione.",
         "statusError": "Porte non raggiungibili",
         "btnCheckNow": "Verifica ora",
@@ -482,7 +484,7 @@
       "step4": {
         "title": "Creare un backup",
         "description": "Creare un backup completo del dispositivo.",
-        "warning": "Un backup è OBBLIGATORIO! Senza backup NON è possibile ripristinare il dispositivo in caso di problemi.",
+        "warning": "È necessario un backup. Solo così è possibile ripristinare il dispositivo in caso di problemi.",
         "sectionTitle": "Creare un backup completo",
         "backupInfo": "Verranno salvate tutte le partizioni: RootFS (~141 MB), Persistent (~10 KB) e Update (~1 MB).",
         "btnCreate": "Crea backup",
@@ -491,7 +493,7 @@
         "progressMessage": "Creazione del backup per {{device}}",
         "progressNote": "Questa operazione può richiedere fino a 10 minuti...",
         "errorTitle": "Backup non riuscito",
-        "successTitle": "Backup creato con successo!",
+        "successTitle": "Backup creato",
         "successHint": "I backup sono stati scritti sulla chiavetta USB. Rimuovere la chiavetta dopo la procedura guidata — contiene i file di ripristino.",
         "filesTitle": "File salvati (sulla chiavetta USB):",
         "totalLabel": "Totale:",
@@ -508,7 +510,7 @@
         "nextDisabledDetecting": "Rilevamento della strategia in corso...",
         "nextDisabledApply": "Applicare prima la configurazione con successo.",
         "detecting": "Rilevamento della strategia di configurazione...",
-        "proxySuccessTitle": "Proxy inverso HTTPS rilevato!",
+        "proxySuccessTitle": "Proxy inverso HTTPS rilevato",
         "strategyLabel": "Strategia:",
         "strategyValue": "Modificare solo /etc/hosts (reindirizzamento DNS)",
         "bmxLabel": "URL BMX:",
@@ -534,7 +536,7 @@
         "btnApplying": "Applicazione in corso...",
         "btnShowChanges": "▶ Mostra modifiche",
         "btnHideChanges": "▼ Nascondi modifiche",
-        "successTitle": "Configurazione applicata con successo!",
+        "successTitle": "Configurazione modificata",
         "oldUrl": "URL precedente:",
         "newUrl": "Nuova URL:",
         "backupLabel": "Backup:",
@@ -542,9 +544,9 @@
         "dnsWarningTitle": "Avviso DNS",
         "octUnreachableTitle": "Server irraggiungibile",
         "dnsUnresolvable": "Questo hostname non è stato risolto tramite DNS. Lo speaker potrebbe non riuscire a raggiungere il server.",
-        "dnsMismatch": "Hostname resolved to {{resolved}}, but the expected server IP is {{expected}}. This mismatch may cause connection issues.",
-        "dnsProceed": "Proceed anyway",
-        "dnsCheckFailed": "DNS validation could not be performed."
+        "dnsMismatch": "Il nome host porta a {{resolved}}, ma l'IP attesa del server è {{expected}}. Questa differenza può causare problemi di connessione.",
+        "dnsProceed": "Continua comunque",
+        "dnsCheckFailed": "Non è stato possibile eseguire la verifica DNS."
       },
       "step6": {
         "title": "Modificare il file hosts",
@@ -564,7 +566,7 @@
         "btnModifyAgain": "Modifica di nuovo il file hosts",
         "btnModifying": "Modifica in corso...",
         "errorTitle": "Modifica non riuscita",
-        "successTitle": "File hosts modificato con successo!",
+        "successTitle": "File hosts modificato",
         "changedEntries": "Voci modificate:",
         "backupLabel": "Backup:",
         "btnShowChanges": "▶ Mostra modifiche",
@@ -580,7 +582,7 @@
         "btnPatchAgain": "Applica di nuovo il server NTP",
         "btnPatching": "Applicazione in corso...",
         "errorTitle": "Patch NTP fallita",
-        "successTitle": "Server NTP aggiornato!",
+        "successTitle": "Server NTP aggiornato",
         "nextDisabled": "Applica prima il server NTP."
       },
       "step8": {
@@ -632,7 +634,7 @@
         "resultsTitle": "Risultati dei test",
         "domainInternetRadio": "Radio Internet",
         "domainStreaming": "Servizi di streaming",
-        "allPassedTitle": "Tutti i test superati!",
+        "allPassedTitle": "Tutti i test superati",
         "allPassedMessage": "Il dispositivo è pronto per l'uso.",
         "someFailedTitle": "Alcuni test sono falliti",
         "someFailedMessage": "Le modifiche DNS potrebbero non essere ancora attive. Provare i seguenti passaggi:",
@@ -722,7 +724,7 @@
       "title": "Ricerca backup",
       "description": "Ricerca di file di backup sulla chiavetta USB...",
       "scanning": "Scansione chiavetta USB...",
-      "error": "Scan failed: {{message}}",
+      "error": "Ricerca non riuscita: {{message}}",
       "no_usb": "Nessuna chiavetta USB rilevata. Inserisci la chiavetta USB e riprova.",
       "legacy": "legacy",
       "groupLabel": "Backup da ripristinare",
@@ -741,7 +743,7 @@
       "title": "Ripristino del dispositivo",
       "description": "Annullamento di tutte le modifiche OCT...",
       "running": "Ripristino in corso...",
-      "error": "Restore failed: {{message}}",
+      "error": "Ripristino non riuscito: {{message}}",
       "continue": "Continua",
       "running_hint": "Può richiedere diversi minuti (di solito 8-9). Tieni aperta questa pagina e non scollegare il dispositivo.",
       "running_warning": "Non riavviare il dispositivo e non scollegarlo dall'alimentazione durante il ripristino.",
@@ -777,7 +779,7 @@
       "skipped": "Saltato",
       "failed": "Fallito",
       "note": "Il dispositivo è ora nel suo stato originale. Puoi scollegarlo in sicurezza.",
-      "done": "Done"
+      "done": "Fine"
     },
     "step_labels": {
       "pre_snapshot": "Snapshot prima del ripristino",
@@ -916,7 +918,7 @@
     "checkingUpdates": "Controllo aggiornamenti...",
     "updateAvailable": "Aggiornamento disponibile: {{version}}",
     "viewRelease": "Visualizza versione",
-    "upToDate": "Sei aggiornato!",
+    "upToDate": "OpenCloudTouch è aggiornato",
     "devBuild": "Versione compilata in proprio — controllo aggiornamenti disattivato",
     "github": "GitHub",
     "externalLink": "(si apre in una nuova scheda)",
@@ -985,7 +987,7 @@
   },
   "bugReport": {
     "downloading": "Download in corso...",
-    "diagnosticsSuccess": "Diagnostica scaricata! Allega il file .log.gz alla tua issue GitHub.",
+    "diagnosticsSuccess": "Diagnostica scaricata. Allega il file .log.gz alla tua issue GitHub.",
     "diagnosticsFailed": "Download diagnostica fallito: {{error}}"
   },
   "diagnostics": {

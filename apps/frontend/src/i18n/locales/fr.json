@@ -284,7 +284,7 @@
     "saving": "Enregistrement...",
     "hint": "Vous trouverez l'adresse IP dans l'application associée sous Paramètres → Infos ou dans votre routeur.",
     "placeholder": "Exemple :\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "Adresses IP enregistrées !"
+    "saved": "Adresses IP enregistrées"
   },
   "multiroom": {
     "pageTitle": "Zones multi-pièces",
@@ -299,8 +299,10 @@
     "noActiveZonesHint": "Sélectionnez au moins 2 appareils pour créer une zone.",
     "editTitle": "Modifier la zone : {{name}}",
     "newTitle": "Créer une nouvelle zone",
-    "selectedCount": "{{count}} appareil(s) sélectionné(s)",
-    "selectedCountMin": "{{count}} appareil(s) sélectionné(s) (au moins 2 requis)",
+    "selectedCount_one": "{{count}} appareil sélectionné",
+    "selectedCount_other": "{{count}} appareils sélectionnés",
+    "selectedCountMin_one": "{{count}} appareil sélectionné (au moins 2 requis)",
+    "selectedCountMin_other": "{{count}} appareils sélectionnés (au moins 2 requis)",
     "infoTitle": "Notes multi-pièces",
     "infoItem1": "Le premier appareil sélectionné devient automatiquement le maître",
     "infoItem2": "Cliquez sur ★ pour définir un autre appareil comme maître",
@@ -384,7 +386,7 @@
       "step2": {
         "title": "Préparer la clé USB",
         "description": "Formatez une clé USB et créez le fichier de configuration.",
-        "warning": "La clé USB sera entièrement effacée ! Sauvegardez vos données au préalable.",
+        "warning": "La clé USB sera entièrement effacée. Sauvegardez d'abord ses données.",
         "nextDisabled": "Veuillez cocher toutes les étapes ci-dessus pour continuer.",
         "deviceNeeds": "Votre appareil nécessite :",
         "model": "Modèle :",
@@ -432,7 +434,7 @@
       "step3": {
         "title": "Redémarrer l'appareil",
         "description": "Insérez la clé USB et redémarrez l'appareil.",
-        "warning": "NE retirez PAS la clé USB pendant le redémarrage !",
+        "warning": "Laissez la clé USB branchée pendant le redémarrage.",
         "sectionInstructions": "Instructions",
         "instructionStep1": "Insérer la clé USB",
         "instructionStep1Desc": "Insérez la clé USB préparée dans l'appareil.",
@@ -449,7 +451,7 @@
         "statusWaitingHint": "Vérification automatique dans 30 secondes",
         "statusChecking": "Vérification de la connexion SSH...",
         "statusCheckingDevice": "Appareil :",
-        "statusAvailable": "SSH disponible !",
+        "statusAvailable": "SSH disponible",
         "statusAvailableHint": "L'appareil est prêt pour la configuration.",
         "statusError": "Ports non accessibles",
         "btnCheckNow": "Vérifier maintenant",
@@ -482,7 +484,7 @@
       "step4": {
         "title": "Créer une sauvegarde",
         "description": "Créez une sauvegarde complète de l'appareil.",
-        "warning": "Une sauvegarde est OBLIGATOIRE ! Sans sauvegarde, vous NE POUVEZ PAS restaurer l'appareil en cas de problème.",
+        "warning": "Une sauvegarde est nécessaire. Elle seule permet de restaurer l'appareil en cas de problème.",
         "sectionTitle": "Créer une sauvegarde complète",
         "backupInfo": "Toutes les partitions seront sauvegardées : RootFS (~141 Mo), Persistent (~10 Ko) et Update (~1 Mo).",
         "btnCreate": "Créer la sauvegarde",
@@ -491,7 +493,7 @@
         "progressMessage": "Création de la sauvegarde pour {{device}}",
         "progressNote": "Cela peut prendre jusqu'à 10 minutes...",
         "errorTitle": "Échec de la sauvegarde",
-        "successTitle": "Sauvegarde créée avec succès !",
+        "successTitle": "Sauvegarde créée",
         "successHint": "Les sauvegardes ont été écrites sur votre clé USB. Retirez la clé après l'assistant — elle contient vos fichiers de restauration.",
         "filesTitle": "Fichiers sauvegardés (sur la clé USB) :",
         "totalLabel": "Total :",
@@ -508,7 +510,7 @@
         "nextDisabledDetecting": "Détection de la stratégie en cours...",
         "nextDisabledApply": "Veuillez d'abord appliquer la configuration avec succès.",
         "detecting": "Détection de la stratégie de configuration...",
-        "proxySuccessTitle": "Proxy inverse HTTPS détecté !",
+        "proxySuccessTitle": "Proxy inverse HTTPS détecté",
         "strategyLabel": "Stratégie :",
         "strategyValue": "Modifier uniquement /etc/hosts (redirection DNS)",
         "bmxLabel": "URL BMX :",
@@ -534,7 +536,7 @@
         "btnApplying": "Application en cours...",
         "btnShowChanges": "▶ Afficher les modifications",
         "btnHideChanges": "▼ Masquer les modifications",
-        "successTitle": "Configuration appliquée avec succès !",
+        "successTitle": "Configuration modifiée",
         "oldUrl": "Ancienne URL :",
         "newUrl": "Nouvelle URL :",
         "backupLabel": "Sauvegarde :",
@@ -542,9 +544,9 @@
         "dnsWarningTitle": "Avertissement DNS",
         "octUnreachableTitle": "Serveur inaccessible",
         "dnsUnresolvable": "Ce nom d'hôte n'a pas pu être résolu via DNS. Le haut-parleur pourrait ne pas pouvoir atteindre votre serveur.",
-        "dnsMismatch": "Hostname resolved to {{resolved}}, but the expected server IP is {{expected}}. This mismatch may cause connection issues.",
-        "dnsProceed": "Proceed anyway",
-        "dnsCheckFailed": "DNS validation could not be performed."
+        "dnsMismatch": "Le nom d'hôte mène à {{resolved}}, mais l'adresse IP attendue du serveur est {{expected}}. Cet écart peut causer des problèmes de connexion.",
+        "dnsProceed": "Continuer quand même",
+        "dnsCheckFailed": "La vérification DNS n'a pas pu être effectuée."
       },
       "step6": {
         "title": "Modifier le fichier hosts",
@@ -564,7 +566,7 @@
         "btnModifyAgain": "Modifier à nouveau le fichier hosts",
         "btnModifying": "Modification en cours...",
         "errorTitle": "Échec de la modification",
-        "successTitle": "Fichier hosts modifié avec succès !",
+        "successTitle": "Fichier hosts modifié",
         "changedEntries": "Entrées modifiées :",
         "backupLabel": "Sauvegarde :",
         "btnShowChanges": "▶ Afficher les modifications",
@@ -580,7 +582,7 @@
         "btnPatchAgain": "Appliquer à nouveau le serveur NTP",
         "btnPatching": "Application en cours...",
         "errorTitle": "Échec du patch NTP",
-        "successTitle": "Serveur NTP mis à jour !",
+        "successTitle": "Serveur NTP mis à jour",
         "nextDisabled": "Veuillez d'abord appliquer le serveur NTP."
       },
       "step8": {
@@ -632,7 +634,7 @@
         "resultsTitle": "Résultats des tests",
         "domainInternetRadio": "Radio Internet",
         "domainStreaming": "Services de streaming",
-        "allPassedTitle": "Tous les tests réussis !",
+        "allPassedTitle": "Tous les tests réussis",
         "allPassedMessage": "Votre appareil est prêt à l'emploi.",
         "someFailedTitle": "Certains tests ont échoué",
         "someFailedMessage": "Les changements DNS ne sont peut-être pas encore actifs. Essayez les étapes suivantes :",
@@ -722,7 +724,7 @@
       "title": "Recherche de sauvegardes",
       "description": "Recherche de fichiers de sauvegarde sur la clé USB...",
       "scanning": "Analyse de la clé USB...",
-      "error": "Scan failed: {{message}}",
+      "error": "La recherche a échoué : {{message}}",
       "no_usb": "Aucune clé USB détectée. Veuillez insérer la clé USB et réessayer.",
       "legacy": "ancien",
       "groupLabel": "Sauvegarde à restaurer",
@@ -741,7 +743,7 @@
       "title": "Restauration de l'appareil",
       "description": "Annulation de toutes les modifications OCT...",
       "running": "Restauration en cours...",
-      "error": "Restore failed: {{message}}",
+      "error": "La restauration a échoué : {{message}}",
       "continue": "Continuer",
       "running_hint": "Cela peut prendre plusieurs minutes (en général 8 à 9). Gardez cette page ouverte et ne débranchez pas l'appareil.",
       "running_warning": "Ne redémarrez pas l'appareil et ne le débranchez pas pendant la restauration.",
@@ -777,7 +779,7 @@
       "skipped": "Ignoré",
       "failed": "Échoué",
       "note": "L'appareil est maintenant dans son état d'origine. Vous pouvez le déconnecter en toute sécurité.",
-      "done": "Done"
+      "done": "Terminé"
     },
     "step_labels": {
       "pre_snapshot": "Instantané avant restauration",
@@ -916,7 +918,7 @@
     "checkingUpdates": "Vérification des mises à jour...",
     "updateAvailable": "Mise à jour disponible : {{version}}",
     "viewRelease": "Voir la version",
-    "upToDate": "Vous êtes à jour !",
+    "upToDate": "OpenCloudTouch est à jour",
     "devBuild": "Version auto-compilée — vérification des mises à jour désactivée",
     "github": "GitHub",
     "externalLink": "(s'ouvre dans un nouvel onglet)",
@@ -985,7 +987,7 @@
   },
   "bugReport": {
     "downloading": "Téléchargement...",
-    "diagnosticsSuccess": "Diagnostics téléchargés ! Joignez le fichier .log.gz à votre issue GitHub.",
+    "diagnosticsSuccess": "Diagnostics téléchargés. Joignez le fichier .log.gz à votre issue GitHub.",
     "diagnosticsFailed": "Échec du téléchargement des diagnostics : {{error}}"
   },
   "diagnostics": {
