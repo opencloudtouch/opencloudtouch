@@ -146,6 +146,28 @@ test("the sticky filter never covers the focused row (UA-020)", async ({ page })
   }
 });
 
+test("a scope of two lines keeps clear of the line under it with large text (UA-147)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await open(page, "de", DLNA);
+  await openPlayDialog(page);
+  await page.locator('[data-test="dlna-mode"]').press("Space");
+  await page.locator(".dsl-row button").first().click();
+  const chosen = page.locator('.dlb-filter button[aria-pressed="true"]');
+  await expect(chosen).toBeVisible();
+  for (const percent of [100, 125, 150, 200]) {
+    const room = await chosen.evaluate((button, size) => {
+      document.documentElement.style.fontSize = `${size}%`;
+      const text = document.createRange();
+      text.selectNodeContents(button);
+      return button.getBoundingClientRect().bottom - text.getBoundingClientRect().bottom;
+    }, percent);
+    // the line lies 7 to 9 px above the edge
+    expect(room, `font size ${percent} %`).toBeGreaterThan(9);
+  }
+});
+
 test("nothing of the list shows above the sticky filter (F-02)", async ({ page }) => {
   await page.setViewportSize({ width: 402, height: 740 });
   const folder = { id: "f", parent_id: "0", title: "Mixed", is_container: true };
