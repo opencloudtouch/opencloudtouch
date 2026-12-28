@@ -3385,7 +3385,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
-### T139–T198 — UI-Audit Dezember 2026
+### T139–T199 — UI-Audit Dezember 2026
 
 Die folgenden Testfälle gehören zum UI-Audit ([UI_AUDIT_2026-12.md](UI_AUDIT_2026-12.md)). Sie sind auf Englisch
 geschrieben (Sprachregel in `CLAUDE.md`). Ältere Testfälle, deren Ablauf sich dadurch ändert, tragen die Zeile „Geändert durch“.
@@ -4581,6 +4581,29 @@ Result: ☐ passed ☐ failed — Note: ______________________________
 - 1: neutral notice. 2: the result after about 3 s. 3: everything can be reached by scrolling. 4: no text leaves its button, the menu entries do not cover each other.
 
 **Automatic:** Hardware: none, no speaker involved.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T199 — Keyboard focus after Retry, a failed preset and a locked restart key
+
+| | |
+|---|---|
+| **What changed** | Retry in an error box of setup steps 3, 5 and 9 keeps the keyboard focus inside the step; "Continue with default" in step 5 moves it to the address field. A preset that fails to start keeps the focus on its play key. The restart key in the step header stays focusable while a step runs. |
+| **Old behaviour** | The focus fell to the start of the page after Retry, after a failed preset start and when a running step locked the restart key; a keyboard or screen reader user had to search for their place again. |
+
+**Steps**
+1. Setup step 3: stop the OCT server for a moment so saving the SSH choice fails, start it again, press Tab to Retry and press Enter.
+2. Setup step 5: block the network detection (stop the OCT server while the step opens), then press Retry with the keyboard; repeat and choose "Continue with default".
+3. Setup step 9: stop the OCT server, press "To the speakers", start it again, press Retry with the keyboard.
+4. Speaker page: put a preset on a station that does not answer, press its play key with Enter and wait for "Could not start".
+5. Setup step 3: Tab to "Reboot device" in the header and wait for the automatic SSH check after 30 s.
+
+**Expected**
+- 1–3: after Enter the next Tab lands on a control of the same step, not on the menu at the top. In 2, after "Continue with default" the address field has the focus.
+- 4: the play key keeps the focus; a screen reader reads the reason with it.
+- 5: the key stays focused and is announced as unavailable; pressing it opens nothing.
+
+**Automatic:** Unit tests in `WizardSteps3to8.test.tsx`, `Step5DnsValidation.test.tsx`, `PresetRow.test.tsx`, `DeviceInfoHeader.test.tsx`. Hardware: steps 4 and 5 need the test speaker; no hardware spec yet (open in PR #734).
 
 Result: ☐ passed ☐ failed — Note: ______________________________
 
