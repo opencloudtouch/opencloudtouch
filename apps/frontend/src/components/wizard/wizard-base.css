@@ -768,6 +768,7 @@
 .wz-status-actions .btn,
 .wz-status-body > .btn {
   width: 100%;
+  padding-inline: var(--space-sm); /* full width: the text needs the room, not the padding */
 }
 .wz-status-body > .btn {
   margin-top: 12px;
@@ -778,6 +779,7 @@
     align-self: flex-start;
     width: auto;
     max-width: 100%;
+    padding-inline: 20px;
   }
 }
 
