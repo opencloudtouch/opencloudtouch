@@ -16,7 +16,6 @@ import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vite
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { BrowserRouter } from "react-router";
 import React from "react";
-import * as ToastContextModule from "../../src/contexts/ToastContext";
 import { ToastProvider } from "../../src/contexts/ToastContext";
 import EmptyState from "../../src/components/EmptyState";
 import { QueryWrapper } from "../utils/reactQueryTestUtils";
@@ -121,7 +120,7 @@ describe("EmptyState Component", () => {
       } as typeof mockDiscoveryState;
       renderWithProviders(<EmptyState />);
       expect(screen.getByText("192.168.1.57")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Check 192.168.1.57 again" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Check again 192.168.1.57" })).toBeInTheDocument();
     });
 
     it("should display welcome message and setup instructions", () => {
@@ -133,7 +132,7 @@ describe("EmptyState Component", () => {
 
       // Setup steps
       expect(screen.getByText("Turn on devices")).toBeInTheDocument();
-      expect(screen.getByText("Search for devices")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Find speakers" })).toBeInTheDocument();
       expect(screen.getByText("Manage presets")).toBeInTheDocument();
     });
 
@@ -152,7 +151,7 @@ describe("EmptyState Component", () => {
       // Uses default createFetchMock from beforeEach
       renderWithProviders(<EmptyState />);
 
-      const discoverButton = screen.getByRole("button", { name: /Search for devices now/i });
+      const discoverButton = screen.getByRole("button", { name: "Search for speakers" });
       expect(discoverButton).toBeInTheDocument();
       expect(discoverButton).not.toBeDisabled();
     });
@@ -162,7 +161,7 @@ describe("EmptyState Component", () => {
     it("should call startDiscovery when clicking discover button", async () => {
       renderWithProviders(<EmptyState />);
 
-      const discoverButton = screen.getByRole("button", { name: /Search for devices now/i });
+      const discoverButton = screen.getByRole("button", { name: "Search for speakers" });
       fireEvent.click(discoverButton);
 
       expect(mockStartDiscovery).toHaveBeenCalledTimes(1);
@@ -195,9 +194,11 @@ describe("EmptyState Component", () => {
 
       renderWithProviders(<EmptyState />);
 
-      // Button should be disabled while discovering
+      // The button keeps the focus and ignores clicks while discovering
       const discoverButton = screen.getByRole("button", { name: /Searching.../i });
-      expect(discoverButton).toBeDisabled();
+      expect(discoverButton).toHaveAttribute("aria-disabled", "true");
+      fireEvent.click(discoverButton);
+      expect(mockStartDiscovery).not.toHaveBeenCalled();
     });
   });
 
@@ -235,6 +236,7 @@ describe("EmptyState Component", () => {
 
       // Enter invalid IP
       const textarea = screen.getByRole("textbox");
+      await waitFor(() => expect(textarea).not.toHaveAttribute("readonly"));
       fireEvent.change(textarea, { target: { value: "invalid-ip\n999.999.999.999" } });
 
       // Save
@@ -262,6 +264,7 @@ describe("EmptyState Component", () => {
 
       // Enter valid IPs
       const textarea = screen.getByRole("textbox");
+      await waitFor(() => expect(textarea).not.toHaveAttribute("readonly"));
       fireEvent.change(textarea, {
         target: { value: "192.168.1.100\n192.168.1.101" },
       });
@@ -278,10 +281,9 @@ describe("EmptyState Component", () => {
         });
       });
 
-      // Success message
-      await waitFor(() => {
-        expect(screen.getByText("IP addresses saved")).toBeInTheDocument();
-      });
+      // The dialog closes at once and the search starts (UA-121)
+      await waitFor(() => expect(mockStartDiscovery).toHaveBeenCalledTimes(1));
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     });
 
     it("should close modal when clicking cancel button", async () => {
@@ -308,75 +310,67 @@ describe("EmptyState Component", () => {
     });
   });
 
-  // ---------------------------------------------------------------------------
-  // BUG-16: 409 Discovery Conflict should show INFO toast not ERROR toast
-  // ---------------------------------------------------------------------------
+  describe("Outcome of a search", () => {
+    const outcome = () => document.querySelector('[data-test="discovery-outcome"]');
+    const help = () => document.querySelector(".es-help details");
 
-  describe("BUG-16: 409 Conflict → info toast (not error)", () => {
-    it("shows info toast when discovery is already in progress", async () => {
-      const mockShowToast = vi.fn();
-      const useToastSpy = vi.spyOn(ToastContextModule, "useToast").mockReturnValue({
-        show: mockShowToast,
-        hide: vi.fn(),
-      });
-
-      // Set error state to simulate 409 conflict response
+    it("BUG-16: a search that runs already is a hint, not an error", () => {
       mockDiscoveryState.error = "Discovery already in progress";
       mockDiscoveryState.errorKind = "alreadyRunning";
-      mockDiscoveryState.isDiscovering = false;
-
       renderWithProviders(<EmptyState />);
-
-      // The useEffect fires with discoveryError and must call showToast with
-      // the "info" type (not "error") — this is BUG-16's actual assertion,
-      // not just "the component didn't crash".
-      await waitFor(() => {
-        expect(mockShowToast).toHaveBeenCalledWith(
-          "Device search already running. Please wait...",
-          "info"
-        );
-      });
-
-      // vi.clearAllMocks() (in this file's beforeEach and the global
-      // afterEach) clears call history but not the mocked implementation, so
-      // restore it explicitly to avoid leaking a fake useToast into later
-      // tests that rely on the real ToastProvider.
-      useToastSpy.mockRestore();
+      expect(outcome()).toHaveTextContent("Device search already running. Please wait...");
+      expect(outcome()).not.toHaveClass("wz-status--error");
+      expect(help()).not.toHaveAttribute("open");
     });
+
+    it.each([
+      ["failed", { error: "crashed", errorKind: "failed" as const }, "Error during device search"],
+      ["empty", { completed: true }, "No devices found. Check"],
+    ])(
+      "a search that %s stays under the button and opens the help (UA-125)",
+      async (_n, state, text) => {
+        Object.assign(mockDiscoveryState, state);
+        renderWithProviders(<EmptyState />);
+        expect(outcome()).toHaveTextContent(text);
+        expect(outcome()?.previousElementSibling).toBe(
+          screen.getByRole("button", { name: "Search for speakers" })
+        );
+        expect(document.querySelector(".toast")).toBeNull();
+        await waitFor(() => expect(help()).toHaveAttribute("open"));
+      }
+    );
   });
 
-  // ---------------------------------------------------------------------------
-  // BUG-31: showToast() must NOT be called synchronously during render
-  // ---------------------------------------------------------------------------
+  describe("Ways out (UA-003, UA-118, UA-127, UA-129)", () => {
+    it("has one primary button and names it in the steps", async () => {
+      vi.stubGlobal("fetch", createFetchMock({ manualIps: ["10.0.0.1"] }));
+      renderWithProviders(<EmptyState />);
+      await screen.findByText(/Manual IP addresses have been configured/);
+      const primary = document.querySelectorAll(".btn-primary");
+      expect(primary).toHaveLength(1);
+      expect(primary[0]).toHaveTextContent("Search for speakers");
+      expect(screen.getByText(/^Choose "Search for speakers"/)).toBeInTheDocument();
+    });
 
-  describe("BUG-31: showToast must be in useEffect, not render phase", () => {
-    it("does not throw React warning from synchronous showToast in render", () => {
-      // BUG-31: old code called showToast() synchronously in render:
-      //   if (error?.statusCode === 409) { showToast("...", "info"); }
-      // This caused: "Warning: Cannot update a component (ToastProvider) while
-      // rendering a different component (EmptyState)"
-      // Fix: moved to useEffect([error])
+    it("the second button opens the address dialog; nothing leads to the wizard", () => {
+      renderWithProviders(<EmptyState />);
+      expect(document.querySelector('[href*="setup-wizard"]')).toBeNull();
+      expect(screen.queryByText(/wizard/i)).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Add IP address" }));
+      expect(screen.getByRole("dialog")).toHaveTextContent("Manual IP configuration");
+    });
 
-      mockDiscoveryState.error = "Discovery already in progress";
-      mockDiscoveryState.errorKind = "alreadyRunning";
-
-      // Capture console.error to detect React warnings
-      const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-
-      expect(() => {
-        renderWithProviders(<EmptyState />);
-      }).not.toThrow();
-
-      // Verify no "Cannot update a component while rendering" React error
-      const reactRenderWarnings = consoleSpy.mock.calls.filter(
-        (args) =>
-          typeof args[0] === "string" &&
-          args[0].includes("Cannot update a component") &&
-          args[0].includes("while rendering")
+    it("links to the emergency guide and to diagnostics", () => {
+      renderWithProviders(<EmptyState />);
+      fireEvent.click(screen.getByText("No devices found?"));
+      expect(screen.getByRole("link", { name: /Emergency recovery/ })).toHaveAttribute(
+        "href",
+        "/recovery/emergency"
       );
-      expect(reactRenderWarnings).toHaveLength(0);
-
-      consoleSpy.mockRestore();
+      expect(screen.getByRole("link", { name: "Open diagnostics and logs" })).toHaveAttribute(
+        "href",
+        "/diagnostics"
+      );
     });
   });
 });

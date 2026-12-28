@@ -62,9 +62,7 @@ describe("Manual IP Configuration", () => {
 
       // Verify modal closes
       cy.waitForModalClose();
-
-      // Trigger discovery
-      cy.get('[data-test="discover-button"]').click();
+      // Saving starts the search by itself
       cy.waitForDevices();
 
       // Verify redirect to dashboard
@@ -82,9 +80,7 @@ describe("Manual IP Configuration", () => {
       cy.openIPConfigModal();
       cy.saveIPsInModal(ips);
       cy.waitForModalClose();
-
-      // Trigger discovery
-      cy.get('[data-test="discover-button"]').click();
+      // Saving starts the search by itself
       cy.waitForDevices();
 
       // Wait for redirect to dashboard
@@ -104,8 +100,7 @@ describe("Manual IP Configuration", () => {
       cy.openIPConfigModal();
       cy.saveIPsInModal(ips);
       cy.waitForModalClose();
-
-      cy.get('[data-test="discover-button"]').click();
+      // Saving starts the search by itself
       cy.waitForDevices();
 
       // Wait for redirect to dashboard
@@ -149,9 +144,7 @@ describe("Manual IP Configuration", () => {
       cy.openIPConfigModal();
       cy.saveIPsInModal(ips);
       cy.waitForModalClose();
-
-      // Trigger discovery
-      cy.get('[data-test="discover-button"]').should("be.visible").click();
+      // Saving starts the search by itself
       cy.waitForDevices();
 
       // Should redirect to dashboard with devices
@@ -188,7 +181,7 @@ describe("Manual IP Configuration", () => {
       cy.openIPConfigModal();
       cy.saveIPsInModal(ips);
       cy.waitForModalClose();
-      cy.get('[data-test="discover-button"]').click();
+      // Saving starts the search by itself
       cy.waitForDevices();
 
       // Verify initial state - should be on dashboard
@@ -220,7 +213,7 @@ describe("Manual IP Configuration", () => {
       cy.openIPConfigModal();
       cy.saveIPsInModal(ips);
       cy.waitForModalClose();
-      cy.get('[data-test="discover-button"]').click();
+      // Saving starts the search by itself
       cy.waitForDevices();
 
       // Verify device card exists

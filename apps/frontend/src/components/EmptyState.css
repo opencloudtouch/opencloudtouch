@@ -74,6 +74,7 @@
   font-weight: var(--font-weight-bold);
   background: rgba(var(--primary-rgb), 0.15);
   color: var(--primary-text);
+  font-size: var(--fs-body);
 }
 .es-step-body {
   min-width: 0;
@@ -96,7 +97,6 @@
   overflow-wrap: anywhere;
 }
 
-/* two identical outline CTAs; only the primary one turns solid blue on hover */
 .es-actions {
   width: 100%;
   display: flex;
@@ -110,20 +110,10 @@
   min-height: 48px;
   text-align: center;
 }
-.es-cta--primary:hover:not(:disabled) {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-text-primary);
-}
-.es-cta--primary:hover:not(:disabled) .spinner-small {
-  border-top-color: var(--color-text-primary);
-}
-.es-cta--secondary:hover:not(:disabled) {
-  background: var(--bg-tertiary);
-}
-.es-cta .spinner-small {
-  border-color: rgba(var(--primary-rgb), 0.35);
-  border-top-color: var(--primary-text);
+.es-outcome {
+  box-sizing: border-box;
+  width: 100%;
+  text-align: left;
 }
 
 .es-progress {
@@ -230,12 +220,12 @@
 .es-help ul {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-sm);
   padding: 0 var(--space-md) var(--space-md);
 }
 .es-help li {
   position: relative;
-  padding-left: 18px;
+  padding-left: var(--space-md);
   font-size: var(--fs-md);
   line-height: 1.5;
   color: var(--color-text-secondary);
@@ -244,12 +234,16 @@
 .es-help li::before {
   content: "";
   position: absolute;
-  left: 4px;
-  top: 11px;
+  left: 0;
+  top: 0.55em;
   width: 5px;
   height: 5px;
   border-radius: 50%;
   background: var(--color-text-secondary);
+}
+/* a link is 44px high: its dot sits in the middle of the first line there */
+.es-help li:has(.ui-link, .inline-link-button)::before {
+  top: calc(var(--touch-target-min) / 2 - 2px);
 }
 .es-help li .inline-link-button {
   display: inline-flex;
