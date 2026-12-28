@@ -301,35 +301,41 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
     }
   };
 
-  const handleSSHDecision = (makePermanent: boolean) => {
+  /** Rejects when the speaker did not take permanent SSH: the step then stays and says so. */
+  const handleSSHDecision = async (makePermanent: boolean) => {
     audit?.logDetail("user_action", "ssh_decision", 2, { make_permanent: makePermanent });
     if (selectedDevice?.ip) {
-      enablePermanentSsh({
+      const request = enablePermanentSsh({
         device_id: selectedDevice.device_id,
         ip: selectedDevice.ip,
         make_permanent: makePermanent,
-      }).catch((err) => console.error("enable-permanent-ssh failed:", err));
+      });
+      // "Not permanent" changes nothing on the speaker, so there is nothing that could be missing
+      await (makePermanent
+        ? request
+        : request.catch((err) => console.error("enable-permanent-ssh failed:", err)));
     }
+    memory.set("power:sshResult", makePermanent ? "permanent" : "temporary");
     handleNext();
   };
 
+  const handleContinueWithoutSsh = () => {
+    memory.set("power:sshResult", "failed");
+    handleNext();
+  };
+
+  /** Rejects when the result could not be saved: the last step then stays and says so. */
   const handleComplete = async () => {
     audit?.log("wizard", "wizard_complete", WIZARD_STEPS.length);
-    // Mark final step as complete
-    completeCurrentStep();
     // Persist setup_status = "configured" in backend DB
     if (selectedDevice) {
-      try {
-        await completeWizard({ device_id: selectedDevice.device_id });
-        void queryClient.invalidateQueries({ queryKey: ["devices"] });
-      } catch (err) {
-        console.error("Failed to mark setup as complete:", err);
-      }
+      await completeWizard({ device_id: selectedDevice.device_id });
+      void queryClient.invalidateQueries({ queryKey: ["devices"] });
     }
+    completeCurrentStep();
     // Navigate to dashboard after brief delay
-    setTimeout(() => {
-      void navigate("/");
-    }, 500);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    void navigate("/");
   };
 
   const handleConfigModified = (data: unknown) => {
@@ -493,8 +499,8 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
         return (
           <Step3PowerCycle
             deviceIp={selectedDevice?.ip || ""}
-            deviceName={selectedDevice?.name || "Device"}
             onSSHDecision={handleSSHDecision}
+            onContinueWithoutSsh={handleContinueWithoutSsh}
             onPrevious={handlePrevious}
           />
         );
@@ -582,6 +588,7 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
             backupPath={backupPath || null}
             ntpServer={ntpServer}
             onFinish={handleComplete}
+            onLeave={() => void navigate("/")}
           />
         );
 

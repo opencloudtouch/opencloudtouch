@@ -23,20 +23,11 @@
   line-height: 1.5;
   color: var(--color-text-secondary);
 }
-.config-detecting {
-  align-items: center;
-}
-.config-detecting p {
-  margin: 0;
-  font-size: var(--fs-body);
-  color: var(--color-text-primary);
-}
-
 /* field */
 .config-input-group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-sm);
   min-width: 0;
 }
 .config-label {
@@ -44,64 +35,14 @@
   font-weight: var(--font-weight-bold);
   color: var(--text-primary);
 }
-.config-input:focus {
-  border-color: var(--primary-color);
-}
-.config-input[aria-invalid="true"] {
-  border-color: var(--color-danger);
-}
-.config-hint {
-  font-size: var(--fs-small);
-  line-height: 1.5;
-  color: var(--color-text-tertiary);
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-
-/* validation + DNS warning (status box variant: warning) */
 .config-validation-error,
-.config-dns-warning {
-  align-items: flex-start;
-}
-.config-validation-error .error-icon {
-  color: var(--warning-color);
-}
-.config-validation-error .error-content strong,
-.config-dns-warning .warning-content strong {
-  color: var(--warning-color);
-}
-.config-validation-error .error-details {
-  margin: 0;
-  font-family: inherit;
-  font-size: var(--fs-md);
-  line-height: 1.6;
-  color: var(--text-primary);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.config-dns-warning .warning-content {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-}
-.config-dns-warning .warning-content strong {
+.config-not-applied {
   margin: 0;
 }
-.dns-warning-actions {
-  display: flex;
-  flex-direction: column;
-  margin-top: var(--space-xs);
-}
-.dns-warning-actions .btn {
-  width: 100%;
-}
-@media (min-width: 601px) {
-  .dns-warning-actions {
-    flex-direction: row;
-  }
-  .dns-warning-actions .btn {
-    width: auto;
-  }
+.config-not-applied {
+  font-size: var(--fs-small);
+  font-weight: var(--font-weight-medium);
+  color: var(--warning-color);
 }
 
 /* change preview: side by side from 601 px, stacked with a downward arrow on phones */
@@ -126,7 +67,7 @@
 .config-change-from,
 .config-change-to {
   min-width: 0;
-  padding: 10px 12px;
+  padding: var(--space-sm) 12px;
   border-radius: var(--border-radius-sm);
 }
 .config-change-from {
@@ -171,12 +112,6 @@
     transform: none;
   }
 }
-.config-modify-btn {
-  width: 100%;
-  min-height: 52px;
-  font-size: var(--fs-h3);
-}
-
 /* result cards: details */
 .config-proxy-hint {
   margin: 0;
@@ -188,10 +123,6 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: var(--space-md);
-  background: var(--color-bg-darker);
-  border: 1px solid var(--border-color);
-  border-radius: var(--border-radius-md);
 }
 .config-detail-item {
   display: flex;
@@ -208,13 +139,11 @@
   font-size: var(--fs-body);
   line-height: 1.5;
   color: var(--text-primary);
-  overflow-wrap: anywhere;
 }
 .config-detail-item code {
   display: block;
-  padding: 6px var(--space-sm);
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
+  padding: var(--space-xs) var(--space-sm);
+  background: var(--color-bg-darker);
   border-radius: var(--border-radius-sm);
   font: var(--fs-small)/1.5 var(--font-mono);
   color: var(--text-primary);
@@ -229,9 +158,7 @@
   min-width: 0;
 }
 .config-diff-toggle {
-  width: 100%;
-  justify-content: flex-start;
-  text-align: left;
+  align-self: flex-start;
 }
 .config-diff {
   max-height: 360px;
@@ -246,9 +173,4 @@
 }
 .config-diff code {
   color: inherit;
-}
-
-/* error box uses the shared .wz-status--error */
-.config-error {
-  align-items: flex-start;
 }

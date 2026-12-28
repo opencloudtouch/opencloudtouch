@@ -326,3 +326,156 @@ describe("moving through the wizard", () => {
     }
   );
 });
+
+describe("setup steps on the real page", () => {
+  const primaries = () => document.querySelectorAll(".btn-primary");
+  const spinners = () => document.querySelectorAll('[class*="spinner"], .wz-progress');
+
+  it("a running action locks the restart, keeps the focus and has one indicator (UA-009, UA-024, UA-092, UA-093)", async () => {
+    vi.mocked(wizardApi.createBackup).mockReturnValue(new Promise(() => undefined));
+    openWizard(`${SETUP}4`);
+    const create = button("Create backup");
+    create.focus();
+    expect(button("Reboot device")).toBeEnabled();
+    await press(create);
+    expect(create).toHaveFocus();
+    expect(create).toHaveTextContent("Creating backup …");
+    expect(create.querySelector(".spinner-small")).not.toBeNull();
+    expect(spinners()).toHaveLength(1);
+    await press(create);
+    expect(wizardApi.createBackup).toHaveBeenCalledTimes(1);
+    expect(button("Reboot device")).toBeDisabled();
+    expect(screen.getByText(/while this step works on the device/)).toBeInTheDocument();
+  });
+
+  it("a finished backup is read out as one short title, a failed one as one alert (UA-028, UA-090)", async () => {
+    vi.mocked(wizardApi.createBackup).mockRejectedValueOnce(new Error("RAW"));
+    openWizard(`${SETUP}4`);
+    expect(screen.queryByRole("alert")).toBeNull();
+    await press(button("Create backup"));
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(primaries()).toHaveLength(1);
+
+    vi.mocked(wizardApi.createBackup).mockResolvedValue({
+      success: true,
+      message: "ok",
+      volumes: [{ volume: "nv", path: "/media/nv.tgz", size_mb: 3.4, duration_seconds: 2 }],
+      total_size_mb: 3.4,
+      total_duration_seconds: 2,
+    } as never);
+    await press(button("Retry"));
+    expect(screen.getByTestId("wizard-step-status")).toHaveTextContent(/^Backup created$/);
+    expect(button("Next")).toHaveClass("btn-primary");
+    expect(primaries()).toHaveLength(1);
+  });
+
+  it.each([3, 4, 5, 6, 7, 8, 9])(
+    "has at most one primary button at the start of step %i (UA-094)",
+    async (step) => {
+      vi.mocked(wizardApi.detectStrategy).mockResolvedValue({
+        proxy_available: false,
+        strategy: "bmx_and_hosts",
+        message: "",
+      });
+      openWizard(`${SETUP}${step}`);
+      await act(async () => undefined);
+      expect(primaries().length).toBeLessThanOrEqual(1);
+      // no card in the card (UA-096)
+      expect(
+        document.querySelectorAll(".wizard-step .ui-card, .wizard-step .wz-card")
+      ).toHaveLength(0);
+    }
+  );
+
+  it("Next waits for permanent SSH and sends it once (UA-021, UA-022)", async () => {
+    let done: (value: never) => void = () => undefined;
+    vi.mocked(wizardApi.checkPorts).mockResolvedValue({ success: true, has_ssh: true } as never);
+    vi.mocked(wizardApi.enablePermanentSsh).mockReturnValue(
+      new Promise((resolve) => (done = resolve))
+    );
+    openWizard(`${SETUP}3`);
+    await press(button("Check now"));
+    await press(screen.getByRole("radio", { name: /Enable SSH permanently/ }));
+    const next = button("Next");
+    await press(next);
+    await press(next);
+    expect(next).toHaveTextContent("Saving …");
+    expect(progress()).toBe("Step 2 of 8: Restart");
+    await act(async () => done(undefined as never));
+    expect(progress()).toBe("Step 3 of 8: Backup");
+    expect(wizardApi.enablePermanentSsh).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("texts of the wizards", () => {
+  const files = import.meta.glob<Record<string, unknown>>("../../src/i18n/locales/*.json", {
+    eager: true,
+    import: "default",
+  });
+  const texts = (value: unknown, path = ""): [string, string][] =>
+    typeof value === "string"
+      ? [[path, value]]
+      : Object.entries(value as object).flatMap(([key, child]) =>
+          texts(child, path ? `${path}.${key}` : key)
+        );
+  const locale = (name: string) => files[`../../src/i18n/locales/${name}.json`]!;
+  const own = (name: string) =>
+    texts(locale(name)).filter(([key]) => /^(?:setup|restore|deviceHeader)\./.test(key));
+
+  it("have no emoji and no drawn triangles: icons are icons (UA-185)", () => {
+    for (const path of Object.keys(files)) {
+      const name = path.replace(/.*\/|\.json/g, "");
+      expect(own(name).filter(([, text]) => /\p{Extended_Pictographic}|[▶▼]/u.test(text))).toEqual(
+        []
+      );
+    }
+  });
+
+  it("the labels of the findings have at most three words in English and German (UA-183)", () => {
+    const LABELS = [
+      "setup.searchDevices",
+      "setup.wizard.step5.btnApplyAgain",
+      "setup.wizard.step6.btnModify",
+      "setup.wizard.step6.btnModifyAgain",
+      "setup.wizard.step7.btnPatchAgain",
+      "setup.wizard.step8.btnSkip",
+      "setup.wizard.step8.btnRunFullVerify",
+      "setup.wizard.step8.btnReboot",
+      "restore.verification.manual_confirm",
+      "restore.execution.checkState",
+    ];
+    for (const name of ["en", "de"]) {
+      const all = new Map(own(name));
+      for (const key of LABELS)
+        expect(all.get(key)?.split(" ").length, `${name} ${key}`).toBeLessThanOrEqual(3);
+    }
+  });
+});
+
+describe("stylesheets of the wizards", () => {
+  const css = import.meta.glob<string>("../../src/components/wizard/*.css", {
+    eager: true,
+    query: "?raw",
+    import: "default",
+  });
+
+  it("have no spinner of their own that ignores reduced motion (UA-181)", () => {
+    for (const text of Object.values(css))
+      expect(text).not.toMatch(/spinner-large|animation: spin/);
+  });
+
+  it("stay on the 4 px grid (UA-161)", () => {
+    const off = Object.entries(css).flatMap(([file, text]) =>
+      [
+        ...text.matchAll(
+          /(?<![\w-])(?:(?:row-|column-)?gap|padding[a-z-]*|margin[a-z-]*):[^;{}]*;/g
+        ),
+      ]
+        .map((m) => m[0])
+        .filter((rule) => /[\s(](?:6|10|14|18|30)px/.test(rule))
+        .map((rule) => `${file}: ${rule}`)
+    );
+    expect(Object.keys(css).length).toBeGreaterThan(5);
+    expect(off).toEqual([]);
+  });
+});

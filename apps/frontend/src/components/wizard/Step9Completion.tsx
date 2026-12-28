@@ -2,9 +2,10 @@
  * Last step on one screen: a summary of only what really happened, plus what OCT does not replace.
  * A row never claims more than was observed. Its single button reports the wizard done.
  */
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import WizardStep from "./WizardStep";
+import StepNotice from "./StepNotice";
 import { Icon } from "./Icon";
 import { useWizardState } from "../../hooks/useWizardState";
 import type { BackupResponse, FinalizeResponse } from "../../api/wizard";
@@ -16,8 +17,19 @@ interface Step9Props {
   backupPath: string | null;
   /** NTP server applied in the (optional, skippable) NTP step — null if skipped. */
   ntpServer: string | null;
-  onFinish: () => void;
+  /** Saves that the speaker is set up and leaves the wizard; rejects when it could not be saved. */
+  onFinish: () => Promise<void>;
+  /** Leaves the wizard without saving. */
+  onLeave: () => void;
 }
+
+/** What came of the SSH decision, not what was chosen (written by the wizard page) */
+type SshResult = "permanent" | "temporary" | "failed";
+const SSH_ROWS: Record<SshResult, { state: RowState; key: string }> = {
+  permanent: { state: "done", key: "setup.wizard.step9.rowSshPermanent" },
+  temporary: { state: "temporary", key: "setup.wizard.step9.rowSshTemporary" },
+  failed: { state: "notSet", key: "setup.wizard.step9.rowSshFailed" },
+};
 
 type RowState = "done" | "skipped" | "temporary" | "notSet";
 
@@ -46,30 +58,39 @@ export default function Step9Completion({
   backupPath,
   ntpServer,
   onFinish,
+  onLeave,
 }: Readonly<Step9Props>) {
   const { t } = useTranslation();
 
   // Results of the earlier steps, kept in the wizard memory
-  const [sshPermanent] = useWizardState<boolean | null>("power:sshDecision", null);
+  const [ssh] = useWizardState<SshResult | null>("power:sshResult", null);
   const [backup] = useWizardState<BackupResponse | null>("backup:data", null);
   const [finalize] = useWizardState<FinalizeResponse | null>("verify:finalize", null);
+
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const finish = async () => {
+    if (saving) return;
+    setSaving(true);
+    setFailed(false);
+    try {
+      await onFinish(); // stays busy until the page is left
+    } catch (error) {
+      console.error("Failed to mark setup as complete:", error);
+      setFailed(true);
+      setSaving(false);
+    }
+  };
 
   return (
     <WizardStep
       title={t("setup.wizard.step9.doneTitle", { device: deviceName })}
-      onNext={onFinish}
+      onNext={() => void finish()}
+      nextBusyLabel={saving ? t("setup.saving") : undefined}
       nextLabel={t("setup.wizard.step9.btnDone")}
     >
       <ul className="wz-sum-list">
-        {sshPermanent !== null && (
-          <SummaryRow state={sshPermanent ? "done" : "temporary"}>
-            {t(
-              sshPermanent
-                ? "setup.wizard.step9.rowSshPermanent"
-                : "setup.wizard.step9.rowSshTemporary"
-            )}
-          </SummaryRow>
-        )}
+        {ssh && <SummaryRow state={SSH_ROWS[ssh].state}>{t(SSH_ROWS[ssh].key)}</SummaryRow>}
         <SummaryRow state={backup?.success ? "done" : "skipped"}>
           {backup?.success
             ? t("setup.wizard.step9.rowBackup")
@@ -101,7 +122,7 @@ export default function Step9Completion({
           <SummaryRow state="notSet">{t("setup.wizard.step9.rowLanguageNone")}</SummaryRow>
         )}
       </ul>
-      <output className="wz-status">
+      <div className="wz-status">
         <span className="wz-icon" aria-hidden="true">
           {Icon.Globe(22)}
         </span>
@@ -111,11 +132,25 @@ export default function Step9Completion({
           </strong>
           <p className="wz-status-text">{t("setup.wizard.step9.notReplacedNotice")}</p>
         </div>
-      </output>
+      </div>
       <div className="wz-repeat">
         <h3 className="wz-sum-heading">{t("setup.wizard.step9.routerTitle")}</h3>
         <p className="wz-repeat-cost">{t("setup.wizard.step9.routerBody")}</p>
       </div>
+      {failed && (
+        <StepNotice
+          tone="error"
+          title={t("setup.wizard.step9.saveFailed")}
+          text={t("setup.wizard.step9.saveFailedHint")}
+        >
+          <button className="btn btn-outline" onClick={() => void finish()}>
+            {t("common.retry")}
+          </button>
+          <button className="btn btn-secondary" onClick={onLeave}>
+            {t("setup.wizard.step9.btnLeave")}
+          </button>
+        </StepNotice>
+      )}
     </WizardStep>
   );
 }

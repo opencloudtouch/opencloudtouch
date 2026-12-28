@@ -10,7 +10,7 @@
 .wz-sum {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--space-sm);
   min-width: 0;
   font-size: var(--fs-body);
   line-height: 1.5;

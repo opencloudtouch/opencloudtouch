@@ -19,6 +19,7 @@ vi.mock("react-i18next", () => ({
       if (key === "setup.wizard.step4.durationSec" && opts) {
         return `${opts.sec} Sek.`;
       }
+      if (key === "setup.wizard.step4.total" && opts) return `${opts.size} in ${opts.duration}`;
       return key;
     },
     i18n: { language: "de" },
@@ -76,6 +77,9 @@ describe("Step4Backup - Duration Formatting", () => {
     // Volume should show "2 Min. 14 Sek." (134s)
     const volumeText = await screen.findByText(/2 Min\. 14 Sek\./);
     expect(volumeText).toBeTruthy();
+    // sizes in the page language: a decimal comma in German (UA-187)
+    expect(volumeText).toHaveTextContent("58,2 MB");
+    expect(summaryText).toHaveTextContent("69,5 MB in 2 Min. 34 Sek.");
   });
 
   test("renders duration as 'X Sek.' for values < 60 seconds", async () => {

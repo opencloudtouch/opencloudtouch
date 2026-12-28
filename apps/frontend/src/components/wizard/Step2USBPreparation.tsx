@@ -5,6 +5,7 @@
 import { useState, useEffect } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import WizardStep from "./WizardStep";
+import CopyableCommand from "./CopyableCommand";
 import { Icon } from "./Icon";
 import { getModelInstructions, type ModelInstructions } from "../../api/setup";
 import { useWizardState } from "../../hooks/useWizardState";
@@ -22,11 +23,36 @@ type Platform = "windows" | "macos" | "linux" | "unknown";
 function detectPlatform(): Platform {
   const userAgent = navigator.userAgent.toLowerCase();
   const plat = navigator.platform?.toLowerCase();
+  // A phone does not format the stick, and its name contains "linux" or "mac": ask instead of guessing.
+  // iPadOS calls itself a Mac, but a Mac has no touch screen.
+  const iPad = userAgent.includes("macintosh") && navigator.maxTouchPoints > 1;
+  if (iPad || /android|iphone|ipad|ipod|mobile/.test(userAgent)) return "unknown";
   if (plat?.includes("win") || userAgent.includes("windows")) return "windows";
   if (plat?.includes("mac") || userAgent.includes("mac")) return "macos";
   if (plat?.includes("linux") || userAgent.includes("linux")) return "linux";
   return "unknown";
 }
+
+/** Where the USB port is, by the model name of the instructions (the server's own text is German only). */
+const PORT_LOCATIONS: Record<string, string> = {
+  "SoundTouch 10": "besideAux",
+  "SoundTouch 20": "setupLabel",
+  "SoundTouch 30": "besideEthernet",
+  "SoundTouch 300": "serviceLabel",
+  "SoundTouch SA-4": "serviceLabel",
+  "SoundTouch SA-5": "serviceLabel",
+  "SoundTouch Portable": "bottomFlap",
+  "Wave SoundTouch": "pedestal",
+  "SoundTouch Cinemate": "console",
+  Lifestyle: "console",
+  "SoundTouch Wireless Link": "rear",
+};
+
+/** Commands that create the empty file on the stick formatted above. */
+const CREATE_FILE: Partial<Record<Platform, string>> = {
+  macos: "touch /Volumes/SOUNDTOUCH/remote_services",
+  linux: 'touch "$(findmnt -n -o TARGET -S LABEL=SOUNDTOUCH)/remote_services"',
+};
 
 /** Map i18n language to Amazon marketplace domain. */
 const AMAZON_DOMAINS: Record<string, string> = {
@@ -67,7 +93,7 @@ export default function Step2USBPreparation({
 
   const usbTypes = instructions?.usb_port_types ?? [instructions?.usb_port_type ?? "micro-usb"];
   const hasBothTypes = usbTypes.length > 1;
-  const portLocation = instructions?.usb_port_location ?? "";
+  const portLocation = PORT_LOCATIONS[instructions?.model_name ?? deviceModel] ?? "anyLabel";
   const adapterNeeded = instructions?.adapter_needed ?? true;
 
   const getFormatInstructions = (): { title: string; steps: string[] } => {
@@ -127,7 +153,7 @@ export default function Step2USBPreparation({
       warning={t("setup.wizard.step2.warning")}
       onNext={onNext}
       onPrevious={onPrevious}
-      isNextDisabled={!usbReady}
+      isNextDisabled={!(fat32Checked && fileChecked && usbReady)}
       nextDisabledReason={t("setup.wizard.step2.nextDisabled")}
     >
       <div className="usb-preparation">
@@ -141,59 +167,57 @@ export default function Step2USBPreparation({
                 ? usbTypes.map((u) => u.toUpperCase()).join(` ${t("common.or")} `)
                 : usbTypes[0]?.toUpperCase()}
             </div>
-            {portLocation && (
-              <small className="usb-device-line">
-                {Icon.MapPin()} <span>{portLocation}</span>
-              </small>
-            )}
+            <small className="usb-device-line">
+              {Icon.MapPin()} <span>{t(`setup.wizard.step2.port.${portLocation}`)}</span>
+            </small>
             <small className="usb-device-line">
               <span>
                 {t("setup.wizard.step2.model")} {deviceModel}
               </span>
             </small>
-            {hasBothTypes && (
-              <div className="usb-dual-hint">
-                {Icon.Info(18)}
-                <span>{t("setup.wizard.step2.dualUsbHint")}</span>
-              </div>
-            )}
-            {needsMicroUsbAdapter && (
-              <div className="usb-adapter-hint">
-                <p className="usb-adapter-text">
-                  {Icon.Plug(18)}
-                  <span>{t("setup.wizard.step2.adapterNeeded")}</span>
-                </p>
-                <ul className="usb-adapter-links">
-                  <li>
-                    <a
-                      href={getAmazonSearchUrl(t("setup.wizard.step2.adapterSearchUsba"), lang)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t("setup.wizard.step2.adapterUsba")}
-                      {Icon.ExternalLink()}
-                    </a>
-                    <span className="usb-adapter-price">
-                      (~{t("setup.wizard.step2.adapterUsbaPriceHint")})
-                    </span>
-                  </li>
-                  <li>
-                    <a
-                      href={getAmazonSearchUrl(t("setup.wizard.step2.adapterSearchUsbc"), lang)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t("setup.wizard.step2.adapterUsbc")}
-                      {Icon.ExternalLink()}
-                    </a>
-                    <span className="usb-adapter-price">
-                      (~{t("setup.wizard.step2.adapterUsbcPriceHint")})
-                    </span>
-                  </li>
-                </ul>
-              </div>
-            )}
           </div>
+          {hasBothTypes && (
+            <div className="usb-dual-hint">
+              {Icon.Info(18)}
+              <span>{t("setup.wizard.step2.dualUsbHint")}</span>
+            </div>
+          )}
+          {needsMicroUsbAdapter && (
+            <div className="usb-adapter-hint">
+              <p className="usb-adapter-text">
+                {Icon.Plug(18)}
+                <span>{t("setup.wizard.step2.adapterNeeded")}</span>
+              </p>
+              <ul className="usb-adapter-links">
+                <li>
+                  <a
+                    href={getAmazonSearchUrl(t("setup.wizard.step2.adapterSearchUsba"), lang)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t("setup.wizard.step2.adapterUsba")}
+                    {Icon.ExternalLink()}
+                  </a>
+                  <span className="usb-adapter-price">
+                    (~{t("setup.wizard.step2.adapterUsbaPriceHint")})
+                  </span>
+                </li>
+                <li>
+                  <a
+                    href={getAmazonSearchUrl(t("setup.wizard.step2.adapterSearchUsbc"), lang)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t("setup.wizard.step2.adapterUsbc")}
+                    {Icon.ExternalLink()}
+                  </a>
+                  <span className="usb-adapter-price">
+                    (~{t("setup.wizard.step2.adapterUsbcPriceHint")})
+                  </span>
+                </li>
+              </ul>
+            </div>
+          )}
         </div>
 
         {/* Format Instructions */}
@@ -211,20 +235,21 @@ export default function Step2USBPreparation({
               className="ui-select usb-platform-select"
               value={platform}
               onChange={(e) => setPlatform(e.target.value as Platform)}
-              aria-label={t("setup.wizard.step2.platformAriaLabel")}
             >
               <option value="windows">Windows</option>
               <option value="macos">macOS</option>
               <option value="linux">Linux</option>
+              <option value="unknown">{t("setup.wizard.step2.platformOther")}</option>
             </select>
           </div>
-          <ol className="usb-instruction-list">
+          <ol className="wz-steps">
             {formatInstructions.steps.map((step) => (
-              <li key={step} className="usb-instruction-item">
-                {step}
-              </li>
+              <li key={step}>{step}</li>
             ))}
           </ol>
+          {platform === "windows" && (
+            <p className="usb-section-description">{t("setup.wizard.step2.windowsLargeStick")}</p>
+          )}
         </div>
 
         {/* Create File */}
@@ -241,6 +266,15 @@ export default function Step2USBPreparation({
               components={[<code key="file" />, <strong key="empty" />]}
             />
           </p>
+          {platform === "windows" && (
+            <p className="usb-section-description">{t("setup.wizard.step2.windowsExtensions")}</p>
+          )}
+          {CREATE_FILE[platform] && (
+            <>
+              <p className="usb-section-description">{t("setup.wizard.step2.createFileCommand")}</p>
+              <CopyableCommand command={CREATE_FILE[platform]} />
+            </>
+          )}
         </div>
 
         {/* Verification */}
