@@ -174,6 +174,27 @@ test.describe("on a phone", () => {
     await expect(page.locator('[data-test="gear-menu"]')).toHaveCount(0);
   });
 
+  test("a short and a long list of the play dialog have the same margins", async ({ page }) => {
+    await open(page, HOME);
+    await page.locator(".dv-sec-acts .btn").first().click();
+    await page.locator('[data-test="dlna-mode"]').press("Space");
+    await expect(page.locator(".dsl-row")).toHaveCount(1);
+    const margins = () =>
+      page.locator(".rs-scroll").evaluate((el) => {
+        const row = el.querySelector(".dsl-row")!.getBoundingClientRect();
+        const area = el.getBoundingClientRect();
+        return { left: row.left - area.left, right: area.right - row.right };
+      });
+    expect(await margins()).toEqual({ left: 20, right: 20 });
+    const overflow = await page.locator(".rs-scroll").evaluate((el) => {
+      const row = el.querySelector(".dsl-row")!;
+      for (let i = 0; i < 12; i++) row.after(row.cloneNode(true));
+      return el.scrollHeight - el.clientHeight;
+    });
+    expect(overflow).toBeGreaterThan(0);
+    expect(await margins()).toEqual({ left: 20, right: 20 });
+  });
+
   test("the page can be zoomed with two fingers and fills the screen (UA-006)", async ({
     page,
   }) => {

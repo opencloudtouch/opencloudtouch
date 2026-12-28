@@ -271,11 +271,18 @@
   --sb-thumb-active: rgba(var(--white-rgb), 0.8);
   flex: 1 1 0px;
   min-height: 160px;
-  overflow-y: auto;
-  /* the 12 px gutter is always reserved, so the right padding shrinks to keep the inset */
+  /* the 12 px gutter is always reserved, so the right padding shrinks to keep the inset;
+     "scroll" is for WebKit, which reserves none for a styled scrollbar that is not needed */
+  overflow-y: scroll;
   scrollbar-gutter: stable;
   padding: 0 var(--space-sm) var(--space-md) 20px;
   border-top: 1px solid var(--border-color);
+}
+/* iOS lays its scrollbars over the content and reserves nothing */
+@supports (-webkit-touch-callout: none) {
+  .rs-scroll {
+    padding-right: 20px;
+  }
 }
 /* Slim, quiet scrollbar: 12 px grab area, 4 px bar at rest, 6 px on hover/drag (border, no shift) */
 .rs-scroll::-webkit-scrollbar {
