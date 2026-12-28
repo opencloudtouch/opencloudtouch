@@ -557,11 +557,15 @@ function edgeIssues(layer: Element): RawIssue[] {
   return issues;
 }
 
-function typographyIssues(layer: Element, tokensDoubled: boolean): RawIssue[] {
+function typographyIssues(layer: Element): RawIssue[] {
   const issues: RawIssue[] = [];
-  const root = style(document.documentElement);
   const tokens = new Set<string>();
-  for (const name of FONT_TOKENS) tokens.add(root.getPropertyValue(name).trim());
+  const probe = document.body.appendChild(document.createElement("i")); // resolves rem, min(), max()
+  for (const name of FONT_TOKENS) {
+    probe.style.fontSize = `var(${name})`;
+    tokens.add(style(probe).fontSize);
+  }
+  probe.remove();
   const seen = new Set<string>();
   const report = (kind: string, el: Element, detail: string) => {
     const key = kind + selectorOf(el);
@@ -572,17 +576,16 @@ function typographyIssues(layer: Element, tokensDoubled: boolean): RawIssue[] {
     const size = style(parent).fontSize;
     if (!tokens.has(size)) report("font-size-off-token", parent, size);
   }
-  if (!tokensDoubled)
-    for (const el of layer.querySelectorAll("input, select, textarea")) {
-      if (el.matches('[type="checkbox"], [type="radio"]') || !visible(el)) continue;
-      if (parseFloat(style(el).fontSize) < 16)
-        report("input-font-under-16", el, `${style(el).fontSize} (iOS zooms the page on focus)`);
-    }
+  for (const el of layer.querySelectorAll("input, select, textarea")) {
+    if (el.matches('[type="checkbox"], [type="radio"]') || !visible(el)) continue;
+    if (parseFloat(style(el).fontSize) < 16)
+      report("input-font-under-16", el, `${style(el).fontSize} (iOS zooms the page on focus)`);
+  }
   return issues;
 }
 const FONT_TOKENS = [
   ...["2xs", "xs", "small", "md", "body", "lg", "h3", "xl", "h2", "2xl", "h1", "hero", "herolg"],
-  ...["glyphsm", "glyphmd", "glyphlg", "glyphxl"],
+  ...["glyphsm", "glyphlg", "field", "initials", "initialslg", "mark"],
 ].map((n) => `--fs-${n}`);
 
 /** Structure rules of docs/design/DESIGN_RULES.md that a machine can decide. */
@@ -703,7 +706,6 @@ function forcedColorIssues(layer: Element): RawIssue[] {
 function run(options: { profile: string; overlay: string | null }): RawIssue[] {
   overlay = options.overlay;
   const layer = activeLayer();
-  const doubled = options.profile === "text200";
   return [
     ...baseIssues(),
     ...contentIssues(layer),
@@ -714,7 +716,7 @@ function run(options: { profile: string; overlay: string | null }): RawIssue[] {
     ...roomIssues(layer),
     ...emptyScrollIssues(layer),
     ...edgeIssues(layer),
-    ...typographyIssues(layer, doubled),
+    ...typographyIssues(layer),
     ...designIssues(layer),
     ...(options.profile === "motion" ? motionIssues(layer) : []),
     ...(options.profile === "forced" ? forcedColorIssues(layer) : []),
@@ -816,25 +818,22 @@ function restoreGerman() {
   germanText.clear();
 }
 
-/** Text-only zoom: every size token doubled, as a browser's text zoom would do. */
-function doubleText(on: boolean) {
-  const root = document.documentElement;
-  for (const name of FONT_TOKENS) root.style.removeProperty(name);
-  if (!on) return;
-  for (const name of FONT_TOKENS) {
-    const value = parseFloat(style(root).getPropertyValue(name));
-    root.style.setProperty(name, `${value * 2}px`);
-  }
+/**
+ * The font size set in the browser: rem starts from it, as it does from the root font size. In
+ * percent, because the setting replaces the 16 px that 100 % stands for.
+ */
+function setBrowserFontSize(px: number | null) {
+  document.documentElement.style.fontSize = px === null ? "" : `${(px / 16) * 100}%`;
 }
-/** Share of visible texts that grow with the root font size (the browser's text size setting). */
-function textFollowsRootSize(): { total: number; grown: number } {
-  const root = document.documentElement;
+/** Visible texts that keep their size when the font size set in the browser doubles. */
+function textIgnoringFontSize(): { total: number; fixed: string[] } {
   const parents = [...new Set(textNodes(document.body).map((t) => t.parent))];
-  const before = parents.map((p) => parseFloat(style(p).fontSize));
-  root.style.fontSize = "200%";
-  const grown = parents.filter((p, i) => parseFloat(style(p).fontSize) > before[i]! * 1.5).length;
-  root.style.fontSize = "";
-  return { total: parents.length, grown };
+  const size = (el: Element) => parseFloat(style(el).fontSize);
+  const before = parents.map(size);
+  setBrowserFontSize(32);
+  const fixed = parents.filter((p, i) => size(p) <= before[i]!).map(selectorOf);
+  setBrowserFontSize(null);
+  return { total: parents.length, fixed };
 }
 
 /* ---------- focus walk ---------- */
@@ -992,8 +991,8 @@ const api = {
   setLanguage,
   translateLeftovers,
   restoreGerman,
-  doubleText,
-  textFollowsRootSize,
+  setBrowserFontSize,
+  textIgnoringFontSize,
   startFocusWalk,
   focusStop,
   endFocusWalk,
