@@ -398,7 +398,7 @@
 }
 @media (forced-colors: active) {
   .rs-open[aria-current="true"] {
-    border-left: 3px solid Highlight;
+    border: 2px solid Highlight;
   }
 }
 .rs-logo {

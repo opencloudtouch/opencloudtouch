@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { useEnableNativeServer, useNativeServers, useSearchSettings } from "../../hooks/useDlna";
@@ -372,17 +373,20 @@ export default function DlnaServerList({
           </div>
         </div>
       )}
-      {removing && (
-        <DlnaRemoveDialog
-          deviceId={deviceId}
-          serverId={removing.id}
-          serverName={removing.name}
-          onClose={(removed) => {
-            setRemoving(null);
-            if (removed) setRemovals((n) => n + 1);
-          }}
-        />
-      )}
+      {/* outside the large dialog, whose rules would stretch the small one over a phone */}
+      {removing &&
+        createPortal(
+          <DlnaRemoveDialog
+            deviceId={deviceId}
+            serverId={removing.id}
+            serverName={removing.name}
+            onClose={(removed) => {
+              setRemoving(null);
+              if (removed) setRemovals((n) => n + 1);
+            }}
+          />,
+          document.body
+        )}
     </div>
   );
 }

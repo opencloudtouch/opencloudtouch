@@ -61,7 +61,7 @@
   gap: var(--space-xs) var(--space-sm);
   margin-top: 2px;
 }
-.dsl-state {
+.dsl-meta .dsl-state {
   white-space: normal; /* two words may take two lines when the text is large */
 }
 .dsl-host {

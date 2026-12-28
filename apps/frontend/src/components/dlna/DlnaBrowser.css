@@ -22,7 +22,7 @@
    keeps the reason below, always visible, because the notice under a long album list is never
    scrolled to. */
 .dlb-row.dlb-row--why {
-  row-gap: 0;
+  row-gap: var(--space-sm);
 }
 .dlb-sub {
   display: block;
@@ -51,7 +51,7 @@
 /* Starts under the row's text column (40 px media column + gap), spans to the right edge. */
 .dlb-why {
   flex-basis: 100%;
-  margin: 0;
+  margin: calc(-1 * var(--space-sm)) 0 0; /* belongs to the text above, not to the buttons */
   padding-inline-start: calc(40px + var(--space-md));
   color: var(--color-text-secondary);
   font-size: var(--fs-small);

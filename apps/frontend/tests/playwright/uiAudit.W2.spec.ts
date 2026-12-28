@@ -170,10 +170,14 @@ test("links in the media server list look like links and are 44 px high (UA-049)
 });
 
 test("one Escape closes only the confirmation over the dialog (UA-050)", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 });
   await open(page, "en", DLNA);
   await openMediaServers(page);
   await page.getByRole("button", { name: "Remove Nas" }).click();
   await expect(page.getByRole("alertdialog")).toBeVisible();
+  // the small dialog has its own size, not that of the dialog behind it
+  const panel = await page.locator("dialog[role=alertdialog] .dlg-panel").boundingBox();
+  expect(panel!.height).toBeLessThan(400);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Remove Nas" })).toBeFocused();
@@ -202,8 +206,8 @@ test("forced colours keep the chosen search type and the saved station (UA-010, 
   });
   await page.getByTestId("preset-change-1").click();
   const saved = page.locator('.rs-open[aria-current="true"]');
-  await expect(saved).toHaveCSS("border-left-width", "3px");
-  await expect(page.locator(".rs-open").first()).toHaveCSS("border-left-width", "0px");
+  await expect(saved).toHaveCSS("border-top-width", "2px");
+  await expect(page.locator(".rs-open").first()).toHaveCSS("border-top-width", "0px");
   const underline = await page
     .locator('.rs-sub-seg button[aria-pressed="true"]')
     .evaluate((el) => getComputedStyle(el, "::after").backgroundColor);
