@@ -1,14 +1,14 @@
 # Release 3.0.0: findings and rework
 
 Every bug reported after release 3.0.0, with its analysis and its progress. New reports are
-added here, and all fixes land on the branch `fix/release-3.0.0-findings`.
+added here. The history of a finding names the commit and the branch or pull request of its fix.
 
 ## Overview
 
 | ID | Finding | Area | Reported | Status |
 |----|---------|------|----------|--------|
-| [F-01](#f-01-retry-button-in-the-playback-error-is-misplaced) | Retry button in the playback error is misplaced | Play dialog, status dock | 2026-12-26 | Fixed |
-| [F-02](#f-02-list-text-shows-through-a-slit-above-the-search-field) | List text shows through a slit above the search field | Play dialog, DLNA tab | 2026-12-26 | Open |
+| [F-01](#f-01-retry-button-in-the-playback-error-is-misplaced) | Retry button in the playback error is misplaced | Play dialog, status dock | 2026-12-26 | Fixed (PR #735) |
+| [F-02](#f-02-list-text-shows-through-a-slit-above-the-search-field) | List text shows through a slit above the search field | Play dialog, DLNA tab | 2026-12-26 | Open, check PR #735 on iPhone |
 
 ## How this document is kept
 
@@ -55,6 +55,11 @@ stylesheets of `main` (f50ae46) and equivalent static markup:
 | 600 px | 451 to 567 | 457 to 561 | fits |
 | 768 px | 574 to 710 | 590 to 694 | fits |
 
+Confirmed in WebKit 26.6 (Playwright) in the running app with the mock backend: with the long
+media server error text the content overflows the button by about 13 to 19 px on each side at
+320, 360 and 402 px and fits from 600 px. With the short text "Der Lautsprecher konnte das nicht
+abspielen." it overflows at 320 px only, so a test has to use the long text.
+
 **Cause:** The button is a direct flex child of `.wz-status` (`PlayDock` in
 `apps/frontend/src/components/RadioSearch.tsx`). It may shrink (`flex-shrink: 1`), and
 `min-width: var(--touch-target-min)` on `.btn`
@@ -90,7 +95,9 @@ follow with their own changes. The shared button has no icon.
 |------|--------|------|
 | 2026-12-26 | Open | Reported with two screenshots |
 | 2026-12-26 | Analysed | Reproduced at 320, 360 and 402 px, cause proven |
-| 2026-12-28 | Fixed | Commit e204290; test "F-01: the retry button of a failed start" in `tests/playwright/uiAudit.W2.spec.ts` (10 locales, 5 widths). The extended `play-now.cy.ts` has not run yet |
+| 2026-12-28 | Analysed | Confirmed in WebKit 26.6 in the running app; depends on the text length |
+| 2026-12-28 | Fixed | Commit e204290 on `fix/ui-audit` (PR #735, not merged yet); test "F-01: the retry button of a failed start" in `tests/playwright/uiAudit.W2.spec.ts` (10 locales, 5 widths) |
+| 2026-12-28 | Fixed | Checked on `fix/ui-audit` (63d3068) in WebKit 26.6 with the long media server error text: label inside the button and button inside the box at 320, 360, 402, 600 and 768 px |
 
 ---
 
@@ -123,22 +130,40 @@ The 09:03 screenshot, with the list at the top, shows a clean divider.
   `border-top` is the divider (`apps/frontend/src/components/RadioSearch.css`).
 - **Not** the 16 px top padding of `.rs-dlna`: the distance from divider to search field in the
   screenshot matches the 12 px padding of the filter alone.
-- **Not reproduced in Chromium:** static markup with the real stylesheets at 402 px, pixel
-  ratio 3, ten fractional positions of the scroll area and 27 scroll positions each.
-- **Hypothesis, not proven:** WebKit rounds the sticky layer and the clip edge of the scroll
-  area to different device pixels, which leaves about 1 px uncovered.
+- **Not reproduced in WebKit 26.6 or Chromium on Linux** (2026-12-28): running app with the mock
+  backend, folder "Many Tracks", 402 px, pixel ratio 3, touch emulation, 16 subpixel positions of
+  the scroll area with 66 scroll positions each. As a control, the same measurement detects the
+  rows at every subpixel position once the background of `.dlb-filter` is removed. This replaces
+  the Chromium check of 2026-12-26, which had no such control.
+- The screenshot shows the row text on the lower edge of the divider itself. The list is
+  therefore drawn slightly higher than the search area covers.
+- In the test the scroll area starts at a fractional position (204.97 px), so its edges do not
+  fall on whole device pixels.
+- **Hypothesis, not proven:** iOS rounds the clip edge of the scroll area and the sticky layer to
+  different device pixels. iOS scrolls and composites natively, which WebKit on Linux does not
+  reproduce, so only a real iPhone or the iOS simulator can prove it.
 
-**Next step:** Reproduce in Safari on iOS or in Playwright WebKit, and record the position of
-`.rs-scroll` and `.dlb-filter` with the Web Inspector.
+**Next step:** Check `fix/ui-audit` (PR #735) on the reporting iPhone. If the slit is gone, the
+hypothesis is supported; if not, inspect `.rs-scroll` and `.dlb-filter` with the Safari Web Inspector.
 
-**Possible fix, if the hypothesis holds:** let the opaque background of `.dlb-filter` reach
-slightly past its top edge, or move the search area out of the scroll area. The second option
-changes the structure and needs a look at the short-screen layout (`max-height: 520px`), where
-the whole dialog scrolls.
+**Expected to be solved by PR #735, not proven:** `fix/ui-audit` puts a label above the search
+field and lets it scroll away (`top: calc(-12px - 1.5 * var(--fs-md))` on `.dlb-filter`). The
+opaque background of the stuck search area then starts 32 px above the divider instead of on its
+lower edge, so a rounding difference of a few pixels can no longer uncover a row. Measured in
+WebKit 26.6 at 402 px on 63d3068: no row visible at 16 subpixel positions with 66 scroll
+positions each; the control without the background detects the rows. Below 320 px height of the
+scroll area the search field is not sticky there and scrolls away with the list.
+
+**Fix candidate, only if the slit has to be closed before PR #735 is merged:** extend the opaque background of `.dlb-filter` 2 px past its top edge with a
+pseudo-element. The scroll area clips it at the same edge as the rows, so it should cover
+whatever part of a row is still drawn there. In WebKit on Linux the screenshot with it is
+pixel-identical to the one without it. Alternative: move the search area out of the scroll area;
+this changes the structure and needs a look at the short-screen layout (`max-height: 520px`),
+where the whole dialog scrolls.
 
 **Acceptance criteria:**
 
-- [ ] The cause is proven on WebKit and recorded here.
+- [ ] The cause is confirmed on iOS and recorded here.
 - [ ] No list pixels above the search field at any scroll position, also during momentum
       scrolling, on the reporting iPhone.
 - [ ] The divider and the distance to the search field look the same as before.
@@ -151,6 +176,8 @@ the whole dialog scrolls.
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12-26 | Open | Reported with screenshot; not reproducible in Chromium, WebKit check pending |
+| 2026-12-28 | Open | Not reproducible in WebKit 26.6 on Linux either; check on an iPhone needed |
+| 2026-12-28 | Open | The new search area of `fix/ui-audit` (PR #735) should cover the slit; no separate fix, iPhone check pending |
 
 ---
 
