@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getAvatarColor, getStationInitials } from "../utils/stationAvatar";
 import { Icon } from "./Icon";
@@ -42,6 +42,31 @@ interface PresetRowProps {
   onChange: () => void;
 }
 
+/** The station's own logo, else a sign for the media library or the initials of the station. */
+function PresetLogo({ preset }: Readonly<{ preset: Preset }>) {
+  const { t } = useTranslation();
+  // Keyed by URL: a new logo URL is tried again without a remount.
+  const [failedLogo, setFailedLogo] = useState<string | null>(null);
+  const logo = preset.station_favicon;
+  if (logo && logo !== failedLogo) {
+    return <img src={logo} alt="" className="pb-favicon" onError={() => setFailedLogo(logo)} />;
+  }
+  if (preset.dlna) {
+    return (
+      <span className="pb-dlna">
+        <span aria-hidden="true">{Icon.HardDrive(22)}</span>
+        <span className="visually-hidden">{t("presets.dlnaBadge")}</span>
+      </span>
+    );
+  }
+  const name = preset.station_name;
+  return (
+    <span className="pb-avatar" style={{ backgroundColor: getAvatarColor(name) }}>
+      {getStationInitials(name)}
+    </span>
+  );
+}
+
 /** One of the six preset rows: a toggle with a state line and its own small "change" button. */
 export default function PresetRow({
   number,
@@ -53,8 +78,6 @@ export default function PresetRow({
   onChange,
 }: Readonly<PresetRowProps>) {
   const { t } = useTranslation();
-  // Keyed by URL: a new logo URL is tried again without a remount.
-  const [failedLogo, setFailedLogo] = useState<string | null>(null);
   const stateId = useId();
   const reasonId = useId();
   const reason = state === "failed" ? failReason : null;
@@ -99,33 +122,12 @@ export default function PresetRow({
   }
 
   const name = preset.station_name;
-  const logo = preset.station_favicon;
-  const showLogo = !!logo && logo !== failedLogo;
   const busy = state === "starting" || state === "buffering" || saving;
   const label =
     state === "playing"
       ? t("device.presetPause", { n: number, name })
       : t("device.presetPlay", { n: number, name });
   const changeLabel = t("device.presetChange", { n: number });
-  let logoContent: ReactNode;
-  if (showLogo) {
-    logoContent = (
-      <img src={logo} alt="" className="pb-favicon" onError={() => setFailedLogo(logo)} />
-    );
-  } else if (preset.dlna) {
-    logoContent = (
-      <span className="pb-dlna">
-        <span aria-hidden="true">{Icon.HardDrive(22)}</span>
-        <span className="visually-hidden">{t("presets.dlnaBadge")}</span>
-      </span>
-    );
-  } else {
-    logoContent = (
-      <span className="pb-avatar" style={{ backgroundColor: getAvatarColor(name) }}>
-        {getStationInitials(name)}
-      </span>
-    );
-  }
   const rowClass = ["pr", state !== "idle" && `pr--${state}`, disabled && "pr--dis"]
     .filter(Boolean)
     .join(" ");
@@ -147,7 +149,7 @@ export default function PresetRow({
           {number}
         </span>
         <div className="pb-logo" aria-hidden={preset.dlna ? undefined : true}>
-          {logoContent}
+          <PresetLogo preset={preset} />
         </div>
         <span className="pr-txt">
           <span className="pr-name">{name}</span>

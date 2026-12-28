@@ -731,7 +731,8 @@ function useStickyClearance(filterRef: RefObject<HTMLDivElement | null>) {
     if (!scroller) return;
     const update = () => {
       const { position, top } = getComputedStyle(filter);
-      const covered = position === "sticky" ? filter.offsetHeight + (parseFloat(top) || 0) : 0;
+      const covered =
+        position === "sticky" ? filter.offsetHeight + (Number.parseFloat(top) || 0) : 0;
       scroller.style.scrollPaddingTop = `${covered + 8}px`;
     };
     const observer = new ResizeObserver(update);
@@ -1415,6 +1416,13 @@ function useOffFolders(serverId: string, folder: FolderQuery, list: DlnaItem[], 
   };
 }
 
+/** The number of titles, as far as it is known: a folder with more pages only counts when it has nothing else. */
+function countTracks(loaded: DlnaItem[], more: boolean, total?: number | null): number | undefined {
+  const tracks = loaded.filter((it) => !it.is_container).length;
+  if (!more) return tracks;
+  return tracks === loaded.length ? (total ?? undefined) : undefined;
+}
+
 /** Folder-by-folder browser of one media server; the parent decides what "select" means. */
 export default function DlnaBrowser({
   serverId,
@@ -1506,14 +1514,11 @@ export default function DlnaBrowser({
     (!paging.hasNextPage || paging.pageFailed);
   const current = path.at(-1);
   const wholeFolder =
-    current && current.object_id === objectId && !stale && !needle
+    current?.object_id === objectId && !stale && !needle
       ? list.find((it) => !it.is_container)
       : undefined;
-  const tracks = list.filter((it) => !it.is_container).length;
   const total = folder.data?.pages.at(-1)?.total_matches;
-  let trackCount: number | undefined;
-  if (!paging.hasNextPage) trackCount = tracks;
-  else if (tracks === list.length && total != null) trackCount = total;
+  const trackCount = countTracks(list, paging.hasNextPage, total);
   const off = useOffFolders(serverId, folder, list, objectId);
   return (
     <div className="dlb" ref={rootRef}>
@@ -1604,7 +1609,7 @@ export default function DlnaBrowser({
         fetchNextPage={() => void folder.fetchNextPage()}
         isFetchingNextPage={folder.isFetchingNextPage}
         loaded={list.length}
-        total={folder.data?.pages.at(-1)?.total_matches}
+        total={total}
       />
     </div>
   );

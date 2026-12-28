@@ -22,6 +22,14 @@ type EmptyKind = "none" | "one" | "setup" | "blocked" | "ready";
 const sideOf = (pair: StereoPair | null, role: StereoRole) =>
   pair?.members.find((m) => m.role === role)?.name;
 
+/** Why there is no pair yet: what the empty section explains. */
+function emptyKindOf(capable: Device[], eligible: Device[]): EmptyKind {
+  if (capable.length === 0) return "none";
+  if (capable.length === 1) return "one";
+  if (capable.every((d) => !d.oct_provisioned)) return "setup";
+  return eligible.length < 2 ? "blocked" : "ready";
+}
+
 export default function StereoPairSection({
   devices,
   onPairsChanged,
@@ -140,11 +148,7 @@ export default function StereoPairSection({
     if (finished) reload();
   }, [finished, reload]);
 
-  let emptyKind: EmptyKind = "ready";
-  if (capable.length === 0) emptyKind = "none";
-  else if (capable.length === 1) emptyKind = "one";
-  else if (capable.every((d) => !d.oct_provisioned)) emptyKind = "setup";
-  else if (eligible.length < 2) emptyKind = "blocked";
+  const emptyKind = emptyKindOf(capable, eligible);
   const canCreate = eligible.length >= 2 && !running;
 
   const emptyTitle = {

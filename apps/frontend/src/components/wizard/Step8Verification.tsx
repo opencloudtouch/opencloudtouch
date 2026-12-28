@@ -278,6 +278,170 @@ function PhaseOverview({
   );
 }
 
+/** One result: a check mark or a cross, and the sentence. */
+function CheckRow({ passed, text }: Readonly<{ passed: boolean; text: string }>) {
+  const { t } = useTranslation();
+  return (
+    <li className={`verify-check-item ${passed ? "passed" : "failed"}`}>
+      <span
+        className="check-icon wz-icon"
+        role="img"
+        aria-label={t(passed ? "setup.wizard.step8.passed" : "setup.wizard.step8.failed")}
+      >
+        {passed ? Icon.Check(18) : Icon.X(18)}
+      </span>
+      <span className="check-message">{text}</span>
+    </li>
+  );
+}
+
+/** Phase 1 is done: what the setup wrote on the speaker. */
+function FinalizeSummary({ result }: Readonly<{ result: FinalizeResponse }>) {
+  const { t } = useTranslation();
+  return (
+    <ul className="verify-checklist">
+      <CheckRow passed text={t(uuidMessageKey(result.uuid_source), { uuid: result.uuid })} />
+      {/* Sources.xml: only a created file or a failure is worth a line; "left alone" is not */}
+      {(!result.sources_written || result.sources_created) && (
+        <CheckRow
+          passed={result.sources_written}
+          text={
+            result.sources_written
+              ? t("setup.wizard.step8.finalizeSources")
+              : t("setup.wizard.step8.finalizeSourcesFailed")
+          }
+        />
+      )}
+      {result.language_changed && (
+        <CheckRow passed text={t("setup.wizard.step8.finalizeLanguageSet")} />
+      )}
+      {result.language_error && (
+        <li className="verify-check-item warning">
+          <span className="check-icon wz-icon" aria-hidden="true">
+            {Icon.Alert(18)}
+          </span>
+          <span className="check-message">{t("setup.wizard.step8.finalizeLanguageFailed")}</span>
+        </li>
+      )}
+    </ul>
+  );
+}
+
+type RebootState = "idle" | "rebooting" | "waiting" | "done" | "timeout" | "error";
+
+/** Phase 2: the restart, its wait and its end. */
+function RestartSection({
+  state,
+  error,
+  deviceName,
+  checkingAgain,
+  onReboot,
+  onCheckAgain,
+}: Readonly<{
+  state: RebootState;
+  error: string;
+  deviceName: string;
+  checkingAgain: boolean;
+  onReboot: () => void;
+  onCheckAgain: () => void;
+}>) {
+  const { t } = useTranslation();
+  return (
+    <section className="reboot-section">
+      <h3 className="verification-title">{t("setup.wizard.step8.rebootHeader")}</h3>
+
+      {(state === "idle" || state === "rebooting") && (
+        <>
+          <p className="reboot-hint">{t("setup.wizard.step8.rebootMandatoryHint")}</p>
+          <button
+            className="btn btn-primary reboot-btn"
+            onClick={onReboot}
+            {...busyProps(state === "rebooting")}
+          >
+            {state === "rebooting" ? (
+              <>
+                <span className="spinner-small" aria-hidden="true" />
+                {t("setup.wizard.step8.rebootRebooting")}
+              </>
+            ) : (
+              <>
+                {Icon.Rotate()} {t("setup.wizard.step8.btnReboot")}
+              </>
+            )}
+          </button>
+        </>
+      )}
+
+      {state === "waiting" && (
+        <div className="reboot-status--waiting wz-status" tabIndex={-1}>
+          {/* OCT cannot know the remaining time: no countdown, a bar that only says things move.
+              The sub-steps (gone, back) stay internal: the user only needs "restarting". */}
+          <div className="wz-status-body">
+            <strong className="wz-status-title">{t("setup.wizard.step8.rebootProgress")}</strong>
+            <span className="wz-progress wz-progress--indeterminate" aria-hidden="true">
+              <span className="wz-progress-bar" />
+            </span>
+            <p>{t("common.restartDuration")}</p>
+            <p>{t("setup.wizard.step8.rebootWaitingHint")}</p>
+          </div>
+        </div>
+      )}
+
+      {state === "done" && (
+        <StepNotice
+          tone="success"
+          className="reboot-status--done"
+          title={t("setup.wizard.step8.rebootBackTitle", { name: deviceName })}
+        />
+      )}
+
+      {state === "timeout" && (
+        <StepNotice
+          tone="warning"
+          title={t("setup.wizard.step8.rebootTimeoutTitle")}
+          text={t("setup.wizard.step8.rebootTimeoutBody")}
+        >
+          <button
+            className="btn btn-primary reboot-retry"
+            onClick={onCheckAgain}
+            {...busyProps(checkingAgain)}
+          >
+            {checkingAgain && <span className="spinner-small" aria-hidden="true" />}
+            {checkingAgain
+              ? t("setup.wizard.step8.btnCheckingAgain")
+              : t("setup.wizard.step8.btnCheckAgain")}
+          </button>
+        </StepNotice>
+      )}
+
+      {state === "error" && (
+        <StepNotice tone="error" className="reboot-status--error" text={error}>
+          <button className="btn btn-primary reboot-retry" onClick={onReboot}>
+            {t("common.retry")}
+          </button>
+        </StepNotice>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Which element has the focus when a phase takes away the pressed button. Never a box that is a live
+ * region: it reads itself, and the focus would read it again.
+ */
+function focusTargetOf(
+  setupPhase: string,
+  rebootState: RebootState,
+  { finalized, allPassed }: { finalized: boolean; allPassed: boolean }
+): string {
+  if (setupPhase === "error") return ".setup-error .btn";
+  if (setupPhase === "done") return allPassed ? ".wizard-btn-next" : ".verification-failed .btn";
+  if (rebootState === "done") return ".verification-test-btn";
+  if (rebootState === "waiting") return ".reboot-status--waiting";
+  if (rebootState === "timeout" || rebootState === "error") return ".reboot-retry";
+  return finalized ? ".reboot-btn" : ".finalize-section .btn";
+}
+
 export default function Step8Verification({
   deviceIp,
   deviceId,
@@ -294,7 +458,6 @@ export default function Step8Verification({
   const [testResults, setTestResults] = useWizardState<TestResult[]>("verify:dns", []);
   const [allTestsPassed, setAllTestsPassed] = useWizardState("verify:allPassed", false);
 
-  type RebootState = "idle" | "rebooting" | "waiting" | "done" | "timeout" | "error";
   const [rebootState, setRebootState] = useWizardState<RebootState>("verify:reboot", "idle");
   // Which part of the pairing runs, for the words only: pairing (and the speaker writing its files), then the check
   const [pairStage, setPairStage] = useState<"pairing" | "verifying">("pairing");
@@ -453,39 +616,24 @@ export default function Step8Verification({
 
   const previousDisabledReason = backLockedReason(rebootState, setupPhase, t);
 
-  const checkIcon = (passed: boolean) => (
-    <span
-      className="check-icon wz-icon"
-      role="img"
-      aria-label={t(passed ? "setup.wizard.step8.passed" : "setup.wizard.step8.failed")}
-    >
-      {passed ? Icon.Check(18) : Icon.X(18)}
-    </span>
-  );
   const checkRow = (key: string, passed: boolean, text: string) => (
-    <li key={key} className={`verify-check-item ${passed ? "passed" : "failed"}`}>
-      {checkIcon(passed)}
-      <span className="check-message">{text}</span>
-    </li>
+    <CheckRow key={key} passed={passed} text={text} />
   );
 
   const finalized = Boolean(finalizeResult?.success);
   const finalizing = setupPhase === "finalizing";
   const verifying = setupPhase === "post_reboot_verify";
+  const startLabel = t(
+    restarted ? "setup.wizard.step8.btnStartVerify" : "setup.wizard.step8.btnFinalize"
+  );
   const showStart = setupPhase === "idle" || finalizing;
   const showVerifyStart = rebootState === "done" && setupPhase !== "done" && setupPhase !== "error";
 
-  // Which element has the focus when a phase takes away the pressed button. Never a box that is a live region: it reads
-  // itself, and the focus would read it again.
   const areaRef = useRef<HTMLDivElement>(null);
-  let focusTarget = ".finalize-section .btn";
-  if (setupPhase === "error") focusTarget = ".setup-error .btn";
-  else if (setupPhase === "done")
-    focusTarget = allTestsPassed ? ".wizard-btn-next" : ".verification-failed .btn";
-  else if (rebootState === "done") focusTarget = ".verification-test-btn";
-  else if (rebootState === "waiting") focusTarget = ".reboot-status--waiting";
-  else if (rebootState === "timeout" || rebootState === "error") focusTarget = ".reboot-retry";
-  else if (finalized) focusTarget = ".reboot-btn";
+  const focusTarget = focusTargetOf(setupPhase, rebootState, {
+    finalized,
+    allPassed: allTestsPassed,
+  });
   useFocusOnPhaseChange(areaRef, `${setupPhase}/${rebootState}`, focusTarget);
 
   return (
@@ -517,47 +665,12 @@ export default function Step8Verification({
               {...busyProps(finalizing)}
             >
               {finalizing && <span className="spinner-small" aria-hidden="true" />}
-              {finalizing
-                ? t("setup.wizard.step8.finalizing")
-                : t(
-                    restarted
-                      ? "setup.wizard.step8.btnStartVerify"
-                      : "setup.wizard.step8.btnFinalize"
-                  )}
+              {finalizing ? t("setup.wizard.step8.finalizing") : startLabel}
             </button>
           </div>
         )}
 
-        {finalizeResult && finalized && (
-          <ul className="verify-checklist">
-            {checkRow(
-              "uuid",
-              true,
-              t(uuidMessageKey(finalizeResult.uuid_source), { uuid: finalizeResult.uuid })
-            )}
-            {/* Sources.xml: only a created file or a failure is worth a line; "left alone" is not */}
-            {(!finalizeResult.sources_written || finalizeResult.sources_created) &&
-              checkRow(
-                "sources",
-                finalizeResult.sources_written,
-                finalizeResult.sources_written
-                  ? t("setup.wizard.step8.finalizeSources")
-                  : t("setup.wizard.step8.finalizeSourcesFailed")
-              )}
-            {finalizeResult.language_changed &&
-              checkRow("language", true, t("setup.wizard.step8.finalizeLanguageSet"))}
-            {finalizeResult.language_error && (
-              <li className="verify-check-item warning">
-                <span className="check-icon wz-icon" aria-hidden="true">
-                  {Icon.Alert(18)}
-                </span>
-                <span className="check-message">
-                  {t("setup.wizard.step8.finalizeLanguageFailed")}
-                </span>
-              </li>
-            )}
-          </ul>
-        )}
+        {finalizeResult?.success && <FinalizeSummary result={finalizeResult} />}
 
         {setupPhase === "error" && (
           <StepNotice tone="error" className="setup-error" text={setupError}>
@@ -575,86 +688,14 @@ export default function Step8Verification({
 
         {/* Phase 2: Restart, after the setup succeeded */}
         {(setupPhase === "done_finalize" || rebootState !== "idle") && (
-          <section className="reboot-section">
-            <h3 className="verification-title">{t("setup.wizard.step8.rebootHeader")}</h3>
-
-            {(rebootState === "idle" || rebootState === "rebooting") && (
-              <>
-                <p className="reboot-hint">{t("setup.wizard.step8.rebootMandatoryHint")}</p>
-                <button
-                  className="btn btn-primary reboot-btn"
-                  onClick={() => void handleReboot()}
-                  {...busyProps(rebootState === "rebooting")}
-                >
-                  {rebootState === "rebooting" ? (
-                    <>
-                      <span className="spinner-small" aria-hidden="true" />
-                      {t("setup.wizard.step8.rebootRebooting")}
-                    </>
-                  ) : (
-                    <>
-                      {Icon.Rotate()} {t("setup.wizard.step8.btnReboot")}
-                    </>
-                  )}
-                </button>
-              </>
-            )}
-
-            {rebootState === "waiting" && (
-              <div className="reboot-status--waiting wz-status" tabIndex={-1}>
-                {/* OCT cannot know the remaining time: no countdown, a bar that only says things move.
-                    The sub-steps (gone, back) stay internal: the user only needs "restarting". */}
-                <div className="wz-status-body">
-                  <strong className="wz-status-title">
-                    {t("setup.wizard.step8.rebootProgress")}
-                  </strong>
-                  <span className="wz-progress wz-progress--indeterminate" aria-hidden="true">
-                    <span className="wz-progress-bar" />
-                  </span>
-                  <p>{t("common.restartDuration")}</p>
-                  <p>{t("setup.wizard.step8.rebootWaitingHint")}</p>
-                </div>
-              </div>
-            )}
-
-            {rebootState === "done" && (
-              <StepNotice
-                tone="success"
-                className="reboot-status--done"
-                title={t("setup.wizard.step8.rebootBackTitle", { name: deviceName })}
-              />
-            )}
-
-            {rebootState === "timeout" && (
-              <StepNotice
-                tone="warning"
-                title={t("setup.wizard.step8.rebootTimeoutTitle")}
-                text={t("setup.wizard.step8.rebootTimeoutBody")}
-              >
-                <button
-                  className="btn btn-primary reboot-retry"
-                  onClick={() => void handleCheckAgain()}
-                  {...busyProps(checkingAgain)}
-                >
-                  {checkingAgain && <span className="spinner-small" aria-hidden="true" />}
-                  {checkingAgain
-                    ? t("setup.wizard.step8.btnCheckingAgain")
-                    : t("setup.wizard.step8.btnCheckAgain")}
-                </button>
-              </StepNotice>
-            )}
-
-            {rebootState === "error" && (
-              <StepNotice tone="error" className="reboot-status--error" text={rebootError}>
-                <button
-                  className="btn btn-primary reboot-retry"
-                  onClick={() => void handleReboot()}
-                >
-                  {t("common.retry")}
-                </button>
-              </StepNotice>
-            )}
-          </section>
+          <RestartSection
+            state={rebootState}
+            error={rebootError}
+            deviceName={deviceName}
+            checkingAgain={checkingAgain}
+            onReboot={() => void handleReboot()}
+            onCheckAgain={() => void handleCheckAgain()}
+          />
         )}
 
         {/* Phase 3: pairing and check, after the restart */}

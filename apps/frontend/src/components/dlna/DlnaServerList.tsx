@@ -41,6 +41,35 @@ const TAG = {
   pending: { tone: "warning", icon: Icon.Clock },
 } as const;
 
+/** Servers the user hid in the settings stay out of the list (ids differ in letter case). */
+function useHiddenServerIds(): Set<string> {
+  const { data = [] } = useSearchSettings();
+  return new Set(data.filter((s) => s.hidden).map((s) => s.server_id.toLowerCase()));
+}
+
+/** No list at all: the speaker is offline, or the reading failed. */
+function ServersError({ error, onRetry }: Readonly<{ error: Error; onRetry: () => void }>) {
+  const { t } = useTranslation();
+  if (isApiErrorInstance(error) && error.code === "device_unreachable") {
+    return <DeviceOfflineBanner />;
+  }
+  return <LoadError variant="inline" message={t("dlna.servers.loadError")} onRetry={onRetry} />;
+}
+
+type ServersQuery = Pick<ReturnType<typeof useNativeServers>, "data" | "dataUpdatedAt">;
+
+/**
+ * The last full list shows at once; a newer quick list refreshes its known servers. Without a full
+ * list the quick list shows until the search answers; an empty one waits.
+ */
+function newestList(full: ServersQuery, quick: ServersQuery) {
+  if (!full.data) return quick.data?.servers.length ? quick.data : undefined;
+  if (!quick.data || quick.dataUpdatedAt <= full.dataUpdatedAt) return full.data;
+  const known = quick.data.servers;
+  const others = full.data.servers.filter((s) => !known.some((q) => q.server_id === s.server_id));
+  return { ...quick.data, servers: [...known, ...others] };
+}
+
 /** Media servers of one speaker with their live state, enable and remove. */
 export default function DlnaServerList({
   deviceId,
@@ -61,29 +90,12 @@ export default function DlnaServerList({
   // Both read the speaker first: in parallel the quick list answers several times slower.
   const native = useNativeServers(deviceId, true, !quick.isFetching);
   const enable = useEnableNativeServer(deviceId);
-  // Servers the user hid in the settings stay out of this list (ids differ in letter case).
-  const hiddenIds = new Set(
-    (useSearchSettings().data ?? []).filter((s) => s.hidden).map((s) => s.server_id.toLowerCase())
-  );
+  const hiddenIds = useHiddenServerIds();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
 
-  // The last full list shows at once; a newer quick list refreshes its known servers. Without a
-  // full list the quick list shows until the search answers; an empty one waits.
-  const quickData = quick.data?.servers.length ? quick.data : undefined;
-  const data =
-    native.data && quick.data && quick.dataUpdatedAt > native.dataUpdatedAt
-      ? {
-          ...quick.data,
-          servers: [
-            ...quick.data.servers,
-            ...native.data.servers.filter(
-              (s) => !quick.data.servers.some((q) => q.server_id === s.server_id)
-            ),
-          ],
-        }
-      : (native.data ?? quickData);
+  const data = newestList(native, quick);
   const migrationReason = data?.migration_failed ? data.migration_reason : null;
   useEffect(() => {
     if (migrationReason) console.error("Media servers cannot be set up:", migrationReason);
@@ -107,16 +119,7 @@ export default function DlnaServerList({
     );
   }
   if (!data && native.error) {
-    if (isApiErrorInstance(native.error) && native.error.code === "device_unreachable") {
-      return <DeviceOfflineBanner />;
-    }
-    return (
-      <LoadError
-        variant="inline"
-        message={t("dlna.servers.loadError")}
-        onRetry={() => void native.refetch()}
-      />
-    );
+    return <ServersError error={native.error} onRetry={() => void native.refetch()} />;
   }
 
   const { servers: listed = [], migration_failed = false, speaker_has_account = null } = data ?? {};

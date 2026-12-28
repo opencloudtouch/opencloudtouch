@@ -336,9 +336,8 @@ function NowPlayingArt({ nowPlaying }: Readonly<{ nowPlaying: NowPlayingData }>)
   const source = nowPlaying.source ?? "";
   // The same for a source nobody knows: a stock picture would pretend that it is a station
   const named = !source || RADIO_SOURCES.has(source) || source in SOURCE_LABEL_KEYS;
-  const tileIcon = nowPlaying.art_url
-    ? undefined
-    : (ART_TILE_ICONS[source] ?? (named ? undefined : () => Icon.Music(56)));
+  const unknownIcon = named ? undefined : () => Icon.Music(56);
+  const tileIcon = nowPlaying.art_url ? undefined : (ART_TILE_ICONS[source] ?? unknownIcon);
   if (tileIcon) {
     return (
       <div className="np-art np-art--none" aria-hidden="true">

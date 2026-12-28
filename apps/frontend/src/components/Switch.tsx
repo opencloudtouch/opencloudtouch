@@ -26,6 +26,7 @@ export default function Switch({
   disabled?: boolean;
 }>) {
   const { t } = useTranslation();
+  const word = t(checked ? "common.on" : "common.off");
   return (
     <button
       type="button"
@@ -41,11 +42,7 @@ export default function Switch({
       }}
     >
       <span className="ui-switch-val" aria-hidden="true">
-        {busy ? (
-          <span className="ui-spin">{Icon.Loader(16)}</span>
-        ) : (
-          t(checked ? "common.on" : "common.off")
-        )}
+        {busy ? <span className="ui-spin">{Icon.Loader(16)}</span> : word}
       </span>
       <span className="ui-switch-track" aria-hidden="true" />
     </button>

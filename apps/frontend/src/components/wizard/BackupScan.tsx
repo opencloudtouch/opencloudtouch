@@ -3,6 +3,7 @@
  * Several backups of the selected device are offered by date and time (newest first).
  */
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import WizardStep from "./WizardStep";
 import RadioRows, { type RadioRow } from "./RadioRows";
 import "./RestoreSteps.css";
@@ -19,6 +20,74 @@ import { formatBytes } from "../../utils/formatBytes";
 /** The first corrupt or empty archive of a backup: such a backup cannot be restored. */
 const invalidFile = (set: BackupSetResponse) =>
   set.files.find((f) => f.validation_status === "invalid");
+
+/** A backup as a choice: its date, what is special about it, and why it cannot be used. */
+function backupRow(
+  set: BackupSetResponse,
+  isNewest: boolean,
+  t: TFunction,
+  lang: string
+): RadioRow {
+  const broken = invalidFile(set);
+  const bytes = set.files.reduce((sum, f) => sum + (f.size_bytes ?? 0), 0);
+  const warnings = set.files.filter((f) => f.validation_status === "warning");
+  const facts = [
+    bytes > 0 ? formatBytes(bytes, lang) : "",
+    hasBackupTime(set.backup_date) || !set.backup_date
+      ? ""
+      : t("restore.backup_scan.timeNotStored"),
+    set.files.some((f) => f.is_pre_restore) ? t("restore.backup_scan.preRestore") : "",
+    ...warnings.map((f) => translateValidationMessage(t, f)),
+  ].filter(Boolean);
+  let tag: RadioRow["tag"];
+  if (broken) tag = { text: t("restore.backup_scan.unusable"), tone: "err" };
+  else if (isNewest) tag = { text: t("restore.backup_scan.newest"), tone: "ok" };
+  else if (set.is_legacy) tag = { text: t("restore.backup_scan.legacy"), tone: "mute" };
+  else if (set.backup_date && !hasBackupTime(set.backup_date))
+    tag = { text: t("restore.backup_scan.dateOnly"), tone: "mute" };
+  return {
+    id: set.backup_date ?? "",
+    title: formatBackupDate(set.backup_date, lang) || t("restore.backup_scan.singleTitle"),
+    tag,
+    sub: facts.join(" · "),
+    disabled: Boolean(broken),
+    reason: broken && (
+      <>
+        <span aria-hidden="true">{Icon.CircleX(14)}</span>
+        {translateValidationMessage(t, broken)}
+      </>
+    ),
+  };
+}
+
+/** The backups of the selected speaker, newest first; without them only what the server selected. */
+function offeredSets(result?: ScanBackupsResponse): BackupSetResponse[] {
+  const selected = result?.selected_set;
+  if (!selected) return [];
+  // Every backup of the selected device can be chosen (the server validated them all)
+  const offered = selected.is_legacy
+    ? []
+    : (result.all_sets ?? [])
+        .filter((s) => s.device_id === selected.device_id)
+        .sort((a, b) => (b.backup_date ?? "").localeCompare(a.backup_date ?? ""));
+  return offered.length > 0 ? offered : [selected];
+}
+
+/** Why the scan offers nothing: no USB drive, no backup on it, or none of this speaker. */
+function scanProblem(
+  result: ScanBackupsResponse | undefined,
+  sets: BackupSetResponse[],
+  t: TFunction
+): { text: string; next?: string } | null {
+  if (!result) return null;
+  if (!result.usb_mounted) return { text: t("restore.backup_scan.no_usb") };
+  if (sets.length > 0) return null;
+  const otherSpeakers = (result.all_sets ?? []).length > 0;
+  return {
+    text: t(otherSpeakers ? "restore.backup_scan.noneOfDevice" : "restore.backup_scan.noneOnUsb"),
+    next: t("restore.backup_scan.noneNext"),
+  };
+}
 
 interface BackupScanProps {
   readonly deviceIp: string;
@@ -44,15 +113,7 @@ export default function BackupScan({
 
   const scanResult = data as ScanBackupsResponse | undefined;
   const selected = scanResult?.selected_set ?? null;
-  // Every backup of the selected device can be chosen (the server validated them all), newest first
-  const offered =
-    selected && !selected.is_legacy
-      ? (scanResult?.all_sets ?? [])
-          .filter((s) => s.device_id === selected.device_id)
-          .sort((a, b) => (b.backup_date ?? "").localeCompare(a.backup_date ?? ""))
-      : [];
-  const fallback = selected ? [selected] : [];
-  const sets = offered.length > 0 ? offered : fallback;
+  const sets = offeredSets(scanResult);
   const usable = sets.filter((s) => !invalidFile(s));
   // The server's choice if it can be restored, else the newest usable one
   const preselected = usable.find((s) => s.backup_date === selected?.backup_date) ?? usable[0];
@@ -60,41 +121,8 @@ export default function BackupScan({
   const chosen = usable.find((s) => s.backup_date === chosenDate) ?? preselected;
   const newest = sets.length > 1 ? usable[0] : undefined;
 
-  const rowOf = (set: BackupSetResponse): RadioRow => {
-    const broken = invalidFile(set);
-    const bytes = set.files.reduce((sum, f) => sum + (f.size_bytes ?? 0), 0);
-    const warnings = set.files.filter((f) => f.validation_status === "warning");
-    const facts = [
-      bytes > 0 ? formatBytes(bytes, i18n.language) : "",
-      hasBackupTime(set.backup_date) || !set.backup_date
-        ? ""
-        : t("restore.backup_scan.timeNotStored"),
-      set.files.some((f) => f.is_pre_restore) ? t("restore.backup_scan.preRestore") : "",
-      ...warnings.map((f) => translateValidationMessage(t, f)),
-    ].filter(Boolean);
-    let tag: RadioRow["tag"];
-    if (broken) tag = { text: t("restore.backup_scan.unusable"), tone: "err" };
-    else if (set === newest) tag = { text: t("restore.backup_scan.newest"), tone: "ok" };
-    else if (set.is_legacy) tag = { text: t("restore.backup_scan.legacy"), tone: "mute" };
-    else if (set.backup_date && !hasBackupTime(set.backup_date))
-      tag = { text: t("restore.backup_scan.dateOnly"), tone: "mute" };
-    return {
-      id: set.backup_date ?? "",
-      title:
-        formatBackupDate(set.backup_date, i18n.language) || t("restore.backup_scan.singleTitle"),
-      tag,
-      sub: facts.join(" · "),
-      disabled: Boolean(broken),
-      reason: broken && (
-        <>
-          <span aria-hidden="true">{Icon.CircleX(14)}</span>
-          {translateValidationMessage(t, broken)}
-        </>
-      ),
-    };
-  };
+  const rowOf = (set: BackupSetResponse) => backupRow(set, set === newest, t, i18n.language);
   const onlyOne = sets.length === 1 && usable.length === 1;
-  const noUsb = Boolean(scanResult && !scanResult.usb_mounted);
   const nothing = Boolean(scanResult?.usb_mounted) && sets.length === 0;
 
   let title = t("restore.backup_scan.singleTitle");
@@ -115,16 +143,9 @@ export default function BackupScan({
     scan({ device_ip: deviceIp, device_id: deviceId });
   };
 
-  let problem: { text: string; next?: string } | null = null;
+  let problem = scanProblem(scanResult, sets, t);
   if (error) {
     problem = { text: t("restore.backup_scan.error", { message: userErrorMessage(error) }) };
-  } else if (noUsb) problem = { text: t("restore.backup_scan.no_usb") };
-  else if (nothing) {
-    const otherSpeakers = (scanResult?.all_sets ?? []).length > 0;
-    problem = {
-      text: t(otherSpeakers ? "restore.backup_scan.noneOfDevice" : "restore.backup_scan.noneOnUsb"),
-      next: t("restore.backup_scan.noneNext"),
-    };
   }
 
   return (
