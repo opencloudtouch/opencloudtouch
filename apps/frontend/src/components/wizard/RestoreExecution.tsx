@@ -87,7 +87,14 @@ export default function RestoreExecution({
 
   const retryButton = onRetry && (
     <button className="btn btn-outline" onClick={onRetry}>
-      {Icon.Rotate(16)} {lost ? t("restore.execution.again") : t("common.retry")}
+      {/* without the icon the long German word fits on one line of a small phone */}
+      {lost ? (
+        t("restore.execution.again")
+      ) : (
+        <>
+          {Icon.Rotate(16)} {t("common.retry")}
+        </>
+      )}
     </button>
   );
   const numbers = new Intl.NumberFormat(i18n.language, {
