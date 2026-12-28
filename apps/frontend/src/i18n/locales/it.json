@@ -1236,7 +1236,8 @@
   "stationDetail": {
     "codec": "Codec",
     "bitrate": "Bitrate",
-    "homepage": "Sito web"
+    "homepage": "Sito web",
+    "title": "Dettagli della stazione"
   },
   "devices": {
     "sourceError": {

@@ -1244,7 +1244,8 @@
   "stationDetail": {
     "codec": "Kodek",
     "bitrate": "Przepływność",
-    "homepage": "Strona internetowa"
+    "homepage": "Strona internetowa",
+    "title": "Szczegóły stacji"
   },
   "devices": {
     "sourceError": {

@@ -1236,7 +1236,8 @@
   "stationDetail": {
     "codec": "コーデック",
     "bitrate": "ビットレート",
-    "homepage": "ホームページ"
+    "homepage": "ホームページ",
+    "title": "局の詳細"
   },
   "devices": {
     "sourceError": {

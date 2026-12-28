@@ -1,37 +1,43 @@
 /* sd-: station detail view inside the search dialog. Replaces StationDetail.css. */
+/* Fills the dialog; its text part scrolls, the actions stay. On a low screen or with large text
+   that part keeps a usable height and the whole dialog scrolls (see RadioSearch.css). */
 .sd {
-  flex: 1;
-  min-height: 0;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   border-top: 1px solid var(--border-color);
   margin-top: 12px;
 }
+/* only focused by script, while the station loads and once its name shows */
+.sd:focus,
+.sd-name:focus {
+  outline: none;
+}
 .sd-loading {
-  flex: 1;
   display: flex;
-  flex-direction: column;
+  flex: 1;
   align-items: center;
   justify-content: center;
-  gap: var(--space-md);
-  padding: 40px var(--space-md);
-  color: var(--text-primary);
-  font-size: var(--fs-h3);
 }
 .sd-body {
-  flex: 1;
-  min-height: 0;
+  flex: 1 1 0px;
+  min-height: 200px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
   padding: var(--space-md) var(--space-md) var(--space-md) 20px;
 }
+/* the parts keep their height: the body scrolls instead of squeezing them */
+.sd-body > * {
+  flex-shrink: 0;
+}
 .sd-body:focus-visible {
   outline-offset: -2px;
 }
 .sd-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-md);
   min-width: 0;
@@ -44,7 +50,9 @@
   object-fit: contain;
   background: var(--bg-tertiary);
 }
+/* below the logo when its longest word needs the whole width */
 .sd-title {
+  flex: 1 1 min-content;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -56,7 +64,7 @@
   line-height: 1.25;
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .sd-country {
   font-size: var(--fs-md);
@@ -112,10 +120,15 @@
 .sd-tag {
   min-height: 28px;
 }
+.sd-notice {
+  flex: none;
+  padding: 0 var(--space-md) var(--space-md) 20px;
+}
+/* phones: back, save, play from top to bottom, the order of the tab key */
 .sd-actions {
   flex: none;
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
   gap: 12px;
   padding: var(--space-md) var(--space-md) var(--space-md) 20px;
   border-top: 1px solid var(--border-color);
@@ -129,7 +142,7 @@
 /* Save and play: the same actions as the result row; on phones each takes the full width */
 .sd-acts {
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
   gap: 12px;
 }
 @media (min-width: 601px) {
