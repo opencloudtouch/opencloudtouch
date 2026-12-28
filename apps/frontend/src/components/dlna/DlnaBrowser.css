@@ -256,7 +256,7 @@ button.dlb-crumb:hover {
 .rs-sub-seg button[aria-disabled="true"] {
   color: var(--color-text-secondary);
   cursor: not-allowed;
-  gap: 6px;
+  gap: var(--space-xs);
   display: inline-flex;
   align-items: center;
 }
@@ -278,7 +278,7 @@ button.dlb-crumb:hover {
 .ls-note {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr);
-  gap: 2px 10px;
+  gap: 2px var(--space-sm);
   margin: var(--space-sm) 0 var(--space-md);
   padding: 12px var(--space-md);
   border-radius: var(--border-radius-md);

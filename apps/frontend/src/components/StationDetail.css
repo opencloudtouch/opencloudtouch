@@ -83,7 +83,7 @@
   justify-content: space-between;
   gap: 12px;
   min-width: 0;
-  padding: 10px 12px;
+  padding: var(--space-sm) 12px;
   background: var(--surface-color);
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius-sm);
@@ -104,7 +104,7 @@
 .sd-link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-xs);
   min-height: var(--touch-target-min);
   color: var(--primary-text);
   text-decoration: underline;

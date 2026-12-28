@@ -3,6 +3,8 @@
  * The findings are named by their id (docs/testing, UA-…). Layout is checked in
  * tests/playwright/uiAudit.W2.spec.ts.
  */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -745,5 +747,24 @@ describe("names and links in every language", () => {
     expect(Object.keys(sources).length).toBeGreaterThan(5);
     for (const [file, code] of Object.entries(sources))
       expect(code.match(/<a\s[^>]*href=(?:"\/|\{`\/)/g), file).toBeNull();
+  });
+});
+
+describe("marks of the chosen option (UA-112, UA-175)", () => {
+  const css = readFileSync(resolve(__dirname, "../../src/components/RadioSearch.css"), "utf-8");
+  const rule = (selector: string) => {
+    const start = css.indexOf(`${selector} {`);
+    expect(start, selector).toBeGreaterThan(-1);
+    return css.slice(start, css.indexOf("}", start));
+  };
+  it("the chosen source has the tint and a 2 px primary edge", () => {
+    const chosen = rule(".rs-src input:checked + label");
+    expect(chosen).toMatch(/background: rgba\(var\(--primary-rgb\), 0\.2\)/);
+    expect(chosen).toMatch(/box-shadow: inset 0 0 0 1px var\(--primary-color\)/);
+  });
+  it("the saved station is marked on its row, where aria-current sits on the button", () => {
+    const saved = rule('.rs-item:has(> .rs-open[aria-current="true"])');
+    expect(saved).toMatch(/background: rgba\(var\(--primary-rgb\), 0\.2\)/);
+    expect(saved).toMatch(/inset 3px 0 0 var\(--primary-color\)/);
   });
 });

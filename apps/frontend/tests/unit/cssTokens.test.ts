@@ -328,8 +328,13 @@ describe("4 px grid (UA-161)", () => {
     "components/LoadingSkeleton.css",
     "components/Modal.css",
     "components/Navigation.css",
+    "components/RadioSearch.css",
+    "components/StationDetail.css",
     "components/Toast.css",
     "components/VolumeSlider.css",
+    "components/dlna/DlnaBrowser.css",
+    "components/dlna/DlnaPane.css",
+    "components/dlna/DlnaServerList.css",
     "components/wizard/wizard-base.css",
     "pages/NotFound.css",
   ];

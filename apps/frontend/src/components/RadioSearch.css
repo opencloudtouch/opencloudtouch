@@ -100,7 +100,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--space-sm);
   padding: var(--space-xs) var(--space-sm);
   border: 1px solid transparent;
   border-radius: var(--border-radius-sm);
@@ -491,7 +491,7 @@
   gap: var(--space-sm);
 }
 .dlb-acts .btn {
-  padding: 0 14px;
+  padding: 0 var(--space-md);
 }
 /* Row buttons are secondary; Play carries a blue icon (the save button a neutral one). */
 .rs-act-play svg {
@@ -553,7 +553,7 @@
   grid-template-columns: 32px minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-  padding: 6px 12px;
+  padding: var(--space-sm) 12px;
   border: 1px solid var(--ui-control-border);
   border-radius: var(--border-radius-sm);
   background: none;
