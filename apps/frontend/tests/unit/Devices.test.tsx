@@ -118,7 +118,7 @@ import * as devicesApi from "../../src/api/devices";
 import * as dlnaApi from "../../src/api/dlna";
 import { ApiError } from "../../src/api/types";
 import type { PresetResponse } from "../../src/api/presets";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 // Mock child components
 vi.mock("../../src/components/DeviceSwiper", () => ({
@@ -233,7 +233,7 @@ vi.mock("../../src/components/RadioSearch", async (importOriginal) => ({
   // the real SlotPicker: the recents list saves through it
   SlotPicker: (await importOriginal<typeof import("../../src/components/RadioSearch")>())
     .SlotPicker,
-  default: ({
+  default: function RadioSearchMock({
     isOpen,
     onClose,
     onStationSelect,
@@ -264,10 +264,12 @@ vi.mock("../../src/components/RadioSearch", async (importOriginal) => ({
     }) => void;
     onDelete?: () => void;
     hasExistingPreset?: boolean;
-  }) => {
+  }) {
+    const [saveError, setSaveError] = useState("");
     if (!isOpen) return null;
     return (
       <div data-testid="radio-search-modal">
+        <p data-testid="search-save-error">{saveError}</p>
         <span data-testid="search-mode">{playOn ? `play:${playOn}` : "assign"}</span>
         <button onClick={onClose} data-testid="search-close">
           Close
@@ -283,8 +285,9 @@ vi.mock("../../src/components/RadioSearch", async (importOriginal) => ({
                 homepage: "http://test-homepage.com",
                 favicon: "http://test-favicon.com/icon.png",
               });
-            } catch {
-              // RadioSearch handles assignment errors in its own error dialog.
+            } catch (err) {
+              // the page hands the failure to the dialog, which shows its own text for it
+              setSaveError((err as Error).message);
             }
           }}
           data-testid="select-station"
@@ -1206,7 +1209,7 @@ describe("Devices Page", () => {
 
       await waitFor(() => expect(presetsApi.setPreset).toHaveBeenCalled());
       await act(async () => {});
-      expect(screen.getByTestId("radio-search-modal")).toBeInTheDocument();
+      expect(screen.getByTestId("search-save-error")).toHaveTextContent("Failed to save preset");
       expect(screen.queryByTestId("error-message")).not.toBeInTheDocument();
       expect(mockShowToast).not.toHaveBeenCalled();
     });
@@ -1245,7 +1248,7 @@ describe("Devices Page", () => {
 
       await waitFor(() => expect(presetsApi.setPreset).toHaveBeenCalled());
       await act(async () => {});
-      expect(screen.getByTestId("radio-search-modal")).toBeInTheDocument();
+      expect(screen.getByTestId("search-save-error")).toHaveTextContent("Failed to save preset");
       expect(screen.queryByTestId("error-message")).not.toBeInTheDocument();
       expect(mockShowToast).not.toHaveBeenCalled();
     });
@@ -2239,8 +2242,12 @@ describe("Devices Page", () => {
       const dialog = screen.getByRole("alertdialog", { name: "Delete preset 1?" });
       expect(dialog).toHaveTextContent("“SWR3” is removed from button 1 of Living Room.");
       fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
-      expect(await screen.findByTestId("error-message")).toBeInTheDocument();
+      const box = await screen.findByTestId("error-message");
       expect(mockShowToast).not.toHaveBeenCalled();
+      // closing it takes the button away: the focus stays with the presets
+      fireEvent.click(within(box).getByRole("button", { name: "Close" }));
+      expect(screen.queryByTestId("error-message")).toBeNull();
+      expect(document.activeElement).toHaveAttribute("data-test", "dv-presets");
     });
 
     it("asks before loading presets from the speaker replaces stored ones (UA-069)", async () => {
