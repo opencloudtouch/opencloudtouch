@@ -210,6 +210,7 @@ const setup = group(
       [
         ["sent", OK],
         ["error", problem(503, "device_unreachable")],
+        ["in-use", problem(409, "restore_already_running")],
       ] as const
     ).map(([state, reply]): [string, State] => [
       `wizard-reboot-${state}`,
@@ -283,6 +284,16 @@ const setup = group(
     actions: steps(checkPorts, click(".ssh-decision .wz-radio", 0), click(".wizard-btn-next")),
     ready: sees(".ssh-decision-error"),
   },
+  "wizard-power-ssh-in-use": {
+    title: "Wizard, SSH access: refused, a restore works on the speaker",
+    path: at(3),
+    mocks: {
+      [PORTS]: { json: { success: true, message: "", has_ssh: true, has_telnet: true } },
+      "POST /api/setup/ssh/enable-permanent": problem(409, "restore_already_running"),
+    },
+    actions: steps(checkPorts, click(".ssh-decision .wz-radio", 0), click(".wizard-btn-next")),
+    ready: says(".ssh-decision-error", "errors.api.restore_already_running"),
+  },
   "wizard-power-ssh-unknown": {
     title: "Wizard, SSH access: no answer, unknown whether SSH is permanent",
     path: at(3),
@@ -296,6 +307,13 @@ const setup = group(
   },
   "wizard-backup": { title: "Wizard, backup", path: at(4), ready: sees(".backup-create-btn") },
   ...actionStep("backup", 4, BACKUP, ".backup-create-btn", ".backup-error"),
+  "wizard-backup-in-use": {
+    title: "Wizard, backup: refused, a restore works on the speaker",
+    path: at(4),
+    mocks: { [BACKUP]: problem(409, "restore_already_running") },
+    actions: click(".backup-create-btn"),
+    ready: says(".backup-error", "errors.api.restore_already_running"),
+  },
   "wizard-backup-done": {
     title: "Wizard, backup: three files saved",
     path: at(4),
@@ -750,6 +768,12 @@ const restore = group(
     mocks: { [RUN]: problem(409, "restore_already_running") },
     actions: clean,
     ready: sees(".restore-execution__already"),
+  },
+  "restore-run-not-started": {
+    title: "Restore: not started, another change of the speaker runs",
+    mocks: { [RUN]: problem(409, "speaker_change_running") },
+    actions: clean,
+    ready: says(".restore-execution__busy", "errors.api.speaker_change_running"),
   },
   "restore-check-waiting": {
     title: "Restore: waiting for the restart",

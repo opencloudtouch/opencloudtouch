@@ -187,9 +187,9 @@ export default function RestoreExecution({
     [deviceId, subscribe, setRestart]
   );
 
-  // A finished restore shows its result; going back to it does not run anything again
-  const finished = Boolean(data?.success) && !isPending;
   const phase = phaseOf(run);
+  // A finished restore shows its result, one that was not started says so: neither "is being restored"
+  const over = (phase === "done" && !isPending) || phase === "busy";
   // A restore works on the speaker, or may do so: its restart stays locked, and nothing is sent again by itself
   const speakerBusy = phase === "lost" || phase === "already";
   useFocusOnPhaseChange(
@@ -213,7 +213,7 @@ export default function RestoreExecution({
   );
   return (
     <WizardStep
-      title={finished ? t("restore.execution.doneTitle") : t("restore.execution.title")}
+      title={over ? t("restore.execution.doneTitle") : t("restore.execution.title")}
       onPrevious={isPending ? undefined : onPrevious}
       onNext={data?.success ? () => onComplete(data.steps) : undefined}
       isNextDisabled={!data?.success}

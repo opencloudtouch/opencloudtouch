@@ -123,6 +123,8 @@ describe("RestoreExecution", () => {
     render(<RestoreExecution {...defaultProps} />);
     const box = screen.getByRole("alert");
     expect(box).toHaveTextContent(/Restore not started/);
+    expect(screen.getByRole("heading", { name: "Restore result" })).toBeInTheDocument();
+    expect(screen.queryByText("Restoring device")).toBeNull();
     expect(box).toHaveTextContent(/Another change to this speaker is running/);
     expect(box).toHaveTextContent(/Wait until the change is finished/);
     expect(box).toHaveClass("wz-status--warning");
