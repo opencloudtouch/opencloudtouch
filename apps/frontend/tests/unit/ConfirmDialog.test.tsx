@@ -1,4 +1,4 @@
-﻿import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import ConfirmDialog from "../../src/components/ConfirmDialog";
 
@@ -78,18 +78,16 @@ describe("ConfirmDialog", () => {
       expect(defaultProps.onCancel).not.toHaveBeenCalled();
     });
 
-    it("calls onCancel on Escape key", () => {
+    it("calls onCancel once on Escape (the browser sends `cancel` to the top dialog)", () => {
       render(<ConfirmDialog {...defaultProps} />);
-      fireEvent.keyDown(document, { key: "Escape" });
+      fireEvent(screen.getByRole("alertdialog"), new Event("cancel", { cancelable: true }));
       expect(defaultProps.onCancel).toHaveBeenCalledTimes(1);
     });
 
-    it("calls onCancel when Escape is pressed on overlay element", () => {
+    it("leaves the key itself to the browser, so a dialog behind it stays open (UA-050)", () => {
       render(<ConfirmDialog {...defaultProps} />);
-      const overlay = screen.getByTestId("confirm-dialog-overlay");
-      fireEvent.keyDown(overlay, { key: "Escape" });
-      // Both inline onKeyDown and document keydown listener fire
-      expect(defaultProps.onCancel).toHaveBeenCalled();
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(defaultProps.onCancel).not.toHaveBeenCalled();
     });
 
     it("does not call onCancel on non-Escape key on overlay", () => {
@@ -107,6 +105,29 @@ describe("ConfirmDialog", () => {
     expect(ok).toHaveFocus();
     fireEvent.click(ok);
     expect(defaultProps.onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  describe("While the confirmed action runs (UA-048)", () => {
+    it("shows the progress in the button and ignores further clicks, but Cancel works", () => {
+      render(<ConfirmDialog {...defaultProps} busy busyLabel="Removing …" />);
+      const confirm = screen.getByRole("button", { name: "Removing …" });
+      expect(confirm).toHaveAttribute("aria-busy", "true");
+      expect(confirm).toHaveAttribute("aria-disabled", "true");
+      expect(confirm).toBeEnabled(); // it must keep the focus
+      expect(confirm.querySelector(".spinner-small")).not.toBeNull();
+      fireEvent.click(confirm);
+      fireEvent.click(confirm);
+      expect(defaultProps.onConfirm).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByTestId("confirm-dialog-cancel"));
+      expect(defaultProps.onCancel).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows an error as an alert and keeps the dialog usable", () => {
+      render(<ConfirmDialog {...defaultProps} error="Could not be removed." />);
+      expect(screen.getByRole("alert")).toHaveTextContent("Could not be removed.");
+      fireEvent.click(screen.getByTestId("confirm-dialog-confirm"));
+      expect(defaultProps.onConfirm).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe("Accessibility", () => {

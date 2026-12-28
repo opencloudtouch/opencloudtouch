@@ -51,6 +51,9 @@ body.dlg-scroll-lock .app-main {
   box-shadow: var(--elev-modal);
   animation: dlg-in var(--motion-slow) ease-out; /* transform only: text never sits on a half-transparent layer */
 }
+.dlg-panel:focus {
+  outline: none;
+} /* only focused by script, when a dialog opened from it closes and its button is gone */
 @keyframes dlg-in {
   from {
     transform: translateY(12px);
