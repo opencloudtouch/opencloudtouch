@@ -34,7 +34,7 @@ interface RestoreExecutionProps {
   readonly onComplete: (steps: RestoreStepResponse[]) => void;
   readonly onPrevious: () => void;
   /** Starts the restore again (the wizard asks for confirmation first). */
-  readonly onRetry: () => void;
+  readonly onRetry?: () => void;
 }
 
 const STATUS_ICONS: Record<string, ReactElement> = {
@@ -130,7 +130,7 @@ export default function RestoreExecution({
     setChecking(false);
   };
 
-  const retryButton = (
+  const retryButton = onRetry && (
     <button className="btn btn-outline" onClick={onRetry}>
       {Icon.Rotate(16)} {t("common.retry")}
     </button>
