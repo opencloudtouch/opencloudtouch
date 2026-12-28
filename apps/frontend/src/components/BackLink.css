@@ -1,7 +1,7 @@
 /* back link to the parent page: a .ui-link (ui-base.css) with arrow, aligned with the page title below it */
 .pg-back {
   align-self: flex-start;
-  gap: 6px;
+  gap: var(--space-sm);
   margin-block: -8px -4px;
   padding-right: var(--space-sm);
   font-size: var(--fs-lg);

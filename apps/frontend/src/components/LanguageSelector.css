@@ -7,9 +7,10 @@
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: var(--space-sm);
   min-height: var(--touch-target-min);
-  padding: 0 10px;
+  padding: 0 var(--space-sm);
   border: 1px solid var(--ui-control-border);
   border-radius: var(--border-radius-sm);
   color: var(--color-text-primary);

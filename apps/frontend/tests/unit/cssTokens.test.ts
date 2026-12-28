@@ -30,7 +30,7 @@ describe("design tokens in component CSS", () => {
       base.indexOf(".wizard-warning {"),
       base.indexOf(".wizard-warning-text")
     );
-    expect(banner).toMatch(/padding: 14px var\(--space-md\)/);
+    expect(banner).toMatch(/padding: var\(--space-md\);/);
     expect(banner).toMatch(/border-radius: var\(--border-radius-md\)/);
     expect(banner).toMatch(/color: var\(--warning-color\)/);
     expect(banner).not.toMatch(/#ffc107/i);
@@ -310,5 +310,39 @@ describe("selected state (UA-112, UA-155)", () => {
     for (const selector of [".wz-status-text", ".wz-status-body > p", ".ui-field-hint"]) {
       expect(rule("ui-base.css", selector)).toMatch(/max-width: 70ch;\s*text-wrap: pretty/);
     }
+  });
+});
+
+describe("4 px grid (UA-161)", () => {
+  /** Stylesheets that are on the grid; the pages and features follow with their own changes. */
+  const ON_GRID = [
+    "index.css",
+    "app-shell.css",
+    "ui-base.css",
+    "components/BackLink.css",
+    "components/ConnectionBanner.css",
+    "components/DeviceOfflineBanner.css",
+    "components/ErrorBoundary.css",
+    "components/InlineRename.css",
+    "components/LanguageSelector.css",
+    "components/LoadingSkeleton.css",
+    "components/Modal.css",
+    "components/Navigation.css",
+    "components/Toast.css",
+    "components/VolumeSlider.css",
+    "components/wizard/wizard-base.css",
+    "pages/NotFound.css",
+  ];
+
+  it("no gap, padding or margin of 6, 10, 14, 18 or 30 px; negative hit areas stay", () => {
+    const hits = offenders(
+      /(?<![\w-])(?:row-gap|column-gap|gap|padding[a-z-]*|margin[a-z-]*):[^;{}]*;/
+    );
+    expect(
+      hits.filter(
+        (hit) =>
+          ON_GRID.includes(hit.slice(0, hit.indexOf(":"))) && /[\s(](?:6|10|14|18|30)px/.test(hit)
+      )
+    ).toEqual([]);
   });
 });

@@ -235,7 +235,7 @@
   align-items: flex-start;
   gap: 12px;
   margin: 0;
-  padding: 14px var(--space-md); /* same box as .wz-status */
+  padding: var(--space-md); /* same box as .wz-status */
   background: rgba(var(--warning-rgb), 0.1);
   border: 1px solid rgba(var(--warning-rgb), 0.5);
   border-radius: var(--border-radius-md);
@@ -275,7 +275,7 @@
 /* why Back is locked: lock icon and words, directly under the buttons */
 .wizard-back-locked {
   display: flex;
-  gap: 6px;
+  gap: var(--space-sm);
   align-items: flex-start;
   margin: calc(-1 * var(--space-sm)) 0 0;
   font-size: var(--fs-small);
@@ -319,7 +319,7 @@
 }
 .wizard-next-hint {
   display: flex;
-  gap: 6px;
+  gap: var(--space-sm);
   align-items: flex-start;
   font-size: var(--fs-small);
   line-height: 1.5;
@@ -403,7 +403,7 @@
   color: var(--warning-color);
 }
 .verify-group-title {
-  margin-top: 6px;
+  margin-top: var(--space-sm);
   font-family: var(--font-mono);
   font-size: var(--fs-md);
   color: var(--color-text-secondary);
@@ -502,7 +502,7 @@
   align-items: center;
   gap: 12px;
   min-height: 56px;
-  padding: 6px var(--space-sm) 6px 14px;
+  padding: var(--space-sm) var(--space-sm) var(--space-sm) var(--space-md);
   box-sizing: border-box;
   background: var(--surface-color);
   border: 1px solid var(--ui-control-border);
@@ -562,7 +562,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-sm);
   font-size: var(--fs-body);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-primary);
@@ -574,7 +574,7 @@
 }
 .wz-radio-reason {
   display: flex;
-  gap: 6px;
+  gap: var(--space-sm);
   align-items: flex-start;
   font-size: var(--fs-small);
   color: var(--danger-text);
@@ -587,7 +587,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 24px;
-  padding: 0 10px;
+  padding: 0 var(--space-sm);
   border: 1px solid var(--ui-control-border);
   border-radius: var(--border-radius-pill);
   font-size: var(--fs-xs);
@@ -619,7 +619,7 @@
 .wz-line {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--space-sm);
   font-size: var(--fs-body);
   line-height: 1.5;
   color: var(--color-text-primary);
@@ -671,7 +671,7 @@
 .wz-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-sm);
   min-width: 0;
 }
 .wz-label {
