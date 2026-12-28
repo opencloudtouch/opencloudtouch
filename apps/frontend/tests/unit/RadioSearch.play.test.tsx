@@ -90,7 +90,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
   const playingOn = () => i18next.t("browse.nowPlayingOn", { device: "Living Room" });
 
   const urlInput = () =>
-    screen.getByRole("textbox", { name: i18next.t("presets.manualStreamUrlPlaceholder") });
+    screen.getByRole("textbox", { name: i18next.t("presets.manualStreamMode") });
   const playButton = () => screen.getByRole("button", { name: i18next.t("browse.play") });
   const toStreamUrl = () =>
     fireEvent.click(screen.getByRole("radio", { name: i18next.t("presets.sourceStream") }));
@@ -120,7 +120,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     expect(screen.getByText(i18next.t("browse.idleHint"))).toBeInTheDocument();
     // No preset fields: the station name and the save button belong to the preset mode
     expect(
-      screen.queryByRole("textbox", { name: i18next.t("presets.manualFaviconPlaceholder") })
+      screen.queryByRole("textbox", { name: i18next.t("presets.manualFaviconLabel") })
     ).toBeNull();
   });
 
@@ -461,7 +461,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     fireEvent.change(urlInput(), { target: { value: STREAM } });
     expect(screen.getByRole("button", { name: i18next.t("browse.save") })).toBeDisabled();
     fireEvent.change(
-      screen.getByRole("textbox", { name: i18next.t("presets.manualStationNamePlaceholder") }),
+      screen.getByRole("textbox", { name: i18next.t("presets.manualStationNameLabel") }),
       { target: { value: "My Radio" } }
     );
     fireEvent.click(

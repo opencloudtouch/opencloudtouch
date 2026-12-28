@@ -17,7 +17,6 @@ import { HAS_TUNEIN_SUPPORT } from "../config/capabilities";
 import { getErrorMessage, parseApiError } from "../api/types";
 import { getAvatarColor, getStationInitials } from "../utils/stationAvatar";
 import StationDetail, { type StationDetailData } from "./StationDetail";
-import ConfirmDialog from "./ConfirmDialog";
 import EmptyNotice from "./EmptyNotice";
 import Loading from "./Loading";
 import LoadError from "./LoadError";
@@ -29,6 +28,7 @@ import type { PresetSourceTab } from "../api/presets";
 import { nativeServersQuery } from "../hooks/useDlna";
 import { Icon } from "./Icon";
 import "./RadioSearch.css";
+import { busyProps } from "../utils/busy";
 import { userErrorMessage } from "../utils/errorMessages";
 import { playItem, type NowPlayingState } from "../api/devices";
 import { DLNA_START_TIMEOUT_MS, START_TIMEOUT_MS } from "../hooks/useSettledPresetState";
@@ -95,7 +95,7 @@ interface RadioSearchProps {
 const SLOTS = [1, 2, 3, 4, 5, 6];
 
 /** "Save as preset" (play mode, Recently played): six slots; the native modal dialog traps the
- * focus, Esc cancels. */
+ * focus, Esc cancels. The first pick locks the slots until its save has ended. */
 export function SlotPicker({
   title,
   presets,
@@ -104,10 +104,22 @@ export function SlotPicker({
 }: Readonly<{
   title: string;
   presets: RadioSearchProps["presets"];
-  onPick: (presetNumber: number) => void;
+  onPick: (presetNumber: number) => void | Promise<void>;
   onCancel: () => void;
 }>) {
   const { t } = useTranslation();
+  const [saving, setSaving] = useState<number | null>(null);
+  // The focus starts where one key press replaces nothing.
+  const firstEmpty = SLOTS.find((n) => !presets?.[n]);
+  const pick = async (n: number) => {
+    if (saving !== null) return;
+    setSaving(n);
+    try {
+      await onPick(n);
+    } finally {
+      setSaving(null);
+    }
+  };
   return (
     <Modal
       open
@@ -128,6 +140,7 @@ export function SlotPicker({
           className="btn btn-ghost btn-icon dlg-close"
           aria-label={t("common.cancel")}
           title={t("common.cancel")}
+          data-autofocus={firstEmpty === undefined || undefined}
           onClick={onCancel}
         >
           {Icon.X(22)}
@@ -136,7 +149,10 @@ export function SlotPicker({
       <ul className="pn-slots">
         {SLOTS.map((n) => {
           const name = presets?.[n]?.station_name;
-          const state = t(name ? "browse.slotOverwrite" : "browse.slotEmpty");
+          const busy = saving === n;
+          const state = busy
+            ? t("dlna.save.saving", { number: n })
+            : t(name ? "browse.slotOverwrite" : "browse.slotEmpty");
           const slotName = t("player.dlna.preset", { number: n });
           return (
             <li key={n}>
@@ -144,10 +160,14 @@ export function SlotPicker({
                 type="button"
                 className="pn-slot"
                 aria-label={[slotName, name, state].filter(Boolean).join(", ")}
-                data-autofocus={n === 1 || undefined}
-                onClick={() => onPick(n)}
+                data-autofocus={n === firstEmpty || undefined}
+                aria-disabled={saving !== null || undefined}
+                aria-busy={busy || undefined}
+                onClick={() => void pick(n)}
               >
-                <span className="pn-slot-no">{n}</span>
+                <span className="pn-slot-no">
+                  {busy ? <span className="spinner-small" aria-hidden="true" /> : n}
+                </span>
                 <span className="pn-slot-name">
                   <span title={name ?? slotName}>{name ?? slotName}</span>
                   <span className={name ? "ui-small pn-slot-warn" : "ui-small"}>{state}</span>
@@ -466,10 +486,20 @@ function stationStreamUrl(station: RadioStation, provider: RadioProviderType) {
     : null;
 }
 
-function saveErrorKey(err: unknown): string {
-  return getErrorMessage(err) === "Stream URL is not reachable"
-    ? "presets.manualStreamUnreachable"
-    : "presets.manualStreamSaveFailed";
+/** A failed save. `atUrl`: the stream itself is the cause, so the text belongs under its field. */
+interface SaveError {
+  text: string;
+  atUrl: boolean;
+}
+
+function toSaveError(t: TFunction, err: unknown): SaveError {
+  // the backend has no code for it yet (UA-149)
+  if (getErrorMessage(err) === "Stream URL is not reachable")
+    return { text: t("presets.manualStreamUnreachable"), atUrl: true };
+  return {
+    text: getDeviceActionError(t, err, "presets.manualStreamSaveFailed"),
+    atUrl: false,
+  };
 }
 
 interface SourceSwitchProps {
@@ -617,7 +647,7 @@ interface SearchResultsProps {
   /** Accessible name of the save button, with its target. */
   readonly saveLabel: (name: string) => string;
   /** A save runs: the save buttons are locked. */
-  readonly saving?: boolean;
+  readonly savingId?: string | null;
   readonly playMark?: PlayMark;
 }
 
@@ -647,7 +677,7 @@ function SearchResults({
   onPlay,
   onSave,
   saveLabel,
-  saving,
+  savingId,
   playMark,
 }: Readonly<SearchResultsProps>) {
   const { t } = useTranslation();
@@ -787,6 +817,7 @@ function SearchResults({
           const mark = playMark?.id === station.stationuuid ? playMark.state : undefined;
           const saved = station.stationuuid === savedUuid;
           const save = saveLabel(station.name);
+          const saving = savingId === station.stationuuid;
           return (
             <li key={station.stationuuid} className="rs-item rs-item--play" data-play={mark}>
               <button
@@ -825,10 +856,13 @@ function SearchResults({
                   className="btn btn-secondary btn-sm"
                   aria-label={save}
                   title={save}
-                  disabled={starting || saving}
-                  onClick={() => onSave(station)}
+                  disabled={starting || (!!savingId && !saving)}
+                  {...busyProps(saving)}
+                  onClick={() => {
+                    if (!saving) onSave(station);
+                  }}
                 >
-                  {Icon.Save(18)}
+                  {saving ? <span className="spinner-small" aria-hidden="true" /> : Icon.Save(18)}
                   <span className="dlb-lbl">{t("browse.save")}</span>
                 </button>
               </span>
@@ -1232,15 +1266,17 @@ function useRadioDialog(props: RadioSearchProps) {
   const [manualUrl, setManualUrl] = useState("");
   const [manualName, setManualName] = useState("");
   const [manualFavicon, setManualFavicon] = useState("");
-  const [saveError, setSaveError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<SaveError | null>(null);
+  // The id of the station being saved: its button shows the progress.
+  const [savingId, setSavingId] = useState<string | null>(null);
   const [detailUuid, setDetailUuid] = useState<string | null>(null);
   const returnToRef = useRef<ReturnRow | null>(null);
   const detailRowRef = useRef<ReturnRow | null>(null);
   // Play mode's "Save": what the slot picker saves, through the preset mode's paths.
-  const [pick, setPick] = useState<{ title: string; save: (presetNumber: number) => void } | null>(
-    null
-  );
+  const [pick, setPick] = useState<{
+    title: string;
+    save: (presetNumber: number) => void | Promise<void>;
+  } | null>(null);
   // Head slot the DLNA browser renders its folder navigation into.
   const [navSlot, setNavSlot] = useState<HTMLDivElement | null>(null);
   const search = useStationSearch();
@@ -1253,7 +1289,7 @@ function useRadioDialog(props: RadioSearchProps) {
     const manualFields = getManualPresetFields(existingPreset);
     resetSearch(existingPreset);
     setSaveError(null);
-    setSaving(false);
+    setSavingId(null);
     setDetailUuid(null);
     setPlay(null);
     setPick(null);
@@ -1268,7 +1304,7 @@ function useRadioDialog(props: RadioSearchProps) {
   const handleSelect = async (station: RadioStation, ...target: [PresetSourceTab, number?]) => {
     search.setError(null);
     setSaveError(null);
-    setSaving(true);
+    setSavingId(station.stationuuid);
 
     try {
       await onStationSelect(station, ...target);
@@ -1276,10 +1312,11 @@ function useRadioDialog(props: RadioSearchProps) {
       setDetailUuid(null);
       onClose?.();
     } catch (err) {
-      setSaveError(t(saveErrorKey(err)));
+      setSaveError(toSaveError(t, err));
       console.error("Failed to save station:", err);
     } finally {
-      setSaving(false);
+      setSavingId(null);
+      setPick(null);
     }
   };
 
@@ -1294,7 +1331,7 @@ function useRadioDialog(props: RadioSearchProps) {
   /** Preset mode saves into its own slot at once; play mode asks for the slot first. */
   const saveStation = (station: RadioStation, sourceTab: PresetSourceTab) => {
     if (!playOn) return void handleSelect(station, sourceTab);
-    setPick({ title: station.name, save: (n) => void handleSelect(station, sourceTab, n) });
+    setPick({ title: station.name, save: (n) => handleSelect(station, sourceTab, n) });
   };
 
   /** Accessible name of a save button: the target slot, or "as preset" when one is picked next. */
@@ -1323,17 +1360,20 @@ function useRadioDialog(props: RadioSearchProps) {
     setManualFavicon,
     saveError,
     setSaveError,
-    saving,
+    savingId,
+    saving: savingId !== null,
     detailUuid,
     setDetailUuid,
     returnToRef,
     openDetail: (uuid: string, top: number) => {
       detailRowRef.current = { uuid, top };
+      setSaveError(null);
       setDetailUuid(uuid);
     },
     /** Back to the list: the row that opened the detail takes the focus. */
     closeDetail: () => {
       returnToRef.current = detailRowRef.current;
+      setSaveError(null);
       setDetailUuid(null);
     },
     pick,
@@ -1377,6 +1417,20 @@ function DialogDock({ d }: Readonly<{ d: Dialog }>) {
   return <PlayDock device={d.playOn} play={d.play} onRetry={d.retryPlay} />;
 }
 
+/** Why the last save failed, next to the buttons that save. */
+function SaveErrorBox({ error }: Readonly<{ error: SaveError }>) {
+  return (
+    <div className="wz-status wz-status--error" role="alert">
+      <span className="wz-icon" aria-hidden="true">
+        {Icon.CircleX(22)}
+      </span>
+      <div className="wz-status-body">
+        <span className="wz-status-text">{error.text}</span>
+      </div>
+    </div>
+  );
+}
+
 /** The optional detail of one station: back to the list, and the row's own actions. */
 function DetailView({ d, uuid }: Readonly<{ d: Dialog; uuid: string }>) {
   const { playOn, playStation, saveStation } = d;
@@ -1402,6 +1456,7 @@ function DetailView({ d, uuid }: Readonly<{ d: Dialog; uuid: string }>) {
         onBack={d.closeDetail}
         saveLabel={d.saveLabel}
         saving={d.saving}
+        notice={d.saveError && <SaveErrorBox error={d.saveError} />}
         busy={d.playStarting}
         onPlay={playOn ? (s) => playStation(station(s)) : undefined}
         onSelect={(s) => saveStation(station(s), d.search.radioProvider)}
@@ -1463,7 +1518,10 @@ function ProviderSearchBar({ d }: Readonly<{ d: Dialog }>) {
             className="ui-input rs-search"
             placeholder={t(`presets.searchPlaceholder.${searchType}`)}
             value={query}
-            onChange={(e) => handleSearch(e.target.value)}
+            onChange={(e) => {
+              d.setSaveError(null);
+              handleSearch(e.target.value);
+            }}
             data-autofocus
           />
           {query !== "" && (
@@ -1483,41 +1541,117 @@ function ProviderSearchBar({ d }: Readonly<{ d: Dialog }>) {
   );
 }
 
-/** The error line under an invalid URL input. */
-function UrlInvalidHint({ id }: Readonly<{ id: string }>) {
-  const { t } = useTranslation();
+interface ManualFieldProps {
+  /** Prefix of the ids of the field and its lines */
+  id: string;
+  dataTest: string;
+  label: string;
+  type: "text" | "url";
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  help: string;
+  /** Shown while the field is empty: why the action is locked */
+  required?: string;
+  error?: string | null;
+  /** The error came back from the save: read it out */
+  errorIsNew?: boolean;
+  readOnly: boolean;
+  autoFocus?: boolean;
+}
+
+/** Text field of the stream tab: label, field, format hint, then what is missing or wrong. */
+function ManualField({
+  id,
+  dataTest,
+  label,
+  type,
+  value,
+  onChange,
+  placeholder,
+  help,
+  required,
+  error,
+  errorIsNew,
+  readOnly,
+  autoFocus,
+}: Readonly<ManualFieldProps>) {
+  const missing = !!required && value.trim() === "";
+  const lines = [`${id}-help`, missing && `${id}-required`, error && `${id}-error`];
   return (
-    <div id={id} className="ui-field-error">
-      {Icon.CircleX(16)}
-      <span>{t("presets.manualInvalidUrl")}</span>
+    <div className="ui-field">
+      <label className="ui-label" htmlFor={id}>
+        {label}
+      </label>
+      <input
+        id={id}
+        type={type}
+        className="ui-input"
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        readOnly={readOnly}
+        data-test={dataTest}
+        aria-describedby={lines.filter(Boolean).join(" ")}
+        aria-invalid={error ? true : undefined}
+        data-autofocus={autoFocus || undefined}
+      />
+      <div id={`${id}-help`} className="ui-field-hint">
+        {help}
+      </div>
+      {missing && (
+        <div id={`${id}-required`} className="ui-field-hint">
+          {required}
+        </div>
+      )}
+      {error && (
+        <div id={`${id}-error`} className="ui-field-error" role={errorIsNew ? "alert" : undefined}>
+          {Icon.CircleX(16)}
+          <span>{error}</span>
+        </div>
+      )}
     </div>
   );
+}
+
+/** Ids of the lines that say why an action of the stream tab is locked. */
+function lockReasons(d: Dialog, { name }: { name: boolean }): string | undefined {
+  const ids = [
+    !d.manualUrl.trim() && "manual-stream-url-required",
+    d.urlInvalid && "manual-stream-url-error",
+    name &&
+      !d.manualName.trim() &&
+      // the play mode's hint of the name field already is the reason
+      (d.playOn ? "manual-station-name-help" : "manual-station-name-required"),
+    name && !d.playOn && d.faviconInvalid && "manual-favicon-error",
+  ].filter(Boolean);
+  return ids.length ? ids.join(" ") : undefined;
 }
 
 /** The stream URL field at the top of the manual tab. */
 function ManualUrlBar({ d }: Readonly<{ d: Dialog }>) {
   const { t } = useTranslation();
-  const { urlInvalid } = d;
+  const unreachable = d.saveError?.atUrl ? d.saveError.text : null;
   return (
-    <div className="rs-ctx rs-url-field">
-      <input
+    <div className="rs-ctx">
+      <ManualField
+        id="manual-stream-url"
+        dataTest="manual-stream-url"
+        label={t("presets.manualStreamMode")}
         type="url"
-        className="ui-input"
         placeholder={t("presets.manualStreamUrlPlaceholder")}
         value={d.manualUrl}
-        onChange={(e) => d.setManualUrl(e.target.value)}
-        aria-label={t("presets.manualStreamUrlPlaceholder")}
-        data-test="manual-stream-url"
-        aria-describedby={
-          urlInvalid ? "manual-stream-url-help manual-stream-url-error" : "manual-stream-url-help"
-        }
-        aria-invalid={urlInvalid ? true : undefined}
-        data-autofocus
+        onChange={(value) => {
+          d.setManualUrl(value);
+          d.setSaveError(null);
+        }}
+        help={t("presets.manualStreamUrlHelp")}
+        required={t("presets.manualUrlRequired")}
+        error={d.urlInvalid ? t("presets.manualInvalidUrl") : unreachable}
+        errorIsNew={!!unreachable}
+        readOnly={d.saving}
+        autoFocus
       />
-      <div id="manual-stream-url-help" className="ui-field-hint">
-        {t("presets.manualStreamUrlHelp")}
-      </div>
-      {urlInvalid && <UrlInvalidHint id="manual-stream-url-error" />}
     </div>
   );
 }
@@ -1534,11 +1668,15 @@ function BrowseBar({ d }: Readonly<{ d: Dialog }>) {
         searchMode={searchMode}
         radioProvider={radioProvider}
         onSearch={handleSearch}
-        onModeChange={d.setSearchMode}
+        onModeChange={(mode) => {
+          d.setSearchMode(mode);
+          d.setSaveError(null);
+        }}
         onProviderChange={d.search.setRadioProvider}
         onManualMode={() => {
           // Keep the query and its results: switching back to a provider shows them again
           d.setSearchMode("manual");
+          d.setSaveError(null);
           d.search.setError(null);
           d.setDetailUuid(null);
         }}
@@ -1546,6 +1684,7 @@ function BrowseBar({ d }: Readonly<{ d: Dialog }>) {
           d.dlnaTab
             ? () => {
                 d.setSearchMode("dlna");
+                d.setSaveError(null);
                 d.search.setError(null);
               }
             : undefined
@@ -1611,39 +1750,35 @@ function ManualPlaySection({ d }: Readonly<{ d: Dialog }>) {
   const { manualName, manualUrl, playStarting } = d;
   return (
     <section className="rs-manual rs-scroll" aria-label={t("presets.manualStreamMode")}>
-      <div className="ui-field">
-        <input
-          type="text"
-          className="ui-input"
-          placeholder={t("presets.manualStationNamePlaceholder")}
-          value={manualName}
-          onChange={(e) => d.setManualName(e.target.value)}
-          aria-label={t("presets.manualStationNamePlaceholder")}
-          data-test="manual-station-name"
-          aria-describedby="manual-station-name-help"
-        />
-        <div id="manual-station-name-help" className="ui-field-hint">
-          {t("browse.streamNameHint")}
-        </div>
-      </div>
+      <ManualField
+        id="manual-station-name"
+        dataTest="manual-station-name"
+        label={t("presets.manualStationNameLabel")}
+        type="text"
+        value={manualName}
+        onChange={d.setManualName}
+        help={t("browse.streamNameHint")}
+        readOnly={d.saving}
+      />
+      {d.saveError && !d.saveError.atUrl && <SaveErrorBox error={d.saveError} />}
       <button
         className="btn btn-primary btn-block-phone rs-submit"
         disabled={!isValidHttpUrl(manualUrl)}
-        aria-busy={playStarting}
-        // Locked but focusable during a start: the focus remains on it.
-        aria-disabled={playStarting || undefined}
+        aria-describedby={lockReasons(d, { name: false })}
+        {...busyProps(playStarting)}
         onClick={() => {
           if (playStarting) return;
           const url = manualUrl.trim();
           d.handlePlay("manual", new URL(url).hostname, () => url);
         }}
       >
-        {Icon.Play(18)}
+        {playStarting ? <span className="spinner-small" aria-hidden="true" /> : Icon.Play(18)}
         {t("browse.play")}
       </button>
       <button
         className="btn btn-secondary btn-block-phone rs-submit"
         aria-label={manualName.trim() ? d.saveLabel(manualName.trim()) : undefined}
+        aria-describedby={lockReasons(d, { name: true })}
         disabled={!manualName.trim() || !isValidHttpUrl(manualUrl) || playStarting}
         onClick={() =>
           d.saveStation(
@@ -1675,48 +1810,38 @@ function ManualPresetSection({ d }: Readonly<{ d: Dialog }>) {
       tabIndex={0} // NOSONAR(S6845): scrollable region must be keyboard-focusable (WCAG 2.1.1)
       aria-label={t("presets.manualStreamMode")}
     >
-      <div className="ui-field">
-        <input
-          type="text"
-          className="ui-input"
-          placeholder={t("presets.manualStationNamePlaceholder")}
-          value={manualName}
-          onChange={(e) => d.setManualName(e.target.value)}
-          aria-label={t("presets.manualStationNamePlaceholder")}
-          data-test="manual-station-name"
-          aria-describedby="manual-station-name-help"
-        />
-        <div id="manual-station-name-help" className="ui-field-hint">
-          {t("presets.manualStationNameHelp")}
-        </div>
-      </div>
-
-      <div className="ui-field">
-        <input
-          type="url"
-          className="ui-input"
-          placeholder={t("presets.manualFaviconPlaceholder")}
-          value={manualFavicon}
-          onChange={(e) => d.setManualFavicon(e.target.value)}
-          aria-label={t("presets.manualFaviconPlaceholder")}
-          data-test="manual-favicon-url"
-          aria-describedby={
-            faviconInvalid ? "manual-favicon-help manual-favicon-error" : "manual-favicon-help"
-          }
-          aria-invalid={faviconInvalid ? true : undefined}
-        />
-        <div id="manual-favicon-help" className="ui-field-hint">
-          {t("presets.manualFaviconHelp")}
-        </div>
-        {faviconInvalid && <UrlInvalidHint id="manual-favicon-error" />}
-      </div>
+      <ManualField
+        id="manual-station-name"
+        dataTest="manual-station-name"
+        label={t("presets.manualStationNameLabel")}
+        type="text"
+        value={manualName}
+        onChange={d.setManualName}
+        help={t("presets.manualStationNameHelp")}
+        required={t("presets.manualNameRequired")}
+        readOnly={d.saving}
+      />
+      <ManualField
+        id="manual-favicon"
+        dataTest="manual-favicon-url"
+        label={t("presets.manualFaviconLabel")}
+        type="url"
+        value={manualFavicon}
+        onChange={d.setManualFavicon}
+        help={t("presets.manualFaviconHelp")}
+        error={faviconInvalid ? t("presets.manualInvalidUrl") : null}
+        readOnly={d.saving}
+      />
+      {d.saveError && !d.saveError.atUrl && <SaveErrorBox error={d.saveError} />}
       <button
         className="btn btn-primary btn-block-phone rs-submit"
         aria-label={manualName.trim() ? d.saveLabel(manualName.trim()) : undefined}
-        disabled={incomplete || d.saving}
-        aria-busy={d.saving || undefined}
-        onClick={() =>
-          d.handleSelect(
+        aria-describedby={lockReasons(d, { name: true })}
+        disabled={incomplete}
+        {...busyProps(d.saving)}
+        onClick={() => {
+          if (d.saving) return;
+          void d.handleSelect(
             {
               stationuuid: getManualStationUuid(d.existingPreset),
               name: manualName.trim(),
@@ -1725,10 +1850,10 @@ function ManualPresetSection({ d }: Readonly<{ d: Dialog }>) {
               favicon: manualFavicon.trim() || undefined,
             },
             "stream"
-          )
-        }
+          );
+        }}
       >
-        {Icon.Save(18)}
+        {d.saving ? <span className="spinner-small" aria-hidden="true" /> : Icon.Save(18)}
         {t("browse.save")}
       </button>
     </section>
@@ -1746,7 +1871,7 @@ function ProviderResults({ d, onSkip }: Readonly<{ d: Dialog; onSkip?: () => voi
       onPlay={d.playOn ? d.playStation : undefined}
       onSave={(station) => d.saveStation(station, d.search.radioProvider)}
       saveLabel={d.saveLabel}
-      saving={d.saving}
+      savingId={d.savingId}
       playMark={d.playMark}
     />
   );
@@ -1768,9 +1893,9 @@ function DeleteFooter({ onDelete }: Readonly<{ onDelete: () => void | Promise<vo
   );
 }
 
-/** The dialog without a station detail: head, source bar, the tab's body, dock, slots, delete. */
+/** The dialog without a station detail: head, source bar, the tab's body, dock, delete. */
 function BrowseView({ d }: Readonly<{ d: Dialog }>) {
-  const { searchMode, playOn, deviceId, pick } = d;
+  const { searchMode, playOn, deviceId } = d;
   const afterRef = useRef<HTMLDivElement>(null);
   const deletable = d.hasExistingPreset && d.onDelete;
   return (
@@ -1786,13 +1911,10 @@ function BrowseView({ d }: Readonly<{ d: Dialog }>) {
           onSkip={playOn || deletable ? () => afterRef.current?.focus() : undefined}
         />
       )}
-      {pick && (
-        <SlotPicker
-          title={pick.title}
-          presets={d.presets}
-          onPick={pick.save}
-          onCancel={() => d.setPick(null)}
-        />
+      {searchMode === "provider" && d.saveError && (
+        <div className="rs-save-error">
+          <SaveErrorBox error={d.saveError} />
+        </div>
       )}
       <div ref={afterRef} id="rs-after" className="rs-after" tabIndex={-1}>
         <DialogDock d={d} />
@@ -1803,9 +1925,8 @@ function BrowseView({ d }: Readonly<{ d: Dialog }>) {
 }
 
 export default function RadioSearch(props: Readonly<RadioSearchProps>) {
-  const { t } = useTranslation();
   const d = useRadioDialog(props);
-  const { detailUuid, deviceId, saveError } = d;
+  const { detailUuid, deviceId, pick } = d;
   const hint = d.dlnaOpen && !detailUuid && d.presetNumber;
   return (
     <Modal
@@ -1816,16 +1937,15 @@ export default function RadioSearch(props: Readonly<RadioSearchProps>) {
       describedBy={hint ? "rs-dlna-hint" : undefined}
     >
       {d.isOpen && d.dlnaTab && deviceId ? <PrefetchDlnaServers deviceId={deviceId} /> : null}
-      <ConfirmDialog
-        open={saveError !== null}
-        title={t("presets.manualStreamErrorTitle")}
-        message={saveError ?? ""}
-        confirmLabel={t("presets.manualStreamErrorOk")}
-        showCancelButton={false}
-        onConfirm={() => d.setSaveError(null)}
-        onCancel={() => d.setSaveError(null)}
-      />
       {detailUuid ? <DetailView d={d} uuid={detailUuid} /> : <BrowseView d={d} />}
+      {pick && (
+        <SlotPicker
+          title={pick.title}
+          presets={d.presets}
+          onPick={pick.save}
+          onCancel={() => d.setPick(null)}
+        />
+      )}
     </Modal>
   );
 }

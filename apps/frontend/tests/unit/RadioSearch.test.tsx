@@ -696,17 +696,17 @@ describe("RadioSearch Component", () => {
       fireEvent.change(screen.getByPlaceholderText("Enter stream URL..."), {
         target: { value: "https://example.com/live.mp3" },
       });
-      fireEvent.change(screen.getByPlaceholderText("Station name"), {
+      fireEvent.change(screen.getByLabelText("Station name"), {
         target: { value: "Test Radio" },
       });
-      fireEvent.change(screen.getByPlaceholderText("Logo URL (optional)"), {
+      fireEvent.change(screen.getByLabelText("Logo URL (optional)"), {
         target: { value: "not-a-url" },
       });
 
       expect(screen.getByRole("button", { name: /^Save/ })).toBeDisabled();
     });
 
-    it("shows a popup and keeps the dialog open when saving fails", async () => {
+    it("says under the URL field that the stream is not reachable and keeps the dialog", async () => {
       mockOnStationSelect.mockRejectedValueOnce(new Error("Stream URL is not reachable"));
 
       render(
@@ -715,51 +715,26 @@ describe("RadioSearch Component", () => {
 
       fireEvent.click(screen.getByRole("radio", { name: "Stream" }));
 
-      fireEvent.change(screen.getByPlaceholderText("Enter stream URL..."), {
-        target: { value: "https://example.com/broken.mp3" },
-      });
-      fireEvent.change(screen.getByPlaceholderText("Station name"), {
+      const url = screen.getByPlaceholderText("Enter stream URL...");
+      fireEvent.change(url, { target: { value: "https://example.com/broken.mp3" } });
+      fireEvent.change(screen.getByLabelText("Station name"), {
         target: { value: "Broken Radio" },
       });
 
       fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
 
-      await waitFor(() => {
-        expect(screen.getByText("Stream error")).toBeInTheDocument();
-        expect(screen.getByText("The stream URL is not reachable.")).toBeInTheDocument();
-      });
-
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "The stream URL is not reachable."
+      );
+      expect(url).toHaveAccessibleDescription(/The stream URL is not reachable\./);
+      expect(url).toBeInvalid();
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
       expect(mockOnClose).not.toHaveBeenCalled();
-      expect(screen.getByDisplayValue("https://example.com/broken.mp3")).toBeInTheDocument();
+      expect(url).toHaveValue("https://example.com/broken.mp3");
       expect(screen.getByDisplayValue("Broken Radio")).toBeInTheDocument();
-    });
 
-    it("Escape closes only the stream error, not RadioSearch", async () => {
-      mockOnStationSelect.mockRejectedValueOnce(new Error("Stream URL is not reachable"));
-
-      render(
-        <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
-      );
-
-      fireEvent.click(screen.getByRole("radio", { name: "Stream" }));
-      fireEvent.change(screen.getByPlaceholderText("Enter stream URL..."), {
-        target: { value: "https://example.com/broken.mp3" },
-      });
-      fireEvent.change(screen.getByPlaceholderText("Station name"), {
-        target: { value: "Broken Radio" },
-      });
-      fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
-
-      await screen.findByRole("alertdialog");
-      const okButton = screen.getByRole("button", { name: "OK" });
-      expect(okButton).toHaveFocus();
-
-      // The browser sends `cancel` to the top dialog
-      fireEvent(screen.getByRole("alertdialog"), new Event("cancel", { cancelable: true }));
-
-      await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
-      expect(mockOnClose).not.toHaveBeenCalled();
-      expect(screen.getByDisplayValue("https://example.com/broken.mp3")).toBeInTheDocument();
+      fireEvent.change(url, { target: { value: "https://example.com/other.mp3" } });
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
 
     it("prefills an existing manual preset", () => {
@@ -820,7 +795,7 @@ describe("RadioSearch Component", () => {
       fireEvent.change(screen.getByPlaceholderText("Enter stream URL..."), {
         target: { value: "https://example.com/live.mp3" },
       });
-      fireEvent.change(screen.getByPlaceholderText("Station name"), {
+      fireEvent.change(screen.getByLabelText("Station name"), {
         target: { value: "New Radio" },
       });
       fireEvent.click(screen.getByRole("button", { name: /^Save/ }));

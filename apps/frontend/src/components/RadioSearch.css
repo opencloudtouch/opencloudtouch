@@ -538,8 +538,11 @@
   text-align: left;
   cursor: pointer;
 }
-.pn-slot:hover {
+.pn-slot:hover:not([aria-disabled="true"]) {
   background: var(--bg-tertiary);
+}
+.pn-slot[aria-disabled="true"]:not([aria-busy="true"]) {
+  color: var(--color-disabled-fg);
 }
 .pn-slot-no {
   width: 32px;
@@ -577,10 +580,9 @@
   }
 }
 
-.rs-url-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.rs-save-error {
+  flex: none;
+  padding: 0 var(--space-md) var(--space-md) 20px;
 }
 
 /* ---- phones: claw back vertical space ---- */

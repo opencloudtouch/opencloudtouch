@@ -6,7 +6,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import RadioSearch from "../../src/components/RadioSearch";
+import { ApiError } from "../../src/api/types";
+import RadioSearch, { SlotPicker } from "../../src/components/RadioSearch";
 import StationDetail from "../../src/components/StationDetail";
 
 const json = (body: unknown, status = 200) =>
@@ -249,5 +250,129 @@ describe("radio search", () => {
     const bare = [...container.querySelectorAll("button")].filter((b) => !b.textContent?.trim());
     expect(bare.map((b) => b.getAttribute("aria-label"))).toContain("Clear search field");
     for (const b of bare) expect(b.title).toBe(b.getAttribute("aria-label"));
+  });
+});
+
+describe("saving a station", () => {
+  const onStationSelect = vi.fn();
+  const onClose = vi.fn();
+  beforeEach(() => {
+    onStationSelect.mockReset();
+    onClose.mockReset();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mockSearch(() => json({ stations: stations(2) }));
+  });
+  const show = async (props: Partial<React.ComponentProps<typeof RadioSearch>> = {}) => {
+    render(<RadioSearch isOpen onStationSelect={onStationSelect} onClose={onClose} {...props} />);
+    type("station");
+    return screen.findByText("Station 0", {}, { timeout: 1500 });
+  };
+  const slot = (n: number) => screen.getByRole("button", { name: new RegExp(`^Preset ${n},`) });
+
+  it("opens the slot picker over the detail in play mode (UA-018)", async () => {
+    onStationSelect.mockResolvedValue(undefined);
+    const row = await show({ playOn: "Kitchen" });
+    await userEvent.click(row);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Save “Radio One” as preset" })
+    );
+    await userEvent.click(slot(2));
+    expect(onStationSelect).toHaveBeenCalledTimes(1);
+    expect(onStationSelect).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Radio One" }),
+      "tunein",
+      2
+    );
+  });
+
+  it("keeps the dialog with an inline error when a directory station cannot be saved (UA-081)", async () => {
+    onStationSelect.mockRejectedValue(
+      new ApiError("offline", { status: 503, code: "device_unreachable" })
+    );
+    await show({ presetNumber: 3 });
+    const save = screen.getByRole("button", { name: "Save “Station 0” to preset 3" });
+    await userEvent.click(save);
+    expect(await screen.findByRole("alert")).toHaveTextContent("The device is not reachable.");
+    expect(save).toHaveFocus();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    type("other");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("shows the error above the actions of the detail (UA-081)", async () => {
+    onStationSelect.mockRejectedValue(new Error("boom"));
+    await userEvent.click(await show({ presetNumber: 3 }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Save/ }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("The station could not be saved.");
+    expect(alert.closest(".sd-notice")!.nextElementSibling).toHaveClass("sd-actions");
+  });
+
+  it("keeps the focus on the pressed button and saves once (UA-009)", async () => {
+    let done: () => void = () => {};
+    onStationSelect.mockReturnValue(new Promise<void>((r) => (done = r)));
+    await show({ presetNumber: 3 });
+    const save = screen.getByRole("button", { name: "Save “Station 0” to preset 3" });
+    await userEvent.click(save);
+    expect(save).toHaveFocus();
+    expect(save).toHaveAttribute("aria-busy", "true");
+    expect(document.querySelectorAll(".spinner-small, .wz-spinner")).toHaveLength(1);
+    await userEvent.click(save);
+    expect(onStationSelect).toHaveBeenCalledTimes(1);
+    await act(async () => done());
+  });
+
+  it("says next to the fields why saving a stream is locked (UA-073)", async () => {
+    await show({ presetNumber: 3 });
+    await userEvent.click(screen.getByRole("radio", { name: "Stream" }));
+    const save = screen.getByRole("button", { name: "Save" });
+    expect(save).toBeDisabled();
+    expect(save).toHaveAccessibleDescription(
+      "Enter the stream URL first. Enter a station name to save."
+    );
+    fireEvent.change(screen.getByLabelText("Stream URL", { selector: "input" }), {
+      target: { value: "https://radio.example/live" },
+    });
+    expect(save).toHaveAccessibleDescription("Enter a station name to save.");
+    fireEvent.change(screen.getByLabelText("Station name"), { target: { value: "Radio" } });
+    expect(save).toBeEnabled();
+    expect(save).not.toHaveAccessibleDescription();
+    // the labels stay when the fields are filled (UA-077)
+    expect(screen.getByLabelText("Station name")).toHaveValue("Radio");
+    expect(screen.getByText("Logo URL (optional)")).toHaveClass("ui-label");
+  });
+
+  describe("slot picker (UA-080)", () => {
+    const presets = { 1: { station_name: "A" }, 2: { station_name: "B" } };
+
+    it("starts on the first empty slot and locks after the first pick", async () => {
+      const onPick = vi.fn(() => new Promise<void>(() => {}));
+      render(<SlotPicker title="X" presets={presets} onPick={onPick} onCancel={vi.fn()} />);
+      expect(slot(3)).toHaveFocus();
+      await userEvent.click(slot(2));
+      await userEvent.click(slot(3));
+      expect(onPick.mock.calls).toEqual([[2]]);
+      expect(slot(2)).toHaveTextContent("Saving to preset 2 …");
+      expect(document.querySelectorAll(".spinner-small")).toHaveLength(1);
+    });
+
+    it("starts on the close button when every slot is taken", () => {
+      const full = Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [n, { station_name: "A" }]));
+      render(<SlotPicker title="X" presets={full} onPick={vi.fn()} onCancel={vi.fn()} />);
+      expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+      expect(screen.getByRole("button", { name: "Cancel" })).toHaveAttribute("title", "Cancel");
+    });
+
+    it("closes after a failed save and leaves the error in the dialog", async () => {
+      onStationSelect.mockRejectedValue(new Error("boom"));
+      await show({ playOn: "Kitchen", presets });
+      const save = screen.getByRole("button", { name: "Save “Station 1” as preset" });
+      await userEvent.click(save);
+      await userEvent.click(slot(4));
+      expect(await screen.findByRole("alert")).toHaveTextContent("The station could not be saved.");
+      expect(screen.queryByRole("dialog", { name: "Choose a preset" })).not.toBeInTheDocument();
+      expect(save).toHaveFocus();
+    });
   });
 });
