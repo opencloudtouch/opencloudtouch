@@ -15,7 +15,7 @@ export const notReachable: readonly { state: string; why: string }[] = [
   { state: "Search dialog without TuneIn", why: "a build-time switch (__TUNEIN_SUPPORTED__)" },
   {
     state: "On-screen keyboard over a form or dialog, safe areas of a notched phone",
-    why: "Chromium on a desktop has no virtual keyboard and reports env(safe-area-inset-*) as 0",
+    why: "a browser on a desktop has no virtual keyboard and reports env(safe-area-inset-*) as 0",
   },
   {
     state: "Open native <select> lists",
@@ -26,7 +26,7 @@ export const notReachable: readonly { state: string; why: string }[] = [
     why: "a transient touch gesture; the resting positions are covered",
   },
   {
-    state: "WebKit and Firefox rendering",
-    why: "the audit runs one browser, see PW_CHROMIUM_PATH",
+    state: "Safari on iOS and Firefox",
+    why: "the audit runs Chromium or WebKit for Linux (AUDIT_BROWSER), which is not Safari on a phone",
   },
 ];

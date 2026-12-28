@@ -7,15 +7,17 @@
  *
  * Run: npm run audit:ui   (filters and output: tests/playwright/ui-audit/audit.ts)
  */
-import { defineConfig, devices } from "@playwright/test";
+import { join } from "node:path";
+import { defineConfig } from "@playwright/test";
+import { browserUse } from "./tests/playwright/browser";
+import { OUT } from "./tests/playwright/ui-audit/paths";
 
 const port = Number(process.env.AUDIT_PORT ?? 4183);
-const executablePath = process.env.PW_CHROMIUM_PATH;
 
 export default defineConfig({
   testDir: "tests/playwright/ui-audit",
   testMatch: "audit.ts",
-  outputDir: "../../.out/ui-audit/playwright",
+  outputDir: join(OUT, "playwright"),
   globalSetup: "./tests/playwright/ui-audit/globalSetup.ts",
   globalTeardown: "./tests/playwright/ui-audit/report.ts",
   fullyParallel: true,
@@ -24,9 +26,8 @@ export default defineConfig({
   timeout: 240_000,
   reporter: "list",
   use: {
-    ...devices["Desktop Chrome"],
+    ...browserUse(process.env.AUDIT_BROWSER),
     baseURL: `http://localhost:${port}`,
-    launchOptions: executablePath ? { executablePath } : {},
   },
   webServer: {
     command: `npx vite preview --port ${port} --strictPort`,

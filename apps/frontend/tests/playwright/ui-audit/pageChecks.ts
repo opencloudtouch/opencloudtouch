@@ -981,8 +981,62 @@ function focusAfterClose(): { returned: boolean; now: string; opener: string } {
   };
 }
 
+const STALE_PROPS = [
+  ...["display", "visibility", "position", "top", "color", "backgroundColor", "fontSize"],
+  ...["fontWeight", "minHeight", "maxWidth", "rowGap", "columnGap", "flexWrap", "overflowY"],
+  ...["Top", "Right", "Bottom", "Left"].flatMap((side) => [
+    `padding${side}`,
+    `margin${side}`,
+    `border${side}Width`,
+    `border${side}Color`,
+  ]),
+] as const;
+
+/**
+ * Styles the browser forgot to update: WebKit does not evaluate some :has() rules again when the
+ * page changes (F-02). Compares every element before and after all rules were applied afresh. One
+ * task without a frame in between, so no observer of the app sees the page without its styles.
+ */
+async function staleStyles(): Promise<RawIssue[]> {
+  await settle(); // a transition on its way is not a forgotten style
+  const elements = [...document.querySelectorAll("#root *, dialog[open] *")].filter(visible);
+  const read = (el: Element) => {
+    const s = style(el) as unknown as Record<string, string>;
+    return STALE_PROPS.map((prop) => s[prop] ?? "");
+  };
+  const scrolled = [...document.querySelectorAll("*")]
+    .filter((el) => el.scrollTop || el.scrollLeft)
+    .map((el) => [el, el.scrollTop, el.scrollLeft] as const);
+  const before = elements.map(read);
+  const still = document.head.appendChild(document.createElement("style"));
+  still.textContent = "*, ::before, ::after { transition: none !important; }";
+  const sheets = [...document.styleSheets].filter((sheet) => sheet.ownerNode !== still);
+  sheets.forEach((sheet) => (sheet.disabled = true));
+  read(document.body);
+  sheets.forEach((sheet) => (sheet.disabled = false));
+  const after = elements.map(read);
+  still.remove();
+  scrolled.forEach(([el, top, left]) => el.scrollTo({ top, left, behavior: "instant" }));
+  return elements.flatMap((el, i) => {
+    if (animates(el)) return [];
+    const changed = STALE_PROPS.flatMap((prop, k) =>
+      before[i]![k] === after[i]![k] ? [] : [`${prop} ${before[i]![k]}, should be ${after[i]![k]}`]
+    );
+    if (!changed.length) return [];
+    return [
+      {
+        kind: "stale-style",
+        selector: selectorOf(el),
+        detail: changed.join("; "),
+        text: textOf(el),
+      },
+    ];
+  });
+}
+
 const api = {
   run,
+  staleStyles,
   settle,
   setLanguage,
   translateLeftovers,

@@ -1,8 +1,9 @@
 /** Opens the app in a scenario: mocked API, controllable live streams, a clock the audit can stop. */
 import { readFileSync } from "node:fs";
-import type { Browser, BrowserContext, Page } from "@playwright/test";
+import { devices, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import type { Ctx, Handler, Mocks, Reply, Scenario } from "./types";
 import { defaultMocks, NOW } from "./fixtures";
+import { BROWSER } from "./paths";
 
 type Json = string | { [key: string]: Json };
 const localeCache = new Map<string, Json>();
@@ -156,6 +157,20 @@ async function stopClock(page: Page) {
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 2000));
 }
 
+/**
+ * WebKit is audited as an iPhone: touch and the mobile viewport. AUDIT_DPR=3 adds its pixel ratio,
+ * which doubles the run time.
+ */
+const iPhone = () => {
+  const { userAgent, isMobile, hasTouch } = devices["iPhone 14"]!;
+  return {
+    userAgent,
+    isMobile,
+    hasTouch,
+    deviceScaleFactor: Number(process.env.AUDIT_DPR ?? 1),
+  };
+};
+
 /** Loads the scenario in one language and brings it into its state; the app's clock is stopped. */
 export async function openScenario(
   browser: Browser,
@@ -163,12 +178,17 @@ export async function openScenario(
   lang: string,
   size: { width: number; height: number }
 ): Promise<OpenPage> {
-  const context = await browser.newContext({ viewport: size, locale: "de-DE" });
+  const context = await browser.newContext({
+    ...(BROWSER === "webkit" ? iPhone() : {}),
+    viewport: size,
+    locale: "de-DE",
+  });
   const page = await context.newPage();
   page.setDefaultTimeout(6000);
   const overrides: Mocks[] = [scenario.mocks ?? {}, defaultMocks];
   const unmocked = new Set<string>();
-  await page.addInitScript(installPageHooks, lang);
+  // On the context, before the clock: WebKit runs those scripts first, and the hooks keep the native timers.
+  await context.addInitScript(installPageHooks, lang);
   await page.clock.install({ time: NOW });
   await routeRequests(page, () => overrides, unmocked);
 

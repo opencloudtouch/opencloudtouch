@@ -1,5 +1,9 @@
 /** The browser a Playwright run uses: Chromium, or WebKit, the engine of Safari. */
-import { devices, type PlaywrightTestOptions, type PlaywrightWorkerOptions } from "@playwright/test";
+import {
+  devices,
+  type PlaywrightTestOptions,
+  type PlaywrightWorkerOptions,
+} from "@playwright/test";
 
 export function browserUse(
   name = "chromium"
