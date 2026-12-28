@@ -11,6 +11,11 @@
   gap: 12px;
   /* --toast-offset: a bar that is stuck under the header (speaker switcher) moves the toast below it */
   top: calc(var(--header-h) + 8px + env(safe-area-inset-top) + var(--toast-offset, 0px));
+  /* on a very low screen (400 % zoom) it scrolls: its buttons must not end below the edge */
+  max-height: calc(
+    100dvh - var(--header-h) - 16px - env(safe-area-inset-top) - var(--toast-offset, 0px)
+  );
+  overflow-y: auto;
   right: max(var(--space-md), env(safe-area-inset-right));
   width: 400px;
   max-width: calc(100vw - 2 * var(--space-md));
