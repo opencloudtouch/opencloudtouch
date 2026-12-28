@@ -209,7 +209,8 @@ export default function PresetRow({
     <div className="pr-wrap">
       {row}
       <p className="pr-reason ui-field-error" id={reasonId}>
-        {reason}
+        {Icon.CircleX(16)}
+        <span>{reason}</span>
       </p>
     </div>
   );

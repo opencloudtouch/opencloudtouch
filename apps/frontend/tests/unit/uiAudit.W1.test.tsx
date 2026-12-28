@@ -180,7 +180,8 @@ describe("preset and recent rows", () => {
     vi.spyOn(devicesApi, "getRecents").mockRejectedValueOnce(new Error("down"));
     const { container } = list();
     fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
-    expect(container.querySelector('[data-test="dv-recents"]')).toHaveFocus();
+    // the error keeps the focus until the list replaces it
+    await waitFor(() => expect(container.querySelector('[data-test="dv-recents"]')).toHaveFocus());
   });
 });
 
@@ -445,9 +446,9 @@ describe("speaker settings", () => {
   it("a value that cannot be read is the visible reason of its locked control (UA-073)", async () => {
     await open({ bass: null, auto_standby: null });
     expect(button("Increase Bass")).toHaveAccessibleDescription("Cannot be read");
-    expect(
-      screen.getByRole("switch", { name: "Switch off automatically Cannot be read" })
-    ).toBeDisabled();
+    const standby = screen.getByRole("switch", { name: "Switch off automatically" });
+    expect(standby).toBeDisabled();
+    expect(standby).toHaveAccessibleDescription(/\S.* Cannot be read$/);
   });
 
   it("the inline confirmation returns the focus to its trigger (UA-066)", async () => {

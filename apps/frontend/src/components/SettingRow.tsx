@@ -27,7 +27,14 @@ function RowError({ text, onRetry }: Readonly<{ text: string; onRetry?: () => vo
       {Icon.CircleX(16)}
       <span>{text}</span>
       {onRetry && (
-        <button type="button" className="btn btn-ghost btn-sm" onClick={onRetry}>
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm"
+          onClick={(e) => {
+            e.currentTarget.focus(); // Safari does not focus a clicked button: nothing could be handed on
+            onRetry();
+          }}
+        >
           {t("common.retry")}
         </button>
       )}
