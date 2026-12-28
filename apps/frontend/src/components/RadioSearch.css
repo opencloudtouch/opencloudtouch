@@ -322,12 +322,8 @@
 }
 .rs-dlna {
   container: rsdlna / size; /* the filter sticks only where enough rows stay visible, see DlnaBrowser.css */
-  padding-top: var(--space-md);
+  padding-top: var(--space-md); /* the filter takes it back, see .dlb-filter */
   font-size: var(--fs-lg);
-}
-/* The sticky filter heads the list right under its top border and brings its own top space. */
-.rs-dlna:has(> .dlp > .dlb:first-child > .dlb-filter:first-child) {
-  padding-top: 0;
 }
 .rs-scroll:focus-visible {
   outline-offset: -2px;

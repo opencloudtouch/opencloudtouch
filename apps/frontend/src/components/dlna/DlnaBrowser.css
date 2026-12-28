@@ -108,7 +108,9 @@ button.dlb-crumb:hover {
   color: var(--color-text-tertiary);
 }
 /* The filter belongs to the list: it stays at the top of the scroll area while enough of the rows
-   is visible below it. Its label scrolls away (padding plus one line), the field stays. */
+   is visible below it. Its label scrolls away (padding plus one line), the field stays.
+   The sticky offset counts from below the top padding of .rs-dlna. The filter covers that padding
+   and reaches past the edge of the scroll area, so no rounding opens a slit above it (F-02). */
 .dlb-filter {
   z-index: 1;
   padding: 12px 0 var(--space-sm);
@@ -119,10 +121,15 @@ button.dlb-crumb:hover {
   margin-bottom: var(--space-sm);
   line-height: 1.5;
 }
+/* It heads the pane right under the divider and brings its own top space. Not with :has() on the
+   scroll area: WebKit keeps the old result when a sibling before the :first-child goes. */
+.dlp > .dlb:first-child > .dlb-filter:first-child {
+  margin-top: calc(-1 * var(--space-md));
+}
 @container rsdlna (min-height: 320px) {
   .dlb-filter {
     position: sticky;
-    top: calc(-12px - 1.5 * var(--fs-md));
+    top: calc(-12px - 1.5 * var(--fs-md) - var(--space-md));
   }
 }
 .dlb-list {
