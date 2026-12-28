@@ -182,3 +182,43 @@ test("states stay visible in forced colours", async ({ page }) => {
     }, css);
   await expect(page.locator(".dg-links a").first()).toHaveCSS("color", await color("LinkText"));
 });
+
+test("the wheel never scrolls a page away into empty space", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 600 });
+  for (const path of ["/licenses", "/settings", "/diagnostics", "/about"]) {
+    await open(page, path);
+    await expect(page.locator("main .visually-hidden").first()).toBeAttached();
+    await page.mouse.move(180, 400);
+    for (let i = 0; i < 10; i++) await page.mouse.wheel(0, 1500);
+    await expect
+      .poll(() => page.locator(".app-main").evaluate((el) => el.scrollTop), path)
+      .toBeGreaterThan(0);
+    const html = await page.evaluate(() => {
+      const root = document.documentElement;
+      return { scrolled: root.scrollTop, beyond: root.scrollHeight - root.clientHeight };
+    });
+    expect(html, path).toEqual({ scrolled: 0, beyond: 0 });
+    await expect(page.locator(".app-header")).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test("a long Retry goes below the message of a toast at 320 px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await open(page, "/about", { locale: "nl" });
+  await page.evaluate(() => {
+    const host = document.body.appendChild(document.createElement("div"));
+    host.innerHTML = `<div class="toast toast-error toast--act">
+      <div class="toast-icon"><svg width="22" height="22"></svg></div>
+      <div class="toast-content"><p class="toast-message">De speaker antwoordt niet. Controleer of hij aan staat.</p></div>
+      <button class="toast-action">Opnieuw proberen</button>
+      <button class="toast-close"><svg width="18" height="18"></svg></button></div>`;
+  });
+  const text = (await page.locator(".toast-message").boundingBox())!;
+  expect(text.width).toBeGreaterThanOrEqual(190); // it was 23 px
+  const toast = (await page.locator(".toast").boundingBox())!;
+  for (const button of await page.locator(".toast button").all()) {
+    const box = (await button.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(toast.x + toast.width);
+    expect(box.y + box.height).toBeLessThanOrEqual(toast.y + toast.height + 1);
+  }
+});

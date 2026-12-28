@@ -62,6 +62,14 @@
   align-items: center;
   justify-content: center;
 }
+/* a long action ("Opnieuw proberen") goes below the message with the close button instead of squeezing it */
+.toast--act {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.toast--act .toast-content {
+  flex: 1 1 12rem;
+}
 .toast--act .toast-action {
   flex: none;
   min-height: 44px;
