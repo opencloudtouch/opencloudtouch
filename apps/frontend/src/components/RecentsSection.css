@@ -20,6 +20,9 @@
   align-items: center;
   gap: var(--space-xs);
 }
+.rc-fact > span:last-child {
+  min-width: 0; /* enlarged text breaks inside the row */
+}
 .rc-cov {
   width: 44px;
   height: 44px;

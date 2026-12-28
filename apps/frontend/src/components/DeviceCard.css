@@ -448,6 +448,9 @@
   min-height: var(--touch-target-min);
   margin-top: var(--space-xs);
 }
+.dv-sync-retry > span:last-child {
+  min-width: 0;
+}
 
 /* sleep timer: see TimerPills.css */
 /* no extra inset: the timer row uses the card's content width (narrow phones need it) */

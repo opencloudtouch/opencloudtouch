@@ -121,7 +121,10 @@ test.describe("320 px", () => {
     expect(await doubleText(page)).toBeGreaterThan(10);
     await page.getByTestId("tm-sleep").click();
     expect(
-      await tooWide(page, ".tm-pill, .tm-chip, .tm-value, .tm-panel .btn, .wz-status, .rp-info li")
+      await tooWide(
+        page,
+        ".tm-pill, .tm-chip, .tm-value, .tm-panel .btn, .wz-status, .dv-sync-retry, .rc-row .pr-main, .rp-info li"
+      )
     ).toEqual([]);
     await page.locator('[data-test="gear-button"]').click();
     expect(await tooWide(page, ".gm-status, .gm-item")).toEqual([]);

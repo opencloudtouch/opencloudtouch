@@ -291,7 +291,7 @@ function PresetSync({
                   }}
                 >
                   <span aria-hidden="true">{Icon.RefreshCw(18)}</span>
-                  {t("common.retry")}
+                  <span>{t("common.retry")}</span>
                 </button>
               )}
             </div>
