@@ -222,6 +222,13 @@ button.dlb-crumb:hover {
 .dlb-empty {
   margin: 0;
 }
+/* without text it takes no room: this cancels the gap of the column */
+.dlb-status:empty {
+  margin-top: calc(-1 * var(--space-md));
+}
+.dlb-widen {
+  align-self: flex-start;
+}
 .dlb-loading {
   display: flex;
   align-items: center;
@@ -285,19 +292,9 @@ button.dlb-crumb:hover {
 .ls-note-link {
   grid-column: 2;
   justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-  min-height: var(--touch-target-min);
   margin-bottom: -10px;
-  color: var(--primary-text);
   font-size: var(--fs-small);
   font-weight: var(--font-weight-medium);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.ls-note-link:hover {
-  color: var(--color-text-primary);
 }
 .ls-note--plain .ls-note-link {
   display: none;

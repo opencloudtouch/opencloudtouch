@@ -1527,7 +1527,6 @@
       "wholeFolder": "Ganzer Ordner",
       "folderContents": "Inhalt",
       "openLabel": "Ordner {{title}} öffnen",
-      "retry": "Erneut versuchen",
       "error": "Der Ordner konnte nicht geladen werden.",
       "serverNotFound": "Server nicht gefunden. Prüfe, ob er eingeschaltet ist.",
       "serverTimeout": "Der Server hat nicht geantwortet. Versuche es erneut.",
@@ -1549,6 +1548,7 @@
         "folder": "In diesem Ordner",
         "library": "Ganze Bibliothek"
       },
+      "searchLibrary": "Ganze Bibliothek durchsuchen",
       "minLength": "Mindestens 2 Zeichen eingeben.",
       "searching": "Suche läuft",
       "results": "Treffer für „{{term}}“: {{count}}",
@@ -1571,7 +1571,8 @@
       "lastOpened": "Zuletzt geöffnet"
     },
     "album": {
-      "open": "Zu allen Alben"
+      "open": "Zu allen Alben",
+      "none": "Dieser Server hat keinen Albenordner."
     },
     "pane": {
       "tab": "DLNA",
@@ -1606,7 +1607,7 @@
     "idleHint": "Abspielen ändert keine Presets.",
     "playing": "Läuft",
     "playFolder": "Ordner abspielen",
-    "playFolderLabel": "Ganzen Ordner {{title}} abspielen",
+    "playFolderLabel": "Ordner abspielen: {{title}}",
     "playAnyway": "Trotzdem abspielen",
     "noAudioFirst": "Das erste Element in diesem Ordner ist kein Titel (zum Beispiel ein Coverbild). Der Lautsprecher kann es eventuell nicht abspielen. Trotzdem abspielen?",
     "subfolderFirst": "Das erste Element in diesem Ordner ist ein Unterordner, kein Titel. Der Lautsprecher kann den Ordner eventuell nicht abspielen. Trotzdem abspielen?",

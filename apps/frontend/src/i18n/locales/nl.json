@@ -1527,7 +1527,6 @@
       "wholeFolder": "Hele map",
       "folderContents": "Inhoud",
       "openLabel": "Map {{title}} openen",
-      "retry": "Opnieuw proberen",
       "error": "De map kon niet worden geladen.",
       "serverNotFound": "Server niet gevonden. Controleer of hij aan staat.",
       "serverTimeout": "De server antwoordde niet. Probeer het opnieuw.",
@@ -1549,6 +1548,7 @@
         "folder": "In deze map",
         "library": "Hele bibliotheek"
       },
+      "searchLibrary": "Hele bibliotheek doorzoeken",
       "minLength": "Voer minstens 2 tekens in.",
       "searching": "Bezig met zoeken",
       "results": "Resultaten voor “{{term}}”: {{count}}",
@@ -1571,7 +1571,8 @@
       "lastOpened": "Laatst geopend"
     },
     "album": {
-      "open": "Naar alle albums"
+      "open": "Naar alle albums",
+      "none": "Deze server heeft geen albummap."
     },
     "pane": {
       "tab": "DLNA",
@@ -1606,7 +1607,7 @@
     "idleHint": "Afspelen wijzigt geen presets.",
     "playing": "Speelt",
     "playFolder": "Map afspelen",
-    "playFolderLabel": "Hele map {{title}} afspelen",
+    "playFolderLabel": "Map afspelen: {{title}}",
     "playAnyway": "Toch afspelen",
     "noAudioFirst": "Het eerste item in deze map is geen nummer (bijvoorbeeld een hoesafbeelding). De speaker kan het mogelijk niet afspelen. Toch afspelen?",
     "subfolderFirst": "Het eerste item in deze map is een submap, geen nummer. De speaker kan de map mogelijk niet afspelen. Toch afspelen?",

@@ -1527,7 +1527,6 @@
       "wholeFolder": "Hela mappen",
       "folderContents": "Innehåll",
       "openLabel": "Öppna mappen {{title}}",
-      "retry": "Försök igen",
       "error": "Mappen kunde inte läsas in.",
       "serverNotFound": "Servern hittades inte. Kontrollera att den är påslagen.",
       "serverTimeout": "Servern svarade inte. Försök igen.",
@@ -1549,6 +1548,7 @@
         "folder": "I den här mappen",
         "library": "Hela biblioteket"
       },
+      "searchLibrary": "Sök i hela biblioteket",
       "minLength": "Ange minst 2 tecken.",
       "searching": "Söker",
       "results": "Resultat för ”{{term}}”: {{count}}",
@@ -1571,7 +1571,8 @@
       "lastOpened": "Senast öppnad"
     },
     "album": {
-      "open": "Till alla album"
+      "open": "Till alla album",
+      "none": "Servern har ingen albummapp."
     },
     "pane": {
       "tab": "DLNA",
@@ -1606,7 +1607,7 @@
     "idleHint": "Uppspelning ändrar inga förval.",
     "playing": "Spelas",
     "playFolder": "Spela mappen",
-    "playFolderLabel": "Spela hela mappen {{title}}",
+    "playFolderLabel": "Spela mappen: {{title}}",
     "playAnyway": "Spela ändå",
     "noAudioFirst": "Det första objektet i den här mappen är ingen låt (till exempel en omslagsbild). Högtalaren kanske inte kan spela upp den. Spela ändå?",
     "subfolderFirst": "Det första objektet i den här mappen är en undermapp, inte en låt. Högtalaren kanske inte kan spela upp mappen. Spela ändå?",

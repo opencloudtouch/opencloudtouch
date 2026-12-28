@@ -1527,7 +1527,6 @@
       "wholeFolder": "Pasta inteira",
       "folderContents": "Conteúdo",
       "openLabel": "Abrir pasta {{title}}",
-      "retry": "Tentar novamente",
       "error": "Não foi possível carregar a pasta.",
       "serverNotFound": "Servidor não encontrado. Verifique se está ligado.",
       "serverTimeout": "O servidor não respondeu. Tente novamente.",
@@ -1549,6 +1548,7 @@
         "folder": "Nesta pasta",
         "library": "Biblioteca inteira"
       },
+      "searchLibrary": "Buscar na biblioteca inteira",
       "minLength": "Digite pelo menos 2 caracteres.",
       "searching": "Pesquisando",
       "results": "Resultados para “{{term}}”: {{count}}",
@@ -1571,7 +1571,8 @@
       "lastOpened": "Aberto por último"
     },
     "album": {
-      "open": "Ir para todos os álbuns"
+      "open": "Ir para todos os álbuns",
+      "none": "Este servidor não tem pasta de álbuns."
     },
     "pane": {
       "tab": "DLNA",
@@ -1606,7 +1607,7 @@
     "idleHint": "Reproduzir não altera nenhum preset.",
     "playing": "Tocando",
     "playFolder": "Tocar pasta",
-    "playFolderLabel": "Tocar a pasta inteira {{title}}",
+    "playFolderLabel": "Tocar pasta: {{title}}",
     "playAnyway": "Tocar mesmo assim",
     "noAudioFirst": "O primeiro item desta pasta não é uma música (por exemplo, uma imagem de capa). O alto-falante pode não conseguir tocá-lo. Tocar mesmo assim?",
     "subfolderFirst": "O primeiro item desta pasta é uma subpasta, não uma música. O alto-falante pode não conseguir tocar a pasta. Tocar mesmo assim?",

@@ -8,3 +8,19 @@
   align-items: center;
   gap: var(--space-sm);
 }
+/* text, then its two buttons: beside it when there is room, below it otherwise */
+.dlp-warn {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.dlp-warn .wz-status-body {
+  flex: 1 1 10rem;
+}
+.dlp-warn-acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  max-width: 100%;
+  margin-left: auto;
+}

@@ -1734,6 +1734,7 @@ function DlnaSection({ d, deviceId }: Readonly<{ d: Dialog; deviceId: string }>)
       {playOn ? (
         <DlnaPane
           navTarget={d.navSlot}
+          onLeave={onClose}
           deviceId={deviceId}
           onPlay={(request) => void d.startPlay(request.object_id, () => request)}
           onSaveAs={(request, itemTitle) =>
@@ -1750,6 +1751,7 @@ function DlnaSection({ d, deviceId }: Readonly<{ d: Dialog; deviceId: string }>)
       ) : (
         <DlnaPane
           navTarget={d.navSlot}
+          onLeave={onClose}
           deviceId={deviceId}
           presetNumber={presetNumber ?? undefined}
           existingPreset={d.livePreset}

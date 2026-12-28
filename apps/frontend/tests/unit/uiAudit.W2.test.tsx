@@ -10,6 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { ApiError } from "../../src/api/types";
 import { MemoryRouter } from "react-router";
 import * as dlnaApi from "../../src/api/dlna";
+import DlnaPane from "../../src/components/dlna/DlnaPane";
 import DlnaRemoveDialog from "../../src/components/dlna/DlnaRemoveDialog";
 import DlnaServerList from "../../src/components/dlna/DlnaServerList";
 import RadioSearch, { SlotPicker } from "../../src/components/RadioSearch";
@@ -449,11 +450,6 @@ describe("play dock", () => {
   });
 });
 
-/** The media server functions of the API, mocked per test. */
-const spyDlna = <K extends "getNativeServers" | "enableNativeServer" | "disableNativeServer">(
-  name: K
-) => vi.spyOn(dlnaApi, name);
-
 describe("media server list", () => {
   const nas = (state: dlnaApi.NativeServer["state"] = "not_enabled"): dlnaApi.NativeServer => ({
     server_id: "n",
@@ -463,7 +459,7 @@ describe("media server list", () => {
     host: null,
   });
   const answer = (servers: dlnaApi.NativeServer[], extra = {}) =>
-    spyDlna("getNativeServers").mockResolvedValue({
+    vi.spyOn(dlnaApi, "getNativeServers").mockResolvedValue({
       servers,
       migration_failed: false,
       migration_reason: null,
@@ -488,7 +484,7 @@ describe("media server list", () => {
 
   it("shows the progress in the button, how long it takes, and sends one request (UA-009, UA-048, UA-182)", async () => {
     answer([nas()]);
-    const enable = spyDlna("enableNativeServer").mockReturnValue(new Promise(() => {}));
+    const enable = vi.spyOn(dlnaApi, "enableNativeServer").mockReturnValue(new Promise(() => {}));
     show();
     const button = await screen.findByRole("button", { name: "Set up Nas" });
     expect(button).toHaveClass("btn-outline"); // UA-117
@@ -505,7 +501,7 @@ describe("media server list", () => {
   it("does not open a server that got ready after the list was left (UA-048)", async () => {
     answer([nas()]);
     let done: (s: dlnaApi.NativeServer) => void = () => {};
-    spyDlna("enableNativeServer").mockReturnValue(new Promise((r) => (done = r)));
+    vi.spyOn(dlnaApi, "enableNativeServer").mockReturnValue(new Promise((r) => (done = r)));
     const { unmount } = show();
     await userEvent.click(await screen.findByRole("button", { name: "Set up Nas" }));
     unmount();
@@ -563,7 +559,7 @@ describe("media server list", () => {
     };
 
     it("sends one request for two clicks and shows that it runs", async () => {
-      const api = spyDlna("disableNativeServer").mockReturnValue(new Promise(() => {}));
+      const api = vi.spyOn(dlnaApi, "disableNativeServer").mockReturnValue(new Promise(() => {}));
       const confirm = remove();
       await userEvent.click(confirm);
       expect(confirm).toHaveTextContent("Removing …");
@@ -572,7 +568,7 @@ describe("media server list", () => {
     });
 
     it("alerts about presets in use and starts on Cancel again", async () => {
-      spyDlna("disableNativeServer").mockRejectedValue(
+      vi.spyOn(dlnaApi, "disableNativeServer").mockRejectedValue(
         new ApiError("x", {
           status: 409,
           code: "dlna_native_slots_affected",
@@ -583,5 +579,171 @@ describe("media server list", () => {
       expect(await screen.findByRole("alert")).toHaveTextContent("Presets on slots 2");
       expect(screen.getByTestId("confirm-dialog-cancel")).toHaveFocus();
     });
+  });
+});
+
+describe("media library", () => {
+  const item = (id: string, title: string, is_container = false): dlnaApi.DlnaItem => ({
+    id,
+    parent_id: "0",
+    title,
+    is_container,
+  });
+  const page = (items: dlnaApi.DlnaItem[]): dlnaApi.DlnaBrowsePage => ({
+    server_id: "n",
+    object_id: "0",
+    items,
+    starting_index: 0,
+    number_returned: items.length,
+    total_matches: null,
+    next_index: items.length,
+    has_more: false,
+  });
+  const current = (container: HTMLElement) => container.querySelector(".dlb-crumb--current");
+
+  beforeEach(() => {
+    vi.spyOn(dlnaApi, "getSearchSettings").mockResolvedValue([]);
+    vi.spyOn(dlnaApi, "getNativeServers").mockResolvedValue({
+      servers: [{ server_id: "n", name: "Nas", state: "ready", discovered: true, host: null }],
+      migration_failed: false,
+      migration_reason: null,
+    });
+    vi.spyOn(dlnaApi, "getFolderPlayability").mockResolvedValue({ folders: [] } as never);
+    vi.spyOn(dlnaApi, "browseDlna").mockImplementation(async (_s, id) => {
+      if (id === "0") return page([item("f", "Album", true), item("e", "Nothing", true)]);
+      return page(id === "f" ? [item("t", "Song")] : []);
+    });
+  });
+  afterEach(() => void vi.restoreAllMocks());
+
+  const show = async (props: Partial<React.ComponentProps<typeof DlnaPane>> = {}) => {
+    const view = render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <MemoryRouter>
+          <DlnaPane deviceId="d" presetNumber={2} onSave={vi.fn()} {...props} />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Open Nas" }));
+    await screen.findByRole("button", { name: "Open folder Album" });
+    return view;
+  };
+
+  it("moves the focus to the opened server, folder and back to the server (UA-019)", async () => {
+    const { container } = await show();
+    expect(current(container)).toHaveTextContent("Nas");
+    expect(current(container)).toHaveFocus();
+    await userEvent.click(screen.getByRole("button", { name: "Open folder Album" }));
+    await screen.findByText("Song");
+    expect(current(container)).toHaveTextContent("Album");
+    expect(current(container)).toHaveFocus();
+  });
+
+  it("a listed server takes the focus when the user leaves its folders (UA-019)", async () => {
+    await show({ navTarget: undefined });
+    await userEvent.click(screen.getByRole("button", { name: "All media servers" }));
+    expect(await screen.findByRole("button", { name: "Open Nas" })).toHaveFocus();
+  });
+
+  it("offers the whole library when the folder has no match (UA-084, UA-045)", async () => {
+    const search = vi.spyOn(dlnaApi, "searchDlna").mockResolvedValue(page([]) as never);
+    const { container } = await show();
+    const region = container.querySelector("output.dlb-status");
+    expect(region).toBeEmptyDOMElement();
+    const box = screen.getByLabelText("Filter this folder");
+    await userEvent.type(box, "queen");
+    expect(region).toHaveTextContent("No items match the filter.");
+    await userEvent.click(screen.getByRole("button", { name: "Search the whole library" }));
+    expect(screen.getByLabelText("Search the library")).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Whole library" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    await waitFor(() => expect(search).toHaveBeenCalledWith("n", "queen", expect.anything()));
+  });
+
+  it("leads out of an empty folder (UA-126)", async () => {
+    await show();
+    await userEvent.click(screen.getByRole("button", { name: "Open folder Nothing" }));
+    const text = await screen.findByText("This folder is empty");
+    expect(text.closest(".ui-state")!.querySelector("svg")).not.toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "One level up" }));
+    expect(await screen.findByRole("button", { name: "Save “Nothing” to preset 2" })).toHaveFocus();
+  });
+
+  it("says when the server has no album folder (UA-176)", async () => {
+    vi.spyOn(dlnaApi, "getAlbumRoot").mockResolvedValue(null);
+    await show();
+    const albums = screen.getByRole("button", { name: "Go to all albums" });
+    await userEvent.click(albums);
+    expect(await screen.findByText("This server has no album folder.")).toBeInTheDocument();
+    expect(albums).toHaveFocus();
+  });
+
+  it("puts the safe answer first in the warning and gives the focus back (UA-066, UA-191)", async () => {
+    vi.spyOn(dlnaApi, "getFirstChildAudio").mockResolvedValue({
+      first_child_is_audio: false,
+      first_child_is_container: false,
+    });
+    await show();
+    const save = screen.getByRole("button", { name: "Save “Album” to preset 2" });
+    await userEvent.click(save);
+    const buttons = within(await screen.findByRole("alert")).getAllByRole("button");
+    expect(buttons.map((b) => b.textContent)).toEqual(["Choose something else", "Save anyway"]);
+    await userEvent.click(buttons[0]!);
+    expect(save).toHaveFocus();
+  });
+
+  it("every icon-only button has a name and a tooltip (UA-074)", async () => {
+    const { container } = await show();
+    await userEvent.click(screen.getByRole("button", { name: "Open folder Album" }));
+    await screen.findByText("Song");
+    await userEvent.type(screen.getByRole("searchbox"), "x");
+    const bare = [...container.querySelectorAll("button")].filter((b) => !b.textContent?.trim());
+    expect(bare.length).toBeGreaterThan(2);
+    for (const b of bare) expect(b.title).toBe(b.getAttribute("aria-label"));
+  });
+});
+
+describe("names and links in every language", () => {
+  const locales = import.meta.glob<{ default: Record<string, Record<string, unknown>> }>(
+    "../../src/i18n/locales/*.json",
+    { eager: true }
+  );
+  const pairs = [
+    ["browse", "play", "playLabel"],
+    ["browse", "playFolder", "playFolderLabel"],
+    ["browse", "save", "saveLabel"],
+    ["browse", "save", "saveToLabel"],
+    ["browse", "save", "saveFolderLabel"],
+    ["browse", "save", "saveFolderToLabel"],
+    ["dlna.servers", "open", "openLabel"],
+    ["dlna.servers", "enable", "enableLabel"],
+    ["dlna.servers", "remove", "removeLabel"],
+  ] as const;
+
+  it.each(Object.entries(locales))("%s: the name of a button holds its text (UA-120)", (_f, m) => {
+    for (const [path, text, name] of pairs) {
+      const node = path
+        .split(".")
+        .reduce<Record<string, unknown>>((n, k) => n[k] as Record<string, unknown>, m.default);
+      expect(String(node[name]).toLowerCase()).toContain(String(node[text]).toLowerCase());
+    }
+  });
+
+  it("no plain link to a page of the app (UA-178)", () => {
+    const sources = import.meta.glob<string>(
+      [
+        "../../src/components/RadioSearch.tsx",
+        "../../src/components/StationDetail.tsx",
+        "../../src/components/dlna/*.tsx",
+      ],
+      { eager: true, query: "?raw", import: "default" }
+    );
+    expect(Object.keys(sources).length).toBeGreaterThan(5);
+    for (const [file, code] of Object.entries(sources))
+      expect(code.match(/<a\s[^>]*href=(?:"\/|\{`\/)/g), file).toBeNull();
   });
 });

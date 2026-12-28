@@ -422,7 +422,7 @@ describe("RadioSearch play mode with DLNA", () => {
     render(view());
     await openNas();
     await userEvent.click(await screen.findByRole("button", { name: "Open folder Album" }));
-    const entry = await screen.findByRole("button", { name: "Play the whole folder Album" });
+    const entry = await screen.findByRole("button", { name: "Play folder: Album" });
     expect(entry).toHaveTextContent("Play folder");
     await userEvent.click(entry);
 

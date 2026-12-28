@@ -1527,7 +1527,6 @@
       "wholeFolder": "Whole folder",
       "folderContents": "Contents",
       "openLabel": "Open folder {{title}}",
-      "retry": "Retry",
       "error": "The folder could not be loaded.",
       "serverNotFound": "Server not found. Check that it is switched on.",
       "serverTimeout": "The server did not answer. Try again.",
@@ -1549,6 +1548,7 @@
         "folder": "This folder",
         "library": "Whole library"
       },
+      "searchLibrary": "Search the whole library",
       "minLength": "Enter at least 2 characters.",
       "searching": "Searching",
       "results": "Results for “{{term}}”: {{count}}",
@@ -1571,7 +1571,8 @@
       "lastOpened": "Last opened"
     },
     "album": {
-      "open": "Go to all albums"
+      "open": "Go to all albums",
+      "none": "This server has no album folder."
     },
     "pane": {
       "tab": "DLNA",
@@ -1606,7 +1607,7 @@
     "idleHint": "Playing does not change any preset.",
     "playing": "Playing",
     "playFolder": "Play folder",
-    "playFolderLabel": "Play the whole folder {{title}}",
+    "playFolderLabel": "Play folder: {{title}}",
     "playAnyway": "Play anyway",
     "noAudioFirst": "The first item in this folder is not a song (for example a cover image). The speaker may not be able to play it. Play anyway?",
     "subfolderFirst": "The first item in this folder is a subfolder, not a song. The speaker may not be able to play the folder. Play anyway?",

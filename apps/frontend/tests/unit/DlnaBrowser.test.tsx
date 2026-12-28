@@ -3,6 +3,7 @@ import { Profiler } from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router";
 import DlnaBrowser from "../../src/components/dlna/DlnaBrowser";
 import { ApiError } from "../../src/api/types";
 import * as api from "../../src/api/dlna";
@@ -59,9 +60,11 @@ function setupWithContainer(props: Partial<React.ComponentProps<typeof DlnaBrows
   lists = [];
   const view = render(
     <QueryClientProvider client={client}>
-      <Profiler id="browser" onRender={recordList}>
-        <DlnaBrowser serverId="s1" serverName="Nas" onSelect={onSelect} {...props} />
-      </Profiler>
+      <MemoryRouter>
+        <Profiler id="browser" onRender={recordList}>
+          <DlnaBrowser serverId="s1" serverName="Nas" onSelect={onSelect} {...props} />
+        </Profiler>
+      </MemoryRouter>
     </QueryClientProvider>
   );
   return { onSelect, container: view.container };
@@ -601,9 +604,8 @@ describe("DlnaBrowser", () => {
       .mockReturnValueOnce(new Promise((r) => (resolveRock = r)));
     const { container } = setupWithContainer();
     await userEvent.click(await screen.findByRole("button", { name: "Open folder Rock" }));
-    const status = await screen.findByRole("status");
-    expect(status).toHaveTextContent("Loading folder");
-    expect(status).toHaveAttribute("aria-live", "polite");
+    const text = await screen.findByText("Loading folder");
+    expect(text.closest("output")).not.toBeNull(); // a live region
     expect(container.querySelector(".dlb-list--stale")).not.toBeNull();
     resolveRock(page([track("t1", "Song")]));
     expect(await screen.findByText("Song")).toBeInTheDocument();
@@ -797,7 +799,7 @@ describe("DlnaBrowser", () => {
       await userEvent.click(await screen.findByRole("button", { name: "Open folder Hi Album" }));
       await screen.findByText("Two");
       expect(screen.getByText("Whole folder · 2 tracks")).toBeInTheDocument();
-      const play = screen.getByRole("button", { name: "Play the whole folder Hi Album" });
+      const play = screen.getByRole("button", { name: "Play folder: Hi Album" });
       expect(play).toBeEnabled();
       const head = play.closest(".dlb-row--folder") as HTMLElement;
       expect(head).toHaveAttribute("data-unplayable", "true");
@@ -807,7 +809,7 @@ describe("DlnaBrowser", () => {
       await userEvent.click(screen.getByRole("button", { name: "Up" }));
       await userEvent.click(await screen.findByRole("button", { name: "Open folder Mixed" }));
       await screen.findByText("Fine");
-      expect(screen.getByRole("button", { name: "Play the whole folder Mixed" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Play folder: Mixed" })).toBeEnabled();
       expect(screen.queryByText("Only hi-res FLAC")).not.toBeInTheDocument();
     });
 
@@ -822,7 +824,7 @@ describe("DlnaBrowser", () => {
       setup({ playMode: true });
       await userEvent.click(await screen.findByRole("button", { name: "Open folder Hi Album" }));
       await screen.findByText("Hi-Res");
-      const play = screen.getByRole("button", { name: "Play the whole folder Hi Album" });
+      const play = screen.getByRole("button", { name: "Play folder: Hi Album" });
       await waitFor(() =>
         expect(play.closest(".dlb-row--folder")).toHaveAttribute("data-unplayable", "true")
       );
@@ -1257,7 +1259,9 @@ describe("DlnaBrowser", () => {
       const client = new QueryClient();
       const view = (serverId: string) => (
         <QueryClientProvider client={client}>
-          <DlnaBrowser key={serverId} serverId={serverId} serverName="Nas" onSelect={vi.fn()} />
+          <MemoryRouter>
+            <DlnaBrowser key={serverId} serverId={serverId} serverName="Nas" onSelect={vi.fn()} />
+          </MemoryRouter>
         </QueryClientProvider>
       );
       const first = render(view("s1"));
@@ -1316,7 +1320,9 @@ describe("DlnaBrowser", () => {
       client.setQueryData(["dlna", "searchStatus", "s1"], st);
       render(
         <QueryClientProvider client={client}>
-          <DlnaBrowser serverId="s1" serverName="Nas" onSelect={vi.fn()} />
+          <MemoryRouter>
+            <DlnaBrowser serverId="s1" serverName="Nas" onSelect={vi.fn()} />
+          </MemoryRouter>
         </QueryClientProvider>
       );
     };

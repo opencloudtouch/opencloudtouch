@@ -1537,7 +1537,6 @@
       "wholeFolder": "Cały folder",
       "folderContents": "Zawartość",
       "openLabel": "Otwórz folder {{title}}",
-      "retry": "Spróbuj ponownie",
       "error": "Nie udało się wczytać folderu.",
       "serverNotFound": "Nie znaleziono serwera. Sprawdź, czy jest włączony.",
       "serverTimeout": "Serwer nie odpowiedział. Spróbuj ponownie.",
@@ -1563,6 +1562,7 @@
         "folder": "W tym folderze",
         "library": "Cała biblioteka"
       },
+      "searchLibrary": "Przeszukaj całą bibliotekę",
       "minLength": "Wpisz co najmniej 2 znaki.",
       "searching": "Wyszukiwanie",
       "results": "Wyniki dla „{{term}}”: {{count}}",
@@ -1585,7 +1585,8 @@
       "lastOpened": "Ostatnio otwarte"
     },
     "album": {
-      "open": "Przejdź do wszystkich albumów"
+      "open": "Przejdź do wszystkich albumów",
+      "none": "Ten serwer nie ma folderu albumów."
     },
     "pane": {
       "tab": "DLNA",
@@ -1620,7 +1621,7 @@
     "idleHint": "Odtwarzanie nie zmienia żadnego presetu.",
     "playing": "Odtwarzane",
     "playFolder": "Odtwórz folder",
-    "playFolderLabel": "Odtwórz cały folder {{title}}",
+    "playFolderLabel": "Odtwórz folder: {{title}}",
     "playAnyway": "Odtwórz mimo to",
     "noAudioFirst": "Pierwszy element w tym folderze nie jest utworem (np. obraz okładki). Głośnik może nie być w stanie go odtworzyć. Odtworzyć mimo to?",
     "subfolderFirst": "Pierwszy element w tym folderze to podfolder, a nie utwór. Głośnik może nie być w stanie odtworzyć folderu. Odtworzyć mimo to?",

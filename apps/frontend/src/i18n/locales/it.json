@@ -1527,7 +1527,6 @@
       "wholeFolder": "Cartella intera",
       "folderContents": "Contenuto",
       "openLabel": "Apri cartella {{title}}",
-      "retry": "Riprova",
       "error": "Impossibile caricare la cartella.",
       "serverNotFound": "Server non trovato. Verifica che sia acceso.",
       "serverTimeout": "Il server non ha risposto. Riprova.",
@@ -1549,6 +1548,7 @@
         "folder": "In questa cartella",
         "library": "Intera libreria"
       },
+      "searchLibrary": "Cerca in tutta la libreria",
       "minLength": "Inserisci almeno 2 caratteri.",
       "searching": "Ricerca in corso",
       "results": "Risultati per «{{term}}»: {{count}}",
@@ -1571,7 +1571,8 @@
       "lastOpened": "Aperto per ultimo"
     },
     "album": {
-      "open": "Vai a tutti gli album"
+      "open": "Vai a tutti gli album",
+      "none": "Questo server non ha una cartella degli album."
     },
     "pane": {
       "tab": "DLNA",
@@ -1606,7 +1607,7 @@
     "idleHint": "La riproduzione non modifica alcun preset.",
     "playing": "In riproduzione",
     "playFolder": "Riproduci cartella",
-    "playFolderLabel": "Riproduci tutta la cartella {{title}}",
+    "playFolderLabel": "Riproduci cartella: {{title}}",
     "playAnyway": "Riproduci comunque",
     "noAudioFirst": "Il primo elemento di questa cartella non è un brano (ad esempio un'immagine di copertina). L'altoparlante potrebbe non riuscire a riprodurlo. Riprodurre comunque?",
     "subfolderFirst": "Il primo elemento di questa cartella è una sottocartella, non un brano. L'altoparlante potrebbe non riuscire a riprodurre la cartella. Riprodurre comunque?",
