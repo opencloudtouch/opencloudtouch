@@ -225,6 +225,8 @@ function DeviceCard({
 interface ZoneCardProps {
   zone: ZoneInfo;
   name: string;
+  /** the name without a rename; an emptied field goes back to it */
+  defaultName: string;
   memberName: (member: ZoneMemberInfo) => string;
   onRename: (name: string) => void;
   onEdit: (trigger: HTMLElement) => void;
@@ -237,6 +239,7 @@ interface ZoneCardProps {
 function ZoneCard({
   zone,
   name,
+  defaultName,
   memberName,
   onRename,
   onEdit,
@@ -259,8 +262,9 @@ function ZoneCard({
           name={name}
           onSave={async (newName) => {
             onRename(newName);
-            return { name: newName };
+            return { name: newName || defaultName };
           }}
+          emptyName={defaultName}
           maxLength={ZONE_NAME_MAX}
           label={t("multiroom.zoneNameEdit")}
           hint={t("multiroom.clickToEdit")}
@@ -501,12 +505,14 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
           </h2>
           <div className="mr-zones">
             {zones.map((zone) => {
-              const zoneName = getZoneName(zone.master_id, getDefaultZoneName(zone));
+              const defaultName = getDefaultZoneName(zone);
+              const zoneName = getZoneName(zone.master_id, defaultName);
               return (
                 <ZoneCard
                   key={zone.master_id}
                   zone={zone}
                   name={zoneName}
+                  defaultName={defaultName}
                   memberName={memberName}
                   onRename={(name) => setZoneName(zone.master_id, name)}
                   onEdit={(trigger) => {

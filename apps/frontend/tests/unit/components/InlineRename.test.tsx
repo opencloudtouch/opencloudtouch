@@ -2,7 +2,7 @@
  * InlineRename: keyboard, focus, error and marquee behaviour (UA-046, UA-016).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import InlineRename from "../../../src/components/InlineRename";
 import { ApiError } from "../../../src/api/types";
@@ -109,6 +109,35 @@ describe("InlineRename", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "elsewhere" }));
     expect(onSave).toHaveBeenLastCalledWith("Kitchen2");
+  });
+
+  it("an emptied field changes nothing, except where a default name stands behind it", async () => {
+    const plain = setup();
+    await plain.user.click(nameButton());
+    await plain.user.clear(input());
+    await plain.user.keyboard("{Enter}");
+    expect(plain.onSave).not.toHaveBeenCalled();
+    expect(nameButton()).toHaveTextContent("Living room");
+    cleanup();
+
+    const onSave = vi.fn(() => Promise.resolve({ name: "Kitchen zone" }));
+    const user = userEvent.setup();
+    render(
+      <InlineRename
+        name="Living room"
+        emptyName="Kitchen zone"
+        onSave={onSave}
+        maxLength={40}
+        label="Zone name"
+        hint="Click to rename"
+      />
+    );
+    await user.click(nameButton());
+    await user.clear(input());
+    expect(input()).toHaveAttribute("placeholder", "Kitchen zone");
+    await user.keyboard("{Enter}");
+    expect(onSave).toHaveBeenCalledExactlyOnceWith("");
+    await waitFor(() => expect(nameButton()).toHaveTextContent("Kitchen zone"));
   });
 
   it("names its own limit when the text is too long", async () => {

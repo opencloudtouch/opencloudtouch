@@ -26,6 +26,7 @@ export default function InlineRename({
   label,
   hint,
   headingLevel = 2,
+  emptyName,
   disabled = false,
 }: Readonly<{
   name: string;
@@ -37,6 +38,8 @@ export default function InlineRename({
   /** What a click does, e.g. "Click to rename"; tooltip and part of the button's name */
   hint: string;
   headingLevel?: 2 | 3 | 4;
+  /** The default name: an emptied field saves "" and goes back to it. Without it an empty field is ignored. */
+  emptyName?: string;
   /** The name cannot be changed at the moment */
   disabled?: boolean;
 }>) {
@@ -103,7 +106,7 @@ export default function InlineRename({
 
   const save = async () => {
     const trimmed = editValue.trim();
-    if (!trimmed || trimmed === shownName) {
+    if (trimmed === shownName || (!trimmed && emptyName === undefined)) {
       close();
       return;
     }
@@ -158,6 +161,7 @@ export default function InlineRename({
               onKeyDown={handleKeyDown}
               onBlur={handleBlur}
               maxLength={maxLength}
+              placeholder={emptyName}
               readOnly={saving} // not disabled: that would drop the focus and the caret
               aria-label={label}
               aria-invalid={error ? true : undefined}
