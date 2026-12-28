@@ -453,6 +453,45 @@ describe("setup steps on the real page", () => {
   });
 });
 
+describe("permanent SSH: the wizard says only what it knows (UA-022)", () => {
+  const choose = (name: RegExp) => press(screen.getByRole("radio", { name }));
+  const PERMANENT = /Enable SSH permanently/;
+  const open = async () => {
+    vi.mocked(wizardApi.checkPorts).mockResolvedValue({ success: true, has_ssh: true } as never);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    openWizard(`${SETUP}3`);
+    await press(button("Check now"));
+  };
+
+  it("an answer of OCT means that nothing was changed", async () => {
+    const { ApiError } = await import("../../src/api/types");
+    vi.mocked(wizardApi.enablePermanentSsh).mockRejectedValue(new ApiError("x", { status: 503 }));
+    await open();
+    await choose(PERMANENT);
+    await press(button("Next"));
+    expect(screen.getByText(/Nothing was changed/)).toBeInTheDocument();
+    expect(button("Continue without permanent SSH")).toBeInTheDocument();
+  });
+
+  it("without an answer it is unknown, also after a later refusal", async () => {
+    const { ApiError } = await import("../../src/api/types");
+    vi.mocked(wizardApi.enablePermanentSsh)
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockRejectedValue(new ApiError("x", { status: 503 }));
+    await open();
+    await choose(PERMANENT);
+    await press(button("Next"));
+    for (let i = 0; i < 2; i++) {
+      expect(screen.getByText("Unknown whether SSH is permanent")).toBeInTheDocument();
+      expect(screen.queryByText(/Nothing was changed/)).toBeNull();
+      expect(screen.queryByRole("button", { name: /without permanent SSH/ })).toBeNull();
+      if (i === 0) await press(button("Retry"));
+    }
+    await press(button("Continue"));
+    expect(progress()).toBe("Step 3 of 8: Backup");
+  });
+});
+
 describe("texts of the wizards", () => {
   const files = import.meta.glob<Record<string, unknown>>("../../src/i18n/locales/*.json", {
     eager: true,

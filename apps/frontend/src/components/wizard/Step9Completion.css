@@ -31,6 +31,7 @@
   color: var(--color-text-secondary);
 }
 .wz-sum--temporary .wz-sum-icon,
+.wz-sum--unknown .wz-sum-icon,
 .wz-sum--notSet .wz-sum-icon {
   color: var(--warning-color);
 }

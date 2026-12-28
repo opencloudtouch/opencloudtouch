@@ -308,6 +308,16 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
     }
   };
 
+  /**
+   * What came of the SSH decision, for the summary. "Temporary" undoes nothing, so permanent SSH stays permanent, and
+   * after a request without an answer (Step3PowerCycle) nobody knows.
+   */
+  const rememberSsh = (result: "permanent" | "temporary" | "failed") => {
+    if (memory.get("power:sshResult") === "permanent") return;
+    const unknown = result !== "permanent" && memory.get("power:sshLost") === true;
+    memory.set("power:sshResult", unknown ? "unknown" : result);
+  };
+
   /** Rejects when the speaker did not take permanent SSH: the step then stays and says so. */
   const handleSSHDecision = async (makePermanent: boolean) => {
     audit?.logDetail("user_action", "ssh_decision", 2, { make_permanent: makePermanent });
@@ -322,12 +332,12 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
         ? request
         : request.catch((err) => console.error("enable-permanent-ssh failed:", err)));
     }
-    memory.set("power:sshResult", makePermanent ? "permanent" : "temporary");
+    rememberSsh(makePermanent ? "permanent" : "temporary");
     handleNext();
   };
 
   const handleContinueWithoutSsh = () => {
-    memory.set("power:sshResult", "failed");
+    rememberSsh("failed");
     handleNext();
   };
 

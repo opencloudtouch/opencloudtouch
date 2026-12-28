@@ -24,16 +24,23 @@ interface Step9Props {
 }
 
 /** What came of the SSH decision, not what was chosen (written by the wizard page) */
-type SshResult = "permanent" | "temporary" | "failed";
+type SshResult = "permanent" | "temporary" | "failed" | "unknown";
 const SSH_ROWS: Record<SshResult, { state: RowState; key: string }> = {
   permanent: { state: "done", key: "setup.wizard.step9.rowSshPermanent" },
   temporary: { state: "temporary", key: "setup.wizard.step9.rowSshTemporary" },
   failed: { state: "notSet", key: "setup.wizard.step9.rowSshFailed" },
+  unknown: { state: "unknown", key: "setup.wizard.step9.rowSshUnknown" },
 };
 
-type RowState = "done" | "skipped" | "temporary" | "notSet";
+type RowState = "done" | "skipped" | "temporary" | "notSet" | "unknown";
 
-const ROW_ICON = { done: "Check", skipped: "X", temporary: "Clock", notSet: "Alert" } as const;
+const ROW_ICON = {
+  done: "Check",
+  skipped: "X",
+  temporary: "Clock",
+  notSet: "Alert",
+  unknown: "CircleHelp",
+} as const;
 
 function SummaryRow({ state, children }: Readonly<{ state: RowState; children: ReactNode }>) {
   const { t } = useTranslation();
