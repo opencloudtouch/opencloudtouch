@@ -126,6 +126,9 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
   const [selectedBackupSet, setSelectedBackupSet] = useState<BackupSetResponse | null>(null);
   // A restore changes the speaker as soon as its step opens: this question stands before it
   const [confirmRestore, setConfirmRestore] = useState<"backup" | "clean" | null>(null);
+  // Counts the starts, so a retry mounts the step (and with it the restore) anew
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
+  const [restoreConfirmed, setRestoreConfirmed] = useState(false);
   const [restoreResults, setRestoreResults] = useState<RestoreStepResponse[]>([]);
   // Step can be initialized via URL param ?step=N (N is 1-based, matching old step numbering where
   // step 1 was device selection; remaining steps 2-9 map to internal steps 1-8).
@@ -375,6 +378,8 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
 
   const startRestore = (type: "backup" | "clean") => {
     setConfirmRestore(null);
+    forgetRestore();
+    setRestoreAttempt((n) => n + 1);
     setRestoreType(type);
     setRestoreStep(3);
   };
@@ -413,6 +418,7 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
       case 3: // Execution
         return (
           <RestoreExecution
+            key={restoreAttempt}
             deviceIp={ip}
             deviceId={id}
             restoreType={restoreType}
@@ -425,6 +431,7 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
               forgetRestore();
               setRestoreStep(restoreType === "backup" ? 2 : 1);
             }}
+            onRetry={() => setConfirmRestore(restoreType)}
           />
         );
 
@@ -433,7 +440,10 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
           <RestoreVerification
             deviceId={id}
             restoreType={restoreType}
-            onVerified={() => setRestoreStep(5)}
+            onVerified={(confirmed) => {
+              setRestoreConfirmed(confirmed);
+              setRestoreStep(5);
+            }}
             onPrevious={() => setRestoreStep(3)}
           />
         );
@@ -442,6 +452,8 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
         return (
           <RestoreCompletion
             restoreType={restoreType}
+            confirmed={restoreConfirmed}
+            backupDate={selectedBackupSet?.backup_date}
             steps={restoreResults}
             onFinish={() => navigate("/")}
           />

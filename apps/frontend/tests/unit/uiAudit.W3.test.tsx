@@ -164,6 +164,116 @@ describe("the restore asks before it changes the speaker (UA-001)", () => {
 const SETUP = `deviceId=${DEVICE.device_id}&step=`;
 const progress = () => screen.getByRole("progressbar").getAttribute("aria-valuetext");
 
+describe("restore: the outcome is stated, never assumed", () => {
+  const start = async () => {
+    openWizard(`deviceId=${DEVICE.device_id}&mode=restore`);
+    await press(button("Restore"));
+    await press(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Restore" }));
+  };
+  const entry = (event: string, timestamp = "2026-12-28T10:00:00Z") => ({
+    device_id: DEVICE.device_id,
+    category: "restore_operation",
+    event,
+    timestamp,
+  });
+  const reboot = () => button("Reboot device");
+
+  it("a lost connection is no failure: the restore may still run (UA-025)", async () => {
+    const earlier = entry("started", "2026-12-01T10:00:00Z");
+    vi.mocked(restoreApi.getRestoreRun).mockResolvedValue([earlier, entry("reboot:completed")]);
+    vi.mocked(restoreApi.executeRestore).mockRejectedValue(new TypeError("Failed to fetch"));
+    await start();
+    expect(await screen.findByText("Outcome not confirmed")).toBeInTheDocument();
+    expect(screen.getByText(/may still be running/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    // no second restore and no restart into the running one
+    expect(button("Back")).toHaveAttribute("aria-disabled", "true");
+    expect(reboot()).toBeDisabled();
+
+    // the last run in the log is the one from before: still no result
+    await press(button("Check state"));
+    expect(screen.getByText(/There is no result yet/)).toBeInTheDocument();
+
+    vi.mocked(restoreApi.getRestoreRun).mockResolvedValue([
+      earlier,
+      entry("started"),
+      entry("presets:completed"),
+      entry("reboot:completed"),
+    ]);
+    const check = button("Check state");
+    check.focus();
+    await press(check);
+    expect(screen.getByText("Restore result")).toBeInTheDocument();
+    expect(button("Continue")).toHaveFocus();
+    expect(reboot()).toBeEnabled();
+    expect(restoreApi.executeRestore).toHaveBeenCalledTimes(1);
+  });
+
+  it("the log can also say that it failed", async () => {
+    vi.mocked(restoreApi.executeRestore).mockRejectedValue(new TypeError("Load failed"));
+    await start();
+    vi.mocked(restoreApi.getRestoreRun).mockResolvedValue([
+      entry("started"),
+      entry("presets:completed"),
+      entry("hosts:failed"),
+    ]);
+    await press(await screen.findByRole("button", { name: "Check state" }));
+    expect(screen.getByText("Restore incomplete")).toBeInTheDocument();
+    expect(screen.getByText(/shows what was not restored/)).toBeInTheDocument();
+  });
+
+  it("a refused restore gives the reason, and Retry asks again (UA-076, UA-105)", async () => {
+    const { ApiError } = await import("../../src/api/types");
+    vi.mocked(restoreApi.executeRestore).mockRejectedValue(
+      new ApiError("RAW", { status: 503, code: "device_unreachable" })
+    );
+    await start();
+    expect(await screen.findByText(/Restore failed/)).not.toHaveTextContent("RAW");
+    await press(button("Retry"));
+    expect(restoreApi.executeRestore).toHaveBeenCalledTimes(1);
+    await press(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Restore" }));
+    expect(restoreApi.executeRestore).toHaveBeenCalledTimes(2);
+  });
+
+  it("a running restore shows the bar as its only indicator (UA-092)", async () => {
+    await start();
+    expect(document.querySelectorAll('[class*="spinner"], .wz-progress')).toHaveLength(1);
+  });
+
+  it.each([
+    ["an empty stick", [], /holds no backup/],
+    ["backups of other speakers", [{ ...BACKUP, device_id: "OTHER" }], /only backups of other/],
+  ])(
+    "%s: says so, offers Retry and why Restore is locked (UA-105, UA-026, UA-066)",
+    async (_name, all_sets, text) => {
+      vi.mocked(restoreApi.scanBackups).mockResolvedValue({
+        ...SCAN,
+        selected_set: null,
+        all_sets,
+        error: "RAW /media/sda1",
+      });
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      openWizard(`deviceId=${DEVICE.device_id}&mode=restore`);
+      await press(screen.getByRole("radio", { name: /Restore from backup/ }));
+      await press(button("Next"));
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "No backup found" })).toBeInTheDocument();
+      expect(document.body).not.toHaveTextContent("RAW");
+      expect(screen.getByText("Restoring needs a usable backup.")).toBeInTheDocument();
+
+      const retry = button("Retry");
+      retry.focus();
+      vi.mocked(restoreApi.scanBackups).mockReturnValue(new Promise(() => undefined));
+      await press(retry);
+      expect(restoreApi.scanBackups).toHaveBeenCalledTimes(2);
+      expect(document.querySelector(".backup-scan")).toHaveFocus();
+      await waitFor(() =>
+        expect(document.querySelectorAll('[class*="spinner"], .wz-progress')).toHaveLength(1)
+      );
+    }
+  );
+});
+
 describe("moving through the wizard", () => {
   it("two quick clicks on Back leave exactly one step (UA-021)", async () => {
     openWizard(`${SETUP}4`);

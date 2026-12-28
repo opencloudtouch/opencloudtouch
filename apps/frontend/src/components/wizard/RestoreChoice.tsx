@@ -3,25 +3,26 @@
  * Shows the outcome of the device's last restore (wizard audit log, Milestone 4 task 17).
  */
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import WizardStep from "./WizardStep";
 import RadioRows from "./RadioRows";
 import { getRestoreRun, type RestoreRunEntry } from "../../api/restore";
+import { useWizardState } from "../../hooks/useWizardState";
+import { currentRun } from "../../utils/restoreRun";
 
 const OUTCOMES = ["succeeded", "failed", "outcome_unknown"] as const;
-type LastRun = { result: (typeof OUTCOMES)[number] | "interrupted"; time: string };
+type LastRun = { result: (typeof OUTCOMES)[number] | "interrupted"; timestamp: string };
 
 /** The outcome of the newest run: its last outcome entry, or "interrupted" if it has none. */
 function lastRun(entries: RestoreRunEntry[]): LastRun | null {
-  const start = entries.map((e) => e.event).lastIndexOf("started");
-  const run = start >= 0 ? entries.slice(start) : entries;
-  if (run.length === 0) return null;
+  const run = currentRun(entries);
   const outcome = [...run].reverse().find((e) => (OUTCOMES as readonly string[]).includes(e.event));
   const last = outcome ?? run.at(-1);
   if (!last) return null;
   return {
     result: outcome ? (outcome.event as LastRun["result"]) : "interrupted",
-    time: new Date(last.timestamp).toLocaleString(),
+    timestamp: last.timestamp,
   };
 }
 
@@ -40,22 +41,26 @@ export default function RestoreChoice({
   onBackupRestore,
   onPrevious,
 }: Readonly<RestoreChoiceProps>) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [choice, setChoice] = useState<"clean" | "backup">("clean");
   const [last, setLast] = useState<LastRun | null>(null);
+  // The run that was there before this restore: RestoreExecution must not take its result for its own
+  const [, setEarlierRun] = useWizardState<string | null>("restoreLog:earlier", null);
 
   useEffect(() => {
     if (!deviceId) return;
     let cancelled = false;
     getRestoreRun(deviceId)
       .then((entries) => {
-        if (!cancelled) setLast(lastRun(entries));
+        if (cancelled) return;
+        setLast(lastRun(entries));
+        setEarlierRun(currentRun(entries)[0]?.timestamp ?? null);
       })
       .catch(() => undefined); // only a hint: no run shown when the log cannot be read
     return () => {
       cancelled = true;
     };
-  }, [deviceId]);
+  }, [deviceId, setEarlierRun]);
 
   return (
     <WizardStep
@@ -69,7 +74,10 @@ export default function RestoreChoice({
         <p className="ui-small restore-choice__last" data-result={last.result}>
           {t("restore.lastRun", {
             result: t(`restore.lastRunResult.${last.result}`),
-            time: last.time,
+            time: new Date(last.timestamp).toLocaleString(i18n.language, {
+              dateStyle: "short",
+              timeStyle: "short",
+            }),
           })}
         </p>
       )}
@@ -90,9 +98,9 @@ export default function RestoreChoice({
           },
         ]}
       />
-      <p className="ui-small">
-        <a href="/recovery/emergency">{t("emergency.linkHint")}</a>
-      </p>
+      <Link className="ui-link" to="/recovery/emergency">
+        {t("emergency.linkHint")}
+      </Link>
     </WizardStep>
   );
 }

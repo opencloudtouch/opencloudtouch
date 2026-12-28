@@ -4,6 +4,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent, act } from "@testing-library/react";
 import React from "react";
+import { ApiError } from "../../src/api/types";
 import { expectNoRawText } from "./helpers/translatedError";
 
 const mockRestore = vi.fn();
@@ -47,6 +48,7 @@ describe("RestoreExecution", () => {
     backupSet: null,
     onComplete: vi.fn(),
     onPrevious: vi.fn(),
+    onRetry: vi.fn(),
   };
 
   beforeEach(() => {
@@ -81,12 +83,14 @@ describe("RestoreExecution", () => {
   });
 
   it("shows error when restore fails", async () => {
-    mockError = new Error("SSH timeout");
+    mockError = new ApiError("SSH timeout", { status: 503, code: "device_unreachable" });
     const { default: RestoreExecution } =
       await import("../../src/components/wizard/RestoreExecution");
     render(<RestoreExecution {...defaultProps} />);
     expectNoRawText(document, "SSH timeout");
-    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/Restore failed/);
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(defaultProps.onRetry).toHaveBeenCalledTimes(1);
   });
 
   it("shows step results when restore completes", async () => {
@@ -226,7 +230,7 @@ describe("RestoreExecution", () => {
       </WizardBusyContext>
     );
     expect(reportBusy).toHaveBeenLastCalledWith(true);
-    expect(screen.getByText(/do not restart the device/i)).toBeInTheDocument();
+    expect(screen.getByText(/do not restart the speaker/i)).toBeInTheDocument();
     unmount();
     expect(reportBusy).toHaveBeenLastCalledWith(false);
   });

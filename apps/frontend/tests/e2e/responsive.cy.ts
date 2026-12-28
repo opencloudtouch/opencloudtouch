@@ -261,7 +261,7 @@ describe("Responsive layout", { retries: 0 }, () => {
         cy.get(".restore-execution__progress").should("be.visible");
         // Back is hidden while the restore runs
         cy.get(".wizard-btn-previous").should("not.exist");
-        cy.contains(".restore-execution__hint", "mehrere Minuten").should("be.visible");
+        cy.contains(".restore-execution__hint", "8 bis 9 Minuten").should("be.visible");
         settle();
         assertNoLayoutIssues(`restore-running@${width}`);
         assertWizardFrame(`restore-running@${width}`);

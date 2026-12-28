@@ -16,6 +16,7 @@ import { getDeviceDiagnosis } from "../../api/diagnostics";
 import { useDeviceEventContext } from "../../contexts/DeviceEventContext";
 import { isOfflineConnection } from "../../hooks/useDeviceEvents";
 import { createWizardAudit } from "../../hooks/useWizardAudit";
+import { useFocusHandover } from "../../hooks/useFocusHandover";
 import { useWizardState } from "../../hooks/useWizardState";
 
 const TIMEOUT_SECONDS = 240;
@@ -32,7 +33,8 @@ type Phase =
 interface RestoreVerificationProps {
   readonly deviceId: string;
   readonly restoreType: "backup" | "clean";
-  readonly onVerified: () => void;
+  /** Goes on to the summary; `confirmed` is false when only the user saw the speaker. */
+  readonly onVerified: (confirmed: boolean) => void;
   readonly onPrevious: () => void;
 }
 
@@ -126,6 +128,12 @@ export default function RestoreVerification({
     failed: t("restore.verification.failed"),
     outcome_unknown: t("restore.verification.unknown"),
   };
+  const boxRef = useRef<HTMLDivElement>(null);
+  useFocusHandover(
+    boxRef,
+    phase,
+    phase === "succeeded" ? ".wizard-btn-next" : ".restore-verification__state"
+  );
   let toneClass = "";
   if (phase === "succeeded") toneClass = " wz-status--success";
   else if (done) toneClass = " wz-status--warning";
@@ -135,18 +143,20 @@ export default function RestoreVerification({
       title={t("restore.verification.title")}
       description={t("restore.verification.description")}
       onPrevious={onPrevious}
-      onNext={phase === "succeeded" ? onVerified : undefined}
+      onNext={phase === "succeeded" ? () => onVerified(true) : undefined}
       isNextDisabled={phase !== "succeeded"}
       busy={phase === "verifying"}
       nextLabel={t("restore.verification.continue")}
     >
       <div
+        ref={boxRef}
+        tabIndex={-1}
         className={`restore-verification__state wz-status${toneClass}`}
         role={done ? "alert" : "status"}
         aria-live="polite"
         data-phase={phase}
       >
-        {!done && <span className="wz-spinner" aria-hidden="true" />}
+        {phase === "verifying" && <span className="wz-spinner" aria-hidden="true" />}
         {phase === "succeeded" && (
           <span className="wz-icon" aria-hidden="true">
             {Icon.CircleCheck()}
@@ -182,7 +192,7 @@ export default function RestoreVerification({
             {(phase === "failed" || unknown) && (
               <button
                 className={`btn ${unknown ? "btn-outline" : "btn-primary"}`}
-                onClick={onVerified}
+                onClick={() => onVerified(false)}
               >
                 {t("restore.verification.manual_confirm")}
               </button>

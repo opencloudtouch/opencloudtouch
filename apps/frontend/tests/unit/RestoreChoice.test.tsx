@@ -2,7 +2,8 @@
  * Tests for RestoreChoice component — Clean/Backup restore selection
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render as renderPlain, screen, fireEvent } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import React from "react";
 import RestoreChoice from "../../src/components/wizard/RestoreChoice";
 
@@ -22,6 +23,8 @@ vi.mock("framer-motion", () => ({
   },
   AnimatePresence: ({ children }: React.PropsWithChildren) => children,
 }));
+
+const render = (ui: React.ReactElement) => renderPlain(ui, { wrapper: MemoryRouter });
 
 describe("RestoreChoice", () => {
   const defaultProps = {
@@ -105,6 +108,24 @@ describe("RestoreChoice – last restore run (Milestone 4, task 17)", () => {
     ]);
     render(<RestoreChoice {...props} />);
     expect(await screen.findByText(/Last restore: interrupted/)).toBeInTheDocument();
+  });
+
+  it("shows the time in the language of the page, not of the browser (UA-187)", async () => {
+    const { i18next } = await import("../../src/i18n");
+    await i18next.changeLanguage("de");
+    vi.mocked(getRestoreRun).mockResolvedValue([entry("succeeded", "2026-12-05T10:02:00Z")]);
+    render(<RestoreChoice {...props} />);
+    expect(await screen.findByText(/05\.12\.26/)).toBeInTheDocument();
+    await i18next.changeLanguage("en");
+  });
+
+  it("the link to the emergency guide stays inside the app and looks like a link (UA-049, UA-178)", async () => {
+    vi.mocked(getRestoreRun).mockResolvedValue([]);
+    render(<RestoreChoice {...props} />);
+    const link = screen.getByRole("link");
+    expect(link).toHaveClass("ui-link");
+    // A router link handles the click itself: the page is not loaded again
+    expect(fireEvent.click(link)).toBe(false);
   });
 
   it("shows nothing without a recorded run", async () => {

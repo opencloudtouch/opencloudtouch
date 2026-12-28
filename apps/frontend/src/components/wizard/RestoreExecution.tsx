@@ -7,14 +7,18 @@ import { useTranslation } from "react-i18next";
 import WizardStep from "./WizardStep";
 import "./RestoreSteps.css";
 import { translateStepLabel, translateStepMessage } from "../../utils/restoreMessages";
+import { useFocusHandover } from "../../hooks/useFocusHandover";
 import { useExecuteRestore } from "../../hooks/useRestore";
-import type {
-  RestoreWizardRequest,
-  RestoreWizardResponse,
-  RestoreStepResponse,
-  BackupSetResponse,
+import {
+  getRestoreRun,
+  type RestoreWizardRequest,
+  type RestoreStepResponse,
+  type BackupSetResponse,
 } from "../../api/restore";
-import { useEffect, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
+import { isApiErrorInstance } from "../../api/types";
+import { busyProps } from "../../utils/busy";
+import { recordedResult } from "../../utils/restoreRun";
 import { Icon } from "./Icon";
 import { userErrorMessage } from "../../utils/errorMessages";
 import { useWizardState } from "../../hooks/useWizardState";
@@ -29,6 +33,8 @@ interface RestoreExecutionProps {
   readonly backupSet: BackupSetResponse | null;
   readonly onComplete: (steps: RestoreStepResponse[]) => void;
   readonly onPrevious: () => void;
+  /** Starts the restore again (the wizard asks for confirmation first). */
+  readonly onRetry: () => void;
 }
 
 const STATUS_ICONS: Record<string, ReactElement> = {
@@ -39,6 +45,14 @@ const STATUS_ICONS: Record<string, ReactElement> = {
   failed: Icon.CircleX(20),
 };
 
+/** What this page keeps of a restore: its own answer, or what the log of the server says about it. */
+type Result = { success: boolean; steps: RestoreStepResponse[] };
+
+/** No answer of OCT itself: the request broke off, or a proxy in front gave up. OCT may still be restoring. */
+const isLost = (error: Error | null) =>
+  error !== null &&
+  (!isApiErrorInstance(error) || (!error.code && [502, 504].includes(error.status)));
+
 export default function RestoreExecution({
   deviceIp,
   deviceId,
@@ -46,14 +60,17 @@ export default function RestoreExecution({
   backupSet,
   onComplete,
   onPrevious,
+  onRetry,
 }: Readonly<RestoreExecutionProps>) {
   const { t, i18n } = useTranslation();
   const { mutate: restore, data: runData, isPending, error } = useExecuteRestore();
-  const [savedData, setSavedData] = useWizardState<RestoreWizardResponse | null>(
-    "restore:result",
-    null
-  );
-  const data = runData ?? savedData;
+  const [savedData, setSavedData] = useWizardState<Result | null>("restore:result", null);
+  const [earlierRun] = useWizardState<string | null>("restoreLog:earlier", null);
+  // Looking into the log of the server after a lost connection
+  const [checking, setChecking] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const data: Result | null = runData ?? savedData;
   const { subscribe } = useDeviceEventContext();
   const [, setRestart] = useWizardState<"none" | "gone" | "back">("restore:restart", "none");
 
@@ -90,87 +107,154 @@ export default function RestoreExecution({
 
   // A finished restore shows its result; going back to it does not run anything again
   const finished = Boolean(data?.success) && !isPending;
+  const lost = !data && !isPending && isLost(error);
+  let phase = "running";
+  if (data) phase = data.success ? "done" : "failed";
+  else if (lost) phase = checked ? "noResult" : "lost";
+  else if (error) phase = "refused";
+  useFocusHandover(
+    boxRef,
+    phase,
+    phase === "done" ? ".wizard-btn-next" : ".restore-execution__result"
+  );
+
+  const checkState = async () => {
+    if (checking) return;
+    setChecking(true);
+    try {
+      setSavedData(recordedResult(await getRestoreRun(deviceId), earlierRun));
+    } catch (err) {
+      console.warn("[RestoreExecution] the log cannot be read:", err);
+    }
+    setChecked(true);
+    setChecking(false);
+  };
+
+  const retryButton = (
+    <button className="btn btn-outline" onClick={onRetry}>
+      {Icon.Rotate(16)} {t("common.retry")}
+    </button>
+  );
+  const numbers = new Intl.NumberFormat(i18n.language, {
+    style: "unit",
+    unit: "second",
+    unitDisplay: "narrow",
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
 
   return (
     <WizardStep
       title={finished ? t("restore.execution.doneTitle") : t("restore.execution.title")}
-      description={finished ? undefined : t("restore.execution.description")}
       onPrevious={isPending ? undefined : onPrevious}
+      previousDisabledReason={lost ? t("restore.execution.backLocked") : undefined}
       onNext={data?.success ? () => onComplete(data.steps) : undefined}
       isNextDisabled={!data?.success}
-      busy={isPending}
+      busy={isPending || lost}
       nextLabel={t("restore.execution.continue")}
     >
       {isPending && (
-        <div className="restore-execution__progress wz-status" role="status" aria-live="polite">
-          <div className="restore-execution__progress-head">
-            <span className="wz-spinner" aria-hidden="true" />
-            <p>{t("restore.execution.running")}</p>
+        <output className="restore-execution__progress wz-status">
+          <div className="wz-status-body">
+            <strong className="wz-status-title">{t("restore.execution.running")}</strong>
+            <p className="restore-execution__hint">{t("restore.execution.running_hint")}</p>
+            <p className="restore-execution__hint">{t("restore.execution.running_warning")}</p>
+            <span className="wz-progress wz-progress--indeterminate" aria-hidden="true">
+              <span className="wz-progress-bar" />
+            </span>
           </div>
-          <p className="restore-execution__hint">{t("restore.execution.running_hint")}</p>
-          <p className="restore-execution__hint restore-execution__warning">
-            {t("restore.execution.running_warning")}
-          </p>
-          <span className="wz-progress wz-progress--indeterminate" aria-hidden="true">
-            <span className="wz-progress-bar" />
-          </span>
-        </div>
+        </output>
       )}
 
-      {error && (
-        <div className="restore-execution__error wz-status wz-status--error" role="alert">
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.CircleX()}
-          </span>
-          <div className="wz-status-body">
-            <p>
-              {t("restore.execution.error", {
-                message: userErrorMessage(error),
-              })}
-            </p>
-            <p className="restore-execution__hint">{t("restore.execution.error_hint")}</p>
+      <div ref={boxRef} hidden={isPending}>
+        {lost && (
+          <div
+            className="restore-execution__lost restore-execution__result wz-status wz-status--warning"
+            role="alert"
+            tabIndex={-1}
+          >
+            <span className="wz-icon" aria-hidden="true">
+              {Icon.Alert()}
+            </span>
+            <div className="wz-status-body">
+              <strong className="wz-status-title">{t("restore.verification.unknownTitle")}</strong>
+              <p>{checked ? t("restore.execution.noResultYet") : t("restore.execution.lost")}</p>
+              <button
+                className="btn btn-outline"
+                {...busyProps(checking)}
+                onClick={() => void checkState()}
+              >
+                {checking && <span className="spinner-small" aria-hidden="true" />}
+                {checking
+                  ? t("setup.wizard.step8.btnCheckingAgain")
+                  : t("restore.execution.checkState")}
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+
+        {error && !lost && !data && (
+          <div
+            className="restore-execution__error restore-execution__result wz-status wz-status--error"
+            role="alert"
+            tabIndex={-1}
+          >
+            <span className="wz-icon" aria-hidden="true">
+              {Icon.CircleX()}
+            </span>
+            <div className="wz-status-body">
+              <p>{t("restore.execution.error", { message: userErrorMessage(error) })}</p>
+              {retryButton}
+            </div>
+          </div>
+        )}
+
+        {data && !data.success && (
+          <div
+            className="restore-execution__failed restore-execution__result wz-status wz-status--error"
+            role="alert"
+            tabIndex={-1}
+          >
+            <span className="wz-icon" aria-hidden="true">
+              {Icon.CircleX(24)}
+            </span>
+            <div className="wz-status-body">
+              <strong className="wz-status-title">{t("restore.execution.failed_title")}</strong>
+              <p>{t("restore.execution.failed_hint")}</p>
+              {retryButton}
+            </div>
+          </div>
+        )}
+        {data?.success && (
+          <output className="restore-execution__success restore-execution__result wz-status wz-status--success">
+            <span className="wz-icon" aria-hidden="true">
+              {Icon.CircleCheck(24)}
+            </span>
+            <div className="wz-status-body">
+              <strong className="wz-status-title">{t("restore.completion.title")}</strong>
+              <p>
+                {restoreType === "backup" && backupSet?.backup_date
+                  ? t("restore.execution.doneFromBackup", {
+                      when: formatBackupDate(backupSet.backup_date, i18n.language),
+                    })
+                  : t("restore.execution.doneClean")}
+              </p>
+            </div>
+          </output>
+        )}
+      </div>
 
       {data && (
         <>
-          {data.success ? (
-            <output className="restore-execution__success wz-status wz-status--success">
-              <span className="wz-icon" aria-hidden="true">
-                {Icon.CircleCheck(24)}
-              </span>
-              <div className="wz-status-body">
-                <strong className="wz-status-title">{t("restore.completion.title")}</strong>
-                <p>
-                  {restoreType === "backup" && backupSet?.backup_date
-                    ? t("restore.execution.doneFromBackup", {
-                        when: formatBackupDate(backupSet.backup_date, i18n.language),
-                      })
-                    : t("restore.execution.doneClean")}
-                </p>
-              </div>
-            </output>
-          ) : (
-            <div className="restore-execution__failed wz-status wz-status--error" role="alert">
-              <span className="wz-icon" aria-hidden="true">
-                {Icon.CircleX(24)}
-              </span>
-              <div className="wz-status-body">
-                <strong className="wz-status-title">{t("restore.execution.failed_title")}</strong>
-                <p>{t("restore.execution.error_hint")}</p>
-              </div>
-            </div>
-          )}
           {/* The log of the steps: open after a restore, its facts in the technical voice */}
           <details className="restore-execution__log" open>
             <summary>
               <span aria-hidden="true">{Icon.FileText(18)}</span>
               {t("restore.execution.logSummary", { count: data.steps.length })}
             </summary>
-            <div className="restore-execution__steps">
+            <ul className="restore-execution__steps">
               {data.steps.map((step) => (
-                <div
+                <li
                   key={step.name}
                   className={`restore-execution__step restore-execution__step--${step.status}`}
                 >
@@ -189,12 +273,12 @@ export default function RestoreExecution({
                   </span>
                   {step.duration_seconds > 0 && (
                     <span className="restore-execution__duration">
-                      {step.duration_seconds.toFixed(1)}s
+                      {numbers.format(step.duration_seconds)}
                     </span>
                   )}
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           </details>
         </>
       )}

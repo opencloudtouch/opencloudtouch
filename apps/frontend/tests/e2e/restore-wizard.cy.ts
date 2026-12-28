@@ -282,9 +282,9 @@ describe("Restore Wizard — Backup Restore Happy Path (T060)", () => {
     cy.contains("button", "Jetzt prüfen").click();
     cy.wait("@diagnosis");
     cy.contains(/Ergebnis ist daher unbekannt/i, { timeout: 10000 }).should("be.visible");
-    cy.contains("button", /ich kann es sehen/i).click();
+    cy.contains("button", "Lautsprecher ist zurück").click();
 
-    // Completion screen
-    cy.contains(/Wiederherstellung abgeschlossen/i).should("be.visible");
+    // Completion screen: nobody confirmed the restore, so it does not claim success
+    cy.contains("h2", "Ergebnis nicht bestätigt").should("be.visible");
   });
 });
