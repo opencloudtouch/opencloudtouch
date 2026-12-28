@@ -22,7 +22,7 @@
   flex-direction: column;
   gap: var(--space-sm);
 }
-.st-h2 {
+.st-card .st-h2 {
   display: flex;
   align-items: center;
   gap: var(--space-sm);

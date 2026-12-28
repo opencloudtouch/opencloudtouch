@@ -43,6 +43,10 @@
   align-items: flex-start;
   gap: 12px;
 }
+.dg-download-btn,
+.dg-finding-body > .btn {
+  overflow-wrap: anywhere;
+}
 .dg-download-btn {
   padding-inline: var(--space-lg);
 }

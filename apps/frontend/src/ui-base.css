@@ -23,7 +23,7 @@
   max-width: 100%;
   padding: var(--space-xs) 20px; /* vertical only felt by a label of several lines */
   text-align: center;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   border-radius: var(--border-radius-sm);
   border: 1px solid transparent;
   font-size: var(--fs-lg);
@@ -898,6 +898,11 @@ fieldset.ui-chips {
   justify-content: flex-end;
   gap: var(--space-sm);
   margin-left: auto;
+}
+/* alone in its row a label may break inside a word before it leaves the button (very large font) */
+.ui-setting-control > .btn,
+.ui-state > .btn {
+  overflow-wrap: anywhere;
 }
 .ui-setting-error {
   flex-basis: 100%;

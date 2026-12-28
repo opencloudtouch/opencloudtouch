@@ -101,6 +101,11 @@
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius-md);
   background: var(--bg-tertiary);
+  overflow-wrap: anywhere;
+}
+.bk-actions > .btn,
+.bk-card > .btn {
+  overflow-wrap: anywhere;
 }
 .bk-wait strong {
   font-size: var(--fs-body);

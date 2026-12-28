@@ -37,6 +37,7 @@
   font-size: var(--fs-small);
   color: var(--color-text-secondary);
   font-family: var(--font-mono);
+  overflow-wrap: anywhere;
 }
 
 /* what the switches change, and the way there */
