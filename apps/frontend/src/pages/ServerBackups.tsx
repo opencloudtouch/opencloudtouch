@@ -24,10 +24,9 @@ import {
   type RestoreResult,
   type ServerBackup,
 } from "../api/backups";
-import { isApiErrorInstance } from "../api/types";
 import { useAnnounce } from "../contexts/AnnouncerContext";
 import { busyProps } from "../utils/busy";
-import { userErrorMessage } from "../utils/errorMessages";
+import { isUnanswered, userErrorMessage } from "../utils/errorMessages";
 import { formatBytes } from "../utils/formatBytes";
 import "./Diagnostics.css";
 import "./ServerBackups.css";
@@ -162,9 +161,9 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
       },
       // Without an answer nobody knows how far the restore came
       (err) =>
-        isApiErrorInstance(err)
-          ? `${t("backups.restoreFailed")} ${userErrorMessage(err)}`
-          : t("backups.restoreUnknown")
+        isUnanswered(err)
+          ? t("backups.restoreUnknown")
+          : `${t("backups.restoreFailed")} ${userErrorMessage(err)}`
     );
   }
 
