@@ -3,17 +3,21 @@ import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 import { getDiagnostics, DiagnosticsResponse } from "../api/diagnostics";
 import { downloadDiagnostics } from "../api/bugReport";
+import { busyProps } from "../utils/busy";
 import { getLogEntries } from "../utils/logBuffer";
 import { useToast } from "../contexts/ToastContext";
 import StatusBadge from "../components/StatusBadge";
-import type { SetupStatus } from "../api/setup";
+import { isDeviceOffline } from "../api/offlineDeviceStore";
 import { Icon } from "../components/Icon";
+import EmptyNotice from "../components/EmptyNotice";
 import LoadError from "../components/LoadError";
+import Loading from "../components/Loading";
 import BackToAbout from "../components/BackToAbout";
 import BackToDevice from "../components/BackToDevice";
 import DeviceDiagnosis from "../components/DeviceDiagnosis";
 import "./Diagnostics.css";
 import { userErrorMessage } from "../utils/errorMessages";
+import { displaySetupStatus } from "../utils/setupStatus";
 
 type Presence = "green" | "yellow" | "red";
 
@@ -49,27 +53,14 @@ function OnOffBadge({ on, label }: Readonly<{ on: boolean; label: string }>) {
   );
 }
 
-function getDeviceStatus(lastSeen: string | null): Presence {
-  if (!lastSeen) return "red";
-  const diff = Date.now() - new Date(lastSeen).getTime();
-  if (diff < 5 * 60 * 1000) return "green"; // < 5 min
-  if (diff < 30 * 60 * 1000) return "yellow"; // < 30 min
-  return "red";
-}
+/** Two rounds of the server's health check (every 5 minutes) plus one minute for the round itself. */
+const SEEN_RECENTLY_MS = 11 * 60 * 1000;
 
-const SETUP_STATUSES: ReadonlySet<string> = new Set([
-  "unconfigured",
-  "pending",
-  "configured",
-  "failed",
-  "outdated",
-  "offline",
-  "unknown",
-]);
-
-/** The API sends a raw string; values outside the enum are shown as "unknown" instead of crashing StatusBadge. */
-function toSetupStatus(value: string): SetupStatus {
-  return (SETUP_STATUSES.has(value) ? value : "unknown") as SetupStatus;
+/** "Offline" only when a live request or event said so; the time of the last check proves nothing. */
+function presenceOf(deviceId: string, lastSeen: string | null): Presence {
+  if (isDeviceOffline(deviceId)) return "red";
+  const seen = lastSeen ? Date.now() - new Date(lastSeen).getTime() : Infinity;
+  return seen < SEEN_RECENTLY_MS ? "green" : "yellow";
 }
 
 function Row({
@@ -91,7 +82,7 @@ function deviceSectionId(deviceId: string) {
 }
 
 export default function Diagnostics() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { show: showToast } = useToast();
   const [data, setData] = useState<DiagnosticsResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -165,10 +156,7 @@ export default function Diagnostics() {
       <div className="dg">
         {back}
         <h1 className="ui-h1">{t("diagnostics.title")}</h1>
-        <div className="ui-state" role="status" aria-live="polite">
-          <div className="spinner" aria-hidden="true" />
-          <p>{t("common.loading")}</p>
-        </div>
+        <Loading variant="page" label={t("common.loading")} />
       </div>
     );
   }
@@ -196,8 +184,7 @@ export default function Diagnostics() {
             type="button"
             className="btn btn-primary dg-download-btn"
             onClick={handleDownload}
-            aria-disabled={downloading}
-            aria-busy={downloading}
+            {...busyProps(downloading)}
           >
             {downloading ? (
               <>
@@ -207,28 +194,32 @@ export default function Diagnostics() {
             ) : (
               <>
                 {Icon.Download(18)}
-                {t("diagnostics.downloadBundle")}
+                {t("settings.logging.downloadLogs")}
               </>
             )}
           </button>
         </div>
       </div>
-      <p className="ui-small dg-links">
-        <Link to="/recovery/emergency">{t("emergency.linkHint")}</Link>
-        <Link to="/recovery/backups">{t("backups.linkHint")}</Link>
-      </p>
+      <div className="dg-links">
+        <Link className="ui-link" to="/recovery/emergency">
+          {t("emergency.linkHint")}
+        </Link>
+        <Link className="ui-link" to="/recovery/backups">
+          {t("backups.linkHint")}
+        </Link>
+      </div>
 
       {/* Server Info */}
       <div className="dg-pair">
         <section
-          className="dg-section"
+          className="ui-card dg-section"
           data-test="diagnostics-server"
           aria-labelledby="dg-server-title"
         >
           <h2 id="dg-server-title" className="ui-h2">
             {t("diagnostics.serverInfo")}
           </h2>
-          <dl className="ui-card dg-kv">
+          <dl className="dg-kv">
             <Row label={t("diagnostics.version")} mono>
               {server?.version}
             </Row>
@@ -252,11 +243,15 @@ export default function Diagnostics() {
         </section>
 
         {/* DB Stats */}
-        <section className="dg-section" data-test="diagnostics-db" aria-labelledby="dg-db-title">
+        <section
+          className="ui-card dg-section"
+          data-test="diagnostics-db"
+          aria-labelledby="dg-db-title"
+        >
           <h2 id="dg-db-title" className="ui-h2">
             {t("diagnostics.database")}
           </h2>
-          <dl className="ui-card dg-kv">
+          <dl className="dg-kv">
             <Row label={t("diagnostics.devicesCount")}>{data?.db_stats.devices}</Row>
             <Row label={t("diagnostics.presetsCount")}>{data?.db_stats.presets}</Row>
           </dl>
@@ -273,10 +268,17 @@ export default function Diagnostics() {
           {t("diagnostics.devices")}
         </h2>
         {data?.devices.length === 0 ? (
-          <p className="ui-card dg-empty">
-            <span aria-hidden="true">{Icon.Speaker(22)}</span>
-            {t("diagnostics.noDevices")}
-          </p>
+          <div className="dg-empty">
+            <EmptyNotice
+              icon={Icon.Speaker(32)}
+              text={t("diagnostics.noDevices")}
+              action={
+                <Link className="btn btn-outline" to="/settings">
+                  {t("discovery.searchNow")}
+                </Link>
+              }
+            />
+          </div>
         ) : (
           <div className="dg-devices">
             {data?.devices.map((device) => (
@@ -289,10 +291,12 @@ export default function Diagnostics() {
               >
                 <div className="dg-device-head">
                   <div className="dg-device-title">
-                    <h3 className="ui-h3">{device.name}</h3>
+                    <h3 className="ui-h3" id={`${deviceSectionId(device.device_id)}-name`}>
+                      {device.name}
+                    </h3>
                     <span className="ui-small">{device.model}</span>
                   </div>
-                  <PresenceBadge status={getDeviceStatus(device.last_seen)} />
+                  <PresenceBadge status={presenceOf(device.device_id, device.last_seen)} />
                 </div>
                 <dl className="dg-kv dg-kv--compact">
                   <Row label={t("diagnostics.ip")} mono>
@@ -303,14 +307,14 @@ export default function Diagnostics() {
                   </Row>
                   <Row label={t("diagnostics.setupStatus")}>
                     <StatusBadge
-                      status={toSetupStatus(device.setup_status)}
+                      status={displaySetupStatus(device.setup_status)}
                       size="small"
                       showLabel
                     />
                   </Row>
                   <Row label={t("diagnostics.lastSeen")}>
                     {device.last_seen ? (
-                      new Date(device.last_seen).toLocaleString()
+                      new Date(device.last_seen).toLocaleString(i18n.language)
                     ) : (
                       <>
                         <span aria-hidden="true">—</span>
@@ -327,7 +331,10 @@ export default function Diagnostics() {
                     />
                   </Row>
                 </dl>
-                <DeviceDiagnosis deviceId={device.device_id} />
+                <DeviceDiagnosis
+                  deviceId={device.device_id}
+                  nameId={`${deviceSectionId(device.device_id)}-name`}
+                />
               </article>
             ))}
           </div>

@@ -149,8 +149,6 @@
   },
   "settings": {
     "title": "Einstellungen",
-    "loading": "Einstellungen werden geladen...",
-    "errorTitle": "Fehler beim Laden",
     "manualIps": {
       "placeholder": "192.168.1.10",
       "addButton": "+ Hinzufügen",
@@ -158,14 +156,13 @@
       "enterIp": "Bitte geben Sie eine IP-Adresse ein",
       "probing": "Suche...",
       "deviceAdded": "{{name}} ({{ip}}) hinzugefügt",
-      "probeError": "Kein Gerät unter {{ip}} gefunden",
+      "probeError": "Kein Gerät unter {{ip}} gefunden. Prüfe die Adresse und ob der Lautsprecher an ist.",
       "label": "IP-Adresse des Geräts",
       "hint": "Format: 192.168.1.10"
     },
     "discovery": {
       "devicesFound_one": "{{count}} neues Gerät gefunden",
-      "devicesFound_other": "{{count}} neue Geräte gefunden",
-      "moreDevices": "+ {{count}} weitere"
+      "devicesFound_other": "{{count}} neue Geräte gefunden"
     },
     "deviceDiscovery": {
       "sectionTitle": "Geräte finden",
@@ -174,19 +171,21 @@
       "scanButton": "Jetzt suchen",
       "scanning": "Suche läuft...",
       "manualTitle": "Manuelle IP-Adresse",
-      "manualDescription": "Nutze diesen Weg, wenn die automatische Suche wegen VLAN, Docker-Netzwerk oder Firewall nichts findet.",
+      "manualDescription": "Für Lautsprecher, die die automatische Suche nicht findet, etwa wegen einer Firewall.",
       "scanningStatus": "Netzwerksuche läuft"
     },
     "logging": {
       "sectionTitle": "Logging",
-      "description": "Steuern Sie den Log-Detailgrad und laden Sie Logs zur Fehlersuche herunter.",
       "logLevel": "Log-Level",
+      "levelHint": "Legt fest, wie viel der Server ins Log schreibt.",
+      "levelLoading": "Log-Level wird geladen …",
+      "levelLoadError": "Der Log-Level konnte nicht geladen werden. Er ist unverändert.",
       "levelOff": "Nur kritische Fehler",
       "levelInfo": "Info",
       "levelDebug": "Debug",
+      "fileLabel": "Log-Datei",
       "downloadLogs": "Logs herunterladen",
-      "downloadDescription": "Laden Sie die letzten 1000 Backend-Logeinträge als Textdatei herunter.",
-      "levelChanged": "Log-Level auf {{level}} gesetzt",
+      "downloadDescription": "Die neuesten Log-Einträge des Servers, für die Fehlersuche.",
       "levelError": "Log-Level konnte nicht geändert werden",
       "levelSaving": "Log-Level wird gespeichert",
       "downloading": "Wird erstellt...",
@@ -196,21 +195,20 @@
     },
     "dlnaServers": {
       "title": "Medienserver (DLNA)",
+      "usedIn": "Diese Schalter ändern, was du beim Belegen eines Presets siehst.",
+      "toPresets": "Zu den Presets",
+      "loading": "Medienserver werden geladen …",
       "searchLabel": "Bibliothekssuche",
       "searchHint": {
         "on": "Das Suchfeld im Preset-Dialog durchsucht den ganzen Server.",
         "off": "Das Suchfeld filtert nur den offenen Ordner.",
-        "unsupported": "Dieser Server hat keine Suche. Das Feld filtert nur den offenen Ordner."
+        "unsupported": "Dieser Server hat keine Suche: Das Feld filtert nur den offenen Ordner."
       },
       "visibleLabel": "Im Quellendialog anzeigen",
-      "visibleSwitchLabel": "{{name}} im Quellendialog anzeigen",
       "visibleHint": {
         "on": "Erscheint, wenn du einen Medienserver wählst.",
         "off": "Ausgeblendet: erscheint nicht mehr bei der Medienserver-Wahl."
       },
-      "switchLabel": "Bibliothekssuche für {{name}}",
-      "on": "An",
-      "off": "Aus",
       "status": {
         "ok": {
           "title": "Bibliothekssuche ist an",
@@ -250,7 +248,6 @@
         }
       },
       "retest": "Erneut prüfen",
-      "retestLabel": "Bibliothekssuche von {{name}} erneut prüfen",
       "testing": "Wird geprüft …",
       "steps": {
         "label": "Prüfschritte",
@@ -269,22 +266,24 @@
       "toggleFailed": "Die Einstellung konnte nicht gespeichert werden. Versuche es erneut.",
       "empty": {
         "title": "Noch keine Medienserver bekannt",
-        "text": "Medienserver erscheinen hier, sobald OpenCloudTouch sie im Netzwerk gefunden hat.",
         "action": "Medienserver suchen"
       },
-      "loadError": "Medienserver konnten nicht geladen werden"
+      "loadError": "Medienserver konnten nicht geladen werden",
+      "refreshError": "Die Liste konnte nicht aktualisiert werden. Du siehst den letzten bekannten Stand."
     }
   },
   "manualIpModal": {
     "title": "Manuelle IP-Konfiguration",
     "description": "Geben Sie die IP-Adressen Ihrer Geräte ein (eine pro Zeile oder kommagetrennt).",
+    "label": "IP-Adressen",
+    "loading": "Gespeicherte Adressen werden geladen …",
+    "loadError": "Die gespeicherten Adressen konnten nicht geladen werden. Sie sind unverändert.",
     "invalidFormat": "Ungültiges Format: {{ips}}",
     "saveError": "Fehler beim Speichern der IP-Adressen",
     "save": "Speichern",
     "saving": "Speichere...",
     "hint": "Die IP-Adresse finden Sie in der zugehörigen App unter Einstellungen → Info oder in Ihrem Router.",
-    "placeholder": "Beispiel:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "IP-Adressen gespeichert"
+    "placeholder": "Beispiel:\n192.168.1.100\n192.168.1.101\n192.168.1.102"
   },
   "multiroom": {
     "pageTitle": "Multi-Room Zonen",
@@ -916,6 +915,7 @@
     "reportBug": "Problem melden",
     "diagnostics": "Diagnose",
     "checkingUpdates": "Suche nach Updates...",
+    "updateCheckFailed": "Die Suche nach Updates ist fehlgeschlagen. Deine Installation ist unverändert.",
     "updateAvailable": "Update verfügbar: {{version}}",
     "viewRelease": "Release ansehen",
     "upToDate": "OpenCloudTouch ist aktuell",
@@ -946,7 +946,7 @@
       "title_one": "{{count}} Lautsprecher nicht erreichbar",
       "title_other": "{{count}} Lautsprecher nicht erreichbar",
       "hint": "Die Suche lief für alle anderen durch. Prüfe, ob der Lautsprecher an ist und im selben Netzwerk hängt.",
-      "recheck": "{{who}} erneut prüfen",
+      "recheck": "Erneut prüfen",
       "checking": "Wird geprüft …",
       "added": "{{who}} wurde hinzugefügt",
       "stillFailed": "{{who}} antwortet weiterhin nicht"
@@ -955,25 +955,24 @@
     "failed": "Fehler bei der Gerätesuche. Bitte versuche es erneut.",
     "noDevicesNetwork": "Keine Geräte gefunden. Prüfe ob deine Geräte eingeschaltet und im gleichen Netzwerk sind.",
     "searchingWithCount": "Suche läuft... ({{count}} gefunden)",
-    "searchingWithManualIPs": "Mit manuellen IPs suchen",
-    "searchNow": "Jetzt Geräte suchen",
+    "searchNow": "Lautsprecher suchen",
     "savedCount": "{{synced}} von {{discovered}} Geräten gespeichert...",
     "welcomeTitle": "Willkommen bei OpenCloudTouch",
     "welcomeDescription": "Noch keine Geräte gefunden.",
     "step1Title": "Geräte einschalten",
     "step1Desc": "Stelle sicher, dass deine Geräte eingeschaltet und mit dem gleichen Netzwerk verbunden sind.",
-    "step2Title": "Geräte suchen",
-    "step2Desc": "Klicke auf \"Jetzt suchen\" um automatisch alle Geräte im Netzwerk zu finden.",
+    "step2Title": "Lautsprecher finden",
+    "step2Desc": "Wähle „{{button}}“, um alle Geräte im Netzwerk automatisch zu finden.",
     "step3Title": "Presets verwalten",
     "step3Desc": "Nach erfolgreicher Erkennung kannst du Radiosender auf die Preset-Tasten (1-6) legen.",
-    "setupManually": "Gerät manuell einrichten",
+    "addByIp": "IP-Adresse hinzufügen",
     "manualIpsConfigured": "Es wurden manuelle IP-Adressen konfiguriert. Diese werden zusätzlich zur automatischen Erkennung verwendet.",
     "noDevicesFoundHelp": "Keine Geräte gefunden?",
     "helpSameNetwork": "Prüfe ob die Geräte im gleichen WLAN sind wie OpenCloudTouch",
     "helpFirewall": "Firewall-Regeln könnten die Geräteerkennung blockieren",
     "helpRestart": "Starte die Geräte und OpenCloudTouch neu",
     "helpManualAdd": "Füge Geräte-IPs manuell hinzu",
-    "helpSetupWizard": "Folge dem Setup-Assistenten für eine Schritt-für-Schritt Anleitung",
+    "helpDiagnostics": "Diagnose und Logs öffnen",
     "deviceSaved": "Gespeichert"
   },
   "statusBadge": {
@@ -1007,12 +1006,11 @@
     "firmware": "Firmware",
     "setupStatus": "Setup-Status",
     "lastSeen": "Zuletzt gesehen",
-    "downloadBundle": "Support-Bundle herunterladen",
     "ip": "IP-Adresse",
     "ssh": "SSH",
     "sshOn": "Dauerhaft aktiv",
     "sshOff": "Nicht aktiv",
-    "statusOnline": "Online",
+    "statusOnline": "Kürzlich gesehen",
     "statusStale": "Länger nicht gesehen",
     "statusOffline": "Offline",
     "unknownValue": "unbekannt",
@@ -1034,6 +1032,7 @@
         "unknown": "Unbekannt"
       },
       "setLanguage": "Sprache einstellen",
+      "settingLanguage": "Sprache wird eingestellt …",
       "setLanguageTitle": "Sprache des Lautsprechers einstellen?",
       "setLanguageMessage": "Der Lautsprecher bekommt die Sprache dieser Seite. Danach wacht er mit seiner letzten Quelle auf statt im Einrichtungsmodus. Eine bereits eingestellte Sprache wird nicht geändert.",
       "setLanguageDone": "Sprache eingestellt. Der Lautsprecher wacht jetzt mit seiner letzten Quelle auf.",
@@ -1653,14 +1652,16 @@
     "linkHint": "Sicherungen auf dem OCT-Server",
     "create": "Jetzt sichern",
     "created": "Sicherung erstellt.",
+    "createFailed": "Die Sicherung konnte nicht erstellt werden. Gespeicherte Sicherungen sind unverändert.",
     "none": "Noch keine Sicherung.",
     "loading": "Wird geladen …",
     "noDevices": "Noch keine Lautsprecher bekannt.",
     "restore": "Wiederherstellen",
     "restoreTitle": "Sicherung wiederherstellen?",
-    "restoreWarning": "Der Lautsprecher bekommt die Dienstadressen und Netzwerkdateien aus dieser Sicherung zurück und startet neu (etwa 2 Minuten). Presets und Konto auf dem Lautsprecher bleiben, wie sie sind.",
+    "restoreWarning": "Der Lautsprecher bekommt die Dienstadressen und Netzwerkdateien aus dieser Sicherung zurück und startet neu. Presets und Konto auf dem Lautsprecher bleiben, wie sie sind.",
     "restored": "Wiederhergestellt; der Lautsprecher startet neu.",
     "restoreFailed": "Wiederherstellung fehlgeschlagen; am Lautsprecher wurde nichts neu gestartet.",
+    "restoreUnknown": "OCT hat nicht geantwortet, deshalb ist unbekannt, ob die Wiederherstellung gewirkt hat. Prüfe den Lautsprecher, bevor du es erneut versuchst.",
     "restart": {
       "title": "{{name}} wird wiederhergestellt",
       "written": "Sicherung wurde zurückgeschrieben",
@@ -1680,6 +1681,7 @@
     "deleteTitle": "Sicherung löschen?",
     "deleteWarning": "Diese Sicherung wird vom Server gelöscht.",
     "deleted": "Sicherung gelöscht.",
+    "deleteFailed": "Die Sicherung konnte nicht gelöscht werden.",
     "loadError": "Die Sicherungen konnten nicht geladen werden. Gespeicherte Sicherungen sind unverändert.",
     "keepHint": "OCT behält die neuesten {{count}} Sicherungen pro Lautsprecher.",
     "keepFull": "Die Liste ist voll: Beim Sichern wird die älteste gelöscht.",

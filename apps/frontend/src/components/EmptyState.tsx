@@ -1,14 +1,17 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { useToast } from "../contexts/ToastContext";
+import { useAnnounce } from "../contexts/AnnouncerContext";
 import { useManualIPs } from "../hooks/useSettings";
 import { useDiscoveryStream } from "../hooks/useDiscoveryStream";
+import { busyProps } from "../utils/busy";
 import LanguageSelector from "./LanguageSelector";
 import ManualIPModal from "./ManualIPModal";
 import { Icon } from "./Icon";
 import UnreachableDevices from "./UnreachableDevices";
 import "./EmptyState.css";
+
+const OUTCOME_ICON = { info: Icon.Info, warning: Icon.Alert, error: Icon.CircleX };
 
 /**
  * EmptyState Component
@@ -16,11 +19,11 @@ import "./EmptyState.css";
  * Shown on first app start when no devices are discovered yet.
  * Guides user through initial setup with progressive device discovery.
  */
-
 export default function EmptyState() {
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { show: showToast } = useToast();
+  const announce = useAnnounce();
+  const [helpOpen, setHelpOpen] = useState(false);
   const [showModal, setShowModal] = useState(false);
 
   // React Query hooks
@@ -45,7 +48,7 @@ export default function EmptyState() {
   };
 
   const handleDiscovery = () => {
-    startDiscovery();
+    if (!isDiscovering) startDiscovery();
   };
 
   // Navigate when devices found (must be in useEffect, not render phase)
@@ -55,27 +58,25 @@ export default function EmptyState() {
     }
   }, [completed, devicesFound.length, navigate]);
 
-  // Show error toast (must be in useEffect, not render phase)
+  // The outcome of a search that brought no speaker stays under the button; the help opens with it
+  let outcome: { tone: "info" | "warning" | "error"; text: string } | null = null;
+  if (discoveryErrorKind === "alreadyRunning") {
+    outcome = { tone: "info", text: t("discovery.alreadyRunning") };
+  } else if (discoveryError) {
+    outcome = { tone: "error", text: t("discovery.failed") };
+  } else if (completed && devicesFound.length === 0) {
+    outcome = { tone: "warning", text: t("discovery.noDevicesNetwork") };
+  }
+  const outcomeText = outcome?.text;
+  const needsHelp = outcome !== null && outcome.tone !== "info";
   useEffect(() => {
-    if (discoveryError) {
-      const isAlreadyRunning = discoveryErrorKind === "alreadyRunning";
-      showToast(
-        isAlreadyRunning ? t("discovery.alreadyRunning") : t("discovery.failed"),
-        isAlreadyRunning ? "info" : "error"
-      );
-    }
-  }, [discoveryError, discoveryErrorKind, showToast, t]);
-
-  // Show completion toast if no devices found (must be in useEffect, not render phase)
+    if (outcomeText) announce(outcomeText);
+  }, [outcomeText, announce]);
   useEffect(() => {
-    if (completed && devicesFound.length === 0 && !discoveryError) {
-      showToast(t("discovery.noDevicesNetwork"), "warning");
-    }
-  }, [completed, devicesFound.length, discoveryError, showToast, t]);
+    if (needsHelp) setHelpOpen(true);
+  }, [needsHelp]);
 
-  let discoverLabel = t("discovery.searchNow");
-  if (isDiscovering) discoverLabel = t("discovery.searchingWithCount", { count: stats.synced });
-  else if (hasManualIPs) discoverLabel = t("discovery.searchingWithManualIPs");
+  const searchLabel = t("discovery.searchNow");
 
   return (
     <div className="es" data-test="empty-state">
@@ -114,7 +115,7 @@ export default function EmptyState() {
             </span>
             <div className="es-step-body">
               <h2>{t("discovery.step2Title")}</h2>
-              <p>{t("discovery.step2Desc")}</p>
+              <p>{t("discovery.step2Desc", { button: searchLabel })}</p>
             </div>
           </li>
 
@@ -131,10 +132,10 @@ export default function EmptyState() {
 
         <div className="es-actions">
           <button
-            className="btn btn-outline es-cta es-cta--primary"
+            type="button"
+            className="btn btn-primary es-cta"
             onClick={handleDiscovery}
-            disabled={isDiscovering}
-            aria-busy={isDiscovering}
+            {...busyProps(isDiscovering)}
             data-test="discover-button"
           >
             {isDiscovering ? (
@@ -142,8 +143,24 @@ export default function EmptyState() {
             ) : (
               Icon.Search(20)
             )}
-            {discoverLabel}
+            {isDiscovering
+              ? t("discovery.searchingWithCount", { count: stats.synced })
+              : searchLabel}
           </button>
+
+          {outcome && (
+            <div
+              className={`wz-status wz-status--${outcome.tone} es-outcome`}
+              data-test="discovery-outcome"
+            >
+              <span className="wz-icon" aria-hidden="true">
+                {OUTCOME_ICON[outcome.tone](22)}
+              </span>
+              <div className="wz-status-body">
+                <p>{outcome.text}</p>
+              </div>
+            </div>
+          )}
 
           {/* Progressive discovery results */}
           {isDiscovering && devicesFound.length > 0 && (
@@ -176,12 +193,13 @@ export default function EmptyState() {
           {!isDiscovering && <UnreachableDevices devices={failedDevices} />}
 
           <button
-            className="btn btn-outline es-cta es-cta--secondary"
-            onClick={() => navigate("/setup-wizard")}
-            data-test="setup-wizard-button"
+            type="button"
+            className="btn btn-outline es-cta"
+            onClick={handleOpenModal}
+            data-test="add-ip-button"
           >
-            {Icon.Settings(20)}
-            {t("discovery.setupManually")}
+            {Icon.Plus(20)}
+            {t("discovery.addByIp")}
           </button>
         </div>
 
@@ -193,7 +211,7 @@ export default function EmptyState() {
         )}
 
         <div className="es-help">
-          <details>
+          <details open={helpOpen} onToggle={(e) => setHelpOpen(e.currentTarget.open)}>
             <summary>
               <span>{t("discovery.noDevicesFoundHelp")}</span>
               <span className="es-chevron" aria-hidden="true">
@@ -206,6 +224,7 @@ export default function EmptyState() {
               <li>{t("discovery.helpRestart")}</li>
               <li>
                 <button
+                  type="button"
                   className="inline-link-button"
                   onClick={handleOpenModal}
                   data-test="manual-add-button"
@@ -213,11 +232,15 @@ export default function EmptyState() {
                   {t("discovery.helpManualAdd")}
                 </button>
               </li>
-              {/* REFACT-140: Inline guide link */}
               <li>
-                <button className="inline-link-button" onClick={() => navigate("/setup-wizard")}>
-                  {t("discovery.helpSetupWizard")}
-                </button>
+                <Link className="ui-link" to="/recovery/emergency">
+                  {t("emergency.linkHint")}
+                </Link>
+              </li>
+              <li>
+                <Link className="ui-link" to="/diagnostics">
+                  {t("discovery.helpDiagnostics")}
+                </Link>
               </li>
             </ul>
           </details>
@@ -225,7 +248,11 @@ export default function EmptyState() {
       </div>
 
       {/* Manual IP Configuration Modal */}
-      <ManualIPModal isOpen={showModal} onClose={() => setShowModal(false)} />
+      <ManualIPModal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        onSaved={handleDiscovery}
+      />
     </div>
   );
 }

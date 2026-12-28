@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
 import { MemoryRouter } from "react-router";
 import Diagnostics from "./Diagnostics";
+import { _resetOfflineStore, markDeviceOffline } from "../api/offlineDeviceStore";
 import type { DiagnosticsDevice, DiagnosticsResponse } from "../api/diagnostics";
 
 // Mock getDiagnostics
@@ -164,9 +165,13 @@ describe("Diagnostics Page", () => {
     await waitFor(() => {
       expect(screen.getByText("No devices found")).toBeInTheDocument();
     });
+    expect(screen.getByRole("link", { name: "Search for speakers" })).toHaveAttribute(
+      "href",
+      "/settings"
+    );
   });
 
-  it("shows the Online presence badge (icon + text) for a recently seen device", async () => {
+  it("shows the Seen recently badge (icon + text) for a recently seen device", async () => {
     mockedGetDiagnostics.mockResolvedValue(MOCK_RESPONSE);
     render(
       <MemoryRouter>
@@ -176,11 +181,11 @@ describe("Diagnostics Page", () => {
     await waitFor(() => {
       expect(screen.getByText("Living Room")).toBeInTheDocument();
     });
-    const badge = screen.getByText("Online").closest(".ui-badge");
+    const badge = screen.getByText("Seen recently").closest(".ui-badge");
     expect(badge).toHaveClass("ui-badge--success");
   });
 
-  it("shows the Offline presence badge for a device with null last_seen", async () => {
+  it("does not call a speaker that was never seen offline (UA-131)", async () => {
     mockedGetDiagnostics.mockResolvedValue({
       ...MOCK_RESPONSE,
       devices: [{ ...MOCK_DEVICE, last_seen: null }],
@@ -193,16 +198,73 @@ describe("Diagnostics Page", () => {
     await waitFor(() => {
       expect(screen.getByText("Living Room")).toBeInTheDocument();
     });
-    expect(screen.getByText("Offline").closest(".ui-badge")).toHaveClass("ui-badge--danger");
+    expect(screen.getByText("Not seen recently")).toBeInTheDocument();
+    expect(screen.queryByText("Offline")).toBeNull();
   });
 
-  it("shows the Not seen recently badge for a device seen 10 min ago", async () => {
+  it("shows Offline only for a speaker with the live offline marker (UA-131)", async () => {
+    markDeviceOffline(MOCK_DEVICE.device_id);
+    mockedGetDiagnostics.mockResolvedValue(MOCK_RESPONSE);
+    render(
+      <MemoryRouter>
+        <Diagnostics />
+      </MemoryRouter>
+    );
+    const badge = (await screen.findByText("Offline")).closest(".ui-badge");
+    expect(badge).toHaveClass("ui-badge--danger");
+    _resetOfflineStore();
+  });
+
+  it("counts a speaker seen 6 minutes ago as seen: one check interval is 5 minutes (UA-131)", async () => {
+    mockedGetDiagnostics.mockResolvedValue({
+      ...MOCK_RESPONSE,
+      devices: [{ ...MOCK_DEVICE, last_seen: new Date(Date.now() - 6 * 60_000).toISOString() }],
+    });
+    render(
+      <MemoryRouter>
+        <Diagnostics />
+      </MemoryRouter>
+    );
+    expect(await screen.findByText("Seen recently")).toBeInTheDocument();
+  });
+
+  it("shows a restored speaker as not configured (UA-055)", async () => {
+    mockedGetDiagnostics.mockResolvedValue({
+      ...MOCK_RESPONSE,
+      devices: [{ ...MOCK_DEVICE, setup_status: "restored" }],
+    });
+    render(
+      <MemoryRouter>
+        <Diagnostics />
+      </MemoryRouter>
+    );
+    expect(await screen.findByText("Not configured")).toBeInTheDocument();
+  });
+
+  it("has one primary button and names the check of every speaker (UA-117, UA-119)", async () => {
+    const second = { ...MOCK_DEVICE, device_id: "D2", name: "Kitchen" };
+    mockedGetDiagnostics.mockResolvedValue({ ...MOCK_RESPONSE, devices: [MOCK_DEVICE, second] });
+    render(
+      <MemoryRouter>
+        <Diagnostics />
+      </MemoryRouter>
+    );
+    await screen.findByRole("button", { name: "Check device Living Room" });
+    expect(screen.getByRole("button", { name: "Check device Kitchen" })).toBeInTheDocument();
+    expect(document.querySelectorAll(".btn-primary")).toHaveLength(1);
+    for (const title of ["Server Information", "Database"])
+      expect(
+        screen.getByRole("heading", { name: new RegExp(title, "i") }).closest(".ui-card")
+      ).not.toBeNull();
+  });
+
+  it("shows the Not seen recently badge for a device seen 12 min ago", async () => {
     mockedGetDiagnostics.mockResolvedValue({
       ...MOCK_RESPONSE,
       devices: [
         {
           ...MOCK_DEVICE,
-          last_seen: new Date(Date.now() - 10 * 60 * 1000).toISOString(),
+          last_seen: new Date(Date.now() - 12 * 60 * 1000).toISOString(),
         },
       ],
     });
@@ -243,10 +305,10 @@ describe("Diagnostics Page", () => {
       </MemoryRouter>
     );
     await waitFor(() => {
-      expect(screen.getByText("Download support bundle")).toBeInTheDocument();
+      expect(screen.getByText("Download logs")).toBeInTheDocument();
     });
 
-    await user.click(screen.getByText("Download support bundle"));
+    await user.click(screen.getByText("Download logs"));
 
     await waitFor(() => {
       expect(mockedDownloadDiagnostics).toHaveBeenCalledTimes(1);
@@ -269,10 +331,10 @@ describe("Diagnostics Page", () => {
       </MemoryRouter>
     );
     await waitFor(() => {
-      expect(screen.getByText("Download support bundle")).toBeInTheDocument();
+      expect(screen.getByText("Download logs")).toBeInTheDocument();
     });
 
-    await user.click(screen.getByText("Download support bundle"));
+    await user.click(screen.getByText("Download logs"));
 
     await waitFor(() => {
       expect(mockShowToast).toHaveBeenCalledWith(
@@ -284,7 +346,7 @@ describe("Diagnostics Page", () => {
   });
 
   describe("Additional branch coverage", () => {
-    it("shows the Offline badge for a device last seen 30+ minutes ago (not null)", async () => {
+    it("does not call a device last seen 40 minutes ago offline (UA-131)", async () => {
       mockedGetDiagnostics.mockResolvedValue({
         ...MOCK_RESPONSE,
         devices: [
@@ -302,7 +364,8 @@ describe("Diagnostics Page", () => {
       await waitFor(() => {
         expect(screen.getByText("Living Room")).toBeInTheDocument();
       });
-      expect(screen.getByText("Offline").closest(".ui-badge")).toHaveClass("ui-badge--danger");
+      expect(screen.queryByText("Offline")).toBeNull();
+      expect(screen.getByText("Not seen recently")).toBeInTheDocument();
     });
 
     it("executes the cancelled-guard arm when unmounted before the fetch resolves (coverage-only, see comment)", async () => {
@@ -382,10 +445,10 @@ describe("Diagnostics Page", () => {
         </MemoryRouter>
       );
       await waitFor(() => {
-        expect(screen.getByText("Download support bundle")).toBeInTheDocument();
+        expect(screen.getByText("Download logs")).toBeInTheDocument();
       });
 
-      await user.click(screen.getByText("Download support bundle"));
+      await user.click(screen.getByText("Download logs"));
 
       await waitFor(() => {
         expect(mockShowToast).toHaveBeenCalledWith(

@@ -149,8 +149,6 @@
   },
   "settings": {
     "title": "Instellingen",
-    "loading": "Instellingen laden...",
-    "errorTitle": "Fout bij laden",
     "manualIps": {
       "placeholder": "192.168.1.10",
       "addButton": "+ Toevoegen",
@@ -158,14 +156,13 @@
       "enterIp": "Voer een IP-adres in",
       "probing": "Zoeken...",
       "deviceAdded": "{{name}} ({{ip}}) toegevoegd",
-      "probeError": "Geen apparaat gevonden op {{ip}}",
+      "probeError": "Geen apparaat gevonden op {{ip}}. Controleer het adres en of de speaker aan staat.",
       "label": "IP-adres van het apparaat",
       "hint": "Formaat: 192.168.1.10"
     },
     "discovery": {
       "devicesFound_one": "{{count}} nieuw apparaat gevonden",
-      "devicesFound_other": "{{count}} nieuwe apparaten gevonden",
-      "moreDevices": "+ {{count}} meer"
+      "devicesFound_other": "{{count}} nieuwe apparaten gevonden"
     },
     "deviceDiscovery": {
       "sectionTitle": "Apparaten zoeken",
@@ -174,19 +171,21 @@
       "scanButton": "Nu zoeken",
       "scanning": "Zoeken...",
       "manualTitle": "Handmatig IP-adres",
-      "manualDescription": "Gebruik deze optie als automatisch zoeken niets vindt vanwege VLAN, Docker-netwerk of firewall.",
+      "manualDescription": "Voor speakers die automatisch zoeken niet vindt, bijvoorbeeld door een firewall.",
       "scanningStatus": "Netwerkzoekopdracht bezig"
     },
     "logging": {
       "sectionTitle": "Logboek",
-      "description": "Beheer het detailniveau van het logboek en download logs voor probleemoplossing.",
       "logLevel": "Logniveau",
+      "levelHint": "Bepaalt hoeveel de server in het log schrijft.",
+      "levelLoading": "Logniveau wordt geladen …",
+      "levelLoadError": "Het logniveau kon niet worden geladen. Het is ongewijzigd.",
       "levelOff": "Alleen kritiek",
       "levelInfo": "Info",
       "levelDebug": "Debug",
+      "fileLabel": "Logbestand",
       "downloadLogs": "Logs downloaden",
-      "downloadDescription": "Download de laatste 1000 backend-logvermeldingen als tekstbestand.",
-      "levelChanged": "Logniveau ingesteld op {{level}}",
+      "downloadDescription": "De nieuwste logregels van de server, voor het zoeken naar fouten.",
       "levelError": "Logniveau kon niet worden gewijzigd",
       "levelSaving": "Logniveau wordt opgeslagen",
       "downloading": "Wordt voorbereid...",
@@ -196,21 +195,20 @@
     },
     "dlnaServers": {
       "title": "Mediaservers (DLNA)",
+      "usedIn": "Deze schakelaars bepalen wat je ziet als je een preset toewijst.",
+      "toPresets": "Naar de presets",
+      "loading": "Mediaservers worden geladen …",
       "searchLabel": "Bibliotheek zoeken",
       "searchHint": {
         "on": "Het zoekveld in het presetvenster doorzoekt de hele server.",
         "off": "Het zoekveld filtert alleen de geopende map.",
-        "unsupported": "Deze server heeft geen zoekfunctie. Het veld filtert alleen de geopende map."
+        "unsupported": "Deze server kan niet zoeken: het veld filtert alleen de open map."
       },
       "visibleLabel": "Tonen in het bronnenvenster",
-      "visibleSwitchLabel": "{{name}} tonen in het bronnenvenster",
       "visibleHint": {
         "on": "Verschijnt wanneer je een mediaserver kiest.",
         "off": "Verborgen: verschijnt niet meer wanneer je een mediaserver kiest."
       },
-      "switchLabel": "Bibliotheek zoeken voor {{name}}",
-      "on": "Aan",
-      "off": "Uit",
       "status": {
         "ok": {
           "title": "Bibliotheek zoeken staat aan",
@@ -250,7 +248,6 @@
         }
       },
       "retest": "Opnieuw testen",
-      "retestLabel": "Bibliotheek zoeken van {{name}} opnieuw testen",
       "testing": "Bezig met testen …",
       "steps": {
         "label": "Teststappen",
@@ -269,22 +266,24 @@
       "toggleFailed": "De instelling kon niet worden opgeslagen. Probeer het opnieuw.",
       "empty": {
         "title": "Nog geen mediaservers bekend",
-        "text": "Mediaservers verschijnen hier zodra OpenCloudTouch ze in het netwerk heeft gevonden.",
         "action": "Mediaservers zoeken"
       },
-      "loadError": "Mediaservers konden niet worden geladen"
+      "loadError": "Mediaservers konden niet worden geladen",
+      "refreshError": "De lijst kon niet worden vernieuwd. Je ziet de laatst bekende stand."
     }
   },
   "manualIpModal": {
     "title": "Handmatige IP-configuratie",
     "description": "Voer de IP-adressen van uw apparaten in (één per regel of kommagescheiden).",
+    "label": "IP-adressen",
+    "loading": "Opgeslagen adressen worden geladen …",
+    "loadError": "De opgeslagen adressen konden niet worden geladen. Ze zijn ongewijzigd.",
     "invalidFormat": "Ongeldig formaat: {{ips}}",
     "saveError": "Fout bij opslaan van IP-adressen",
     "save": "Opslaan",
     "saving": "Opslaan...",
     "hint": "Het IP-adres staat in de bijbehorende app onder Instellingen → Info of in uw router.",
-    "placeholder": "Voorbeeld:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "IP-adressen opgeslagen"
+    "placeholder": "Voorbeeld:\n192.168.1.100\n192.168.1.101\n192.168.1.102"
   },
   "multiroom": {
     "pageTitle": "Meerkamers zones",
@@ -916,6 +915,7 @@
     "reportBug": "Bug melden",
     "diagnostics": "Diagnostiek",
     "checkingUpdates": "Controleren op updates...",
+    "updateCheckFailed": "Zoeken naar updates is mislukt. Je installatie is ongewijzigd.",
     "updateAvailable": "Update beschikbaar: {{version}}",
     "viewRelease": "Release bekijken",
     "upToDate": "OpenCloudTouch is up-to-date",
@@ -946,7 +946,7 @@
       "title_one": "{{count}} speaker niet bereikbaar",
       "title_other": "{{count}} speakers niet bereikbaar",
       "hint": "De zoekopdracht is voor alle andere gelukt. Controleer of de speaker aan staat en in hetzelfde netwerk zit.",
-      "recheck": "{{who}} opnieuw controleren",
+      "recheck": "Opnieuw controleren",
       "checking": "Controleren …",
       "added": "{{who}} is toegevoegd",
       "stillFailed": "{{who}} reageert nog steeds niet"
@@ -955,25 +955,24 @@
     "failed": "Fout tijdens apparaatzoektocht. Probeer het opnieuw.",
     "noDevicesNetwork": "Geen apparaten gevonden. Controleer of uw apparaten ingeschakeld zijn en op hetzelfde netwerk zitten.",
     "searchingWithCount": "Zoeken... ({{count}} gevonden)",
-    "searchingWithManualIPs": "Zoeken met handmatige IPs",
-    "searchNow": "Nu apparaten zoeken",
+    "searchNow": "Speakers zoeken",
     "savedCount": "{{synced}} van {{discovered}} apparaten opgeslagen...",
     "welcomeTitle": "Welkom bij OpenCloudTouch",
     "welcomeDescription": "Nog geen apparaten gevonden.",
     "step1Title": "Apparaten inschakelen",
     "step1Desc": "Zorg ervoor dat uw apparaten ingeschakeld zijn en verbonden met hetzelfde netwerk.",
-    "step2Title": "Apparaten zoeken",
-    "step2Desc": "Klik op \"Nu zoeken\" om automatisch alle apparaten in het netwerk te vinden.",
+    "step2Title": "Speakers vinden",
+    "step2Desc": "Kies ‘{{button}}’ om automatisch alle apparaten in het netwerk te vinden.",
     "step3Title": "Presets beheren",
     "step3Desc": "Na succesvolle detectie kunt u radiostations toewijzen aan presetknoppen (1-6).",
-    "setupManually": "Apparaat handmatig instellen",
+    "addByIp": "IP-adres toevoegen",
     "manualIpsConfigured": "Er zijn handmatige IP-adressen geconfigureerd. Deze worden naast automatische detectie gebruikt.",
     "noDevicesFoundHelp": "Geen apparaten gevonden?",
     "helpSameNetwork": "Controleer of apparaten op hetzelfde Wi-Fi-netwerk zitten als OpenCloudTouch",
     "helpFirewall": "Firewallregels kunnen apparaatdetectie blokkeren",
     "helpRestart": "Herstart de apparaten en OpenCloudTouch",
     "helpManualAdd": "Voeg apparaat-IPs handmatig toe",
-    "helpSetupWizard": "Volg de installatiewizard voor stapsgewijze instructies",
+    "helpDiagnostics": "Diagnostiek en logs openen",
     "deviceSaved": "Opgeslagen"
   },
   "statusBadge": {
@@ -1007,12 +1006,11 @@
     "firmware": "Firmware",
     "setupStatus": "Configuratiestatus",
     "lastSeen": "Laatst gezien",
-    "downloadBundle": "Ondersteuningsbundel downloaden",
     "ip": "IP-adres",
     "ssh": "SSH",
     "sshOn": "Permanent ingeschakeld",
     "sshOff": "Niet ingeschakeld",
-    "statusOnline": "Online",
+    "statusOnline": "Onlangs gezien",
     "statusStale": "Lang niet gezien",
     "statusOffline": "Offline",
     "unknownValue": "onbekend",
@@ -1034,6 +1032,7 @@
         "unknown": "Onbekend"
       },
       "setLanguage": "Taal instellen",
+      "settingLanguage": "Taal wordt ingesteld …",
       "setLanguageTitle": "De taal van de speaker instellen?",
       "setLanguageMessage": "De speaker krijgt de taal van deze pagina. Daarna wordt hij wakker met zijn laatste bron in plaats van in de installatiemodus. Een taal die al is ingesteld, wordt niet gewijzigd.",
       "setLanguageDone": "Taal ingesteld. De speaker wordt nu wakker met zijn laatste bron.",
@@ -1653,14 +1652,16 @@
     "linkHint": "Back-ups op de OCT-server",
     "create": "Nu back-uppen",
     "created": "Back-up gemaakt.",
+    "createFailed": "De back-up kon niet worden gemaakt. Opgeslagen back-ups zijn ongewijzigd.",
     "none": "Nog geen back-up.",
     "loading": "Laden …",
     "noDevices": "Nog geen speakers bekend.",
     "restore": "Herstellen",
     "restoreTitle": "Deze back-up herstellen?",
-    "restoreWarning": "De speaker krijgt de serviceadressen en netwerkbestanden uit deze back-up terug en herstart (ongeveer 2 minuten). Presets en account op de speaker blijven zoals ze zijn.",
+    "restoreWarning": "De speaker krijgt de serviceadressen en netwerkbestanden uit deze back-up terug en herstart. Presets en account op de speaker blijven zoals ze zijn.",
     "restored": "Hersteld; de speaker herstart.",
     "restoreFailed": "Herstel mislukt; de speaker is niet herstart.",
+    "restoreUnknown": "OCT antwoordde niet, dus het is onbekend of het herstel is gelukt. Controleer de speaker voordat je het opnieuw probeert.",
     "restart": {
       "title": "{{name}} wordt hersteld",
       "written": "Back-up teruggeschreven",
@@ -1680,6 +1681,7 @@
     "deleteTitle": "Deze back-up verwijderen?",
     "deleteWarning": "Deze back-up wordt van de server verwijderd.",
     "deleted": "Back-up verwijderd.",
+    "deleteFailed": "De back-up kon niet worden verwijderd.",
     "loadError": "De back-ups konden niet worden geladen. Opgeslagen back-ups zijn ongewijzigd.",
     "keepHint": "OCT bewaart de nieuwste {{count}} back-ups per speaker.",
     "keepFull": "De lijst is vol: bij het maken van een back-up wordt de oudste verwijderd.",

@@ -149,8 +149,6 @@
   },
   "settings": {
     "title": "Configurações",
-    "loading": "Carregando configurações...",
-    "errorTitle": "Erro ao carregar",
     "manualIps": {
       "placeholder": "192.168.1.10",
       "addButton": "+ Adicionar",
@@ -158,14 +156,13 @@
       "enterIp": "Por favor, insira um endereço IP",
       "probing": "Pesquisando...",
       "deviceAdded": "{{name}} ({{ip}}) adicionado",
-      "probeError": "Nenhum dispositivo encontrado em {{ip}}",
+      "probeError": "Nenhum dispositivo encontrado em {{ip}}. Verifique o endereço e se o alto-falante está ligado.",
       "label": "Endereço IP do dispositivo",
       "hint": "Formato: 192.168.1.10"
     },
     "discovery": {
       "devicesFound_one": "{{count}} novo dispositivo encontrado",
-      "devicesFound_other": "{{count}} novos dispositivos encontrados",
-      "moreDevices": "+ {{count}} a mais"
+      "devicesFound_other": "{{count}} novos dispositivos encontrados"
     },
     "deviceDiscovery": {
       "sectionTitle": "Encontrar dispositivos",
@@ -174,19 +171,21 @@
       "scanButton": "Buscar agora",
       "scanning": "Buscando...",
       "manualTitle": "Endereço IP manual",
-      "manualDescription": "Use esta opção se a busca automática não encontrar nada por causa de VLAN, rede Docker ou firewall.",
+      "manualDescription": "Para alto-falantes que a busca automática não encontra, por exemplo atrás de um firewall.",
       "scanningStatus": "Busca na rede em andamento"
     },
     "logging": {
       "sectionTitle": "Registro",
-      "description": "Controle o nível de detalhe do registro e baixe os logs para solução de problemas.",
       "logLevel": "Nível de log",
+      "levelHint": "Define quanto o servidor escreve no log.",
+      "levelLoading": "Carregando o nível de log …",
+      "levelLoadError": "Não foi possível carregar o nível de log. Ele não mudou.",
       "levelOff": "Somente críticos",
       "levelInfo": "Info",
       "levelDebug": "Debug",
+      "fileLabel": "Arquivo de log",
       "downloadLogs": "Baixar logs",
-      "downloadDescription": "Baixe as últimas 1000 entradas de log do backend como arquivo de texto.",
-      "levelChanged": "Nível de log definido para {{level}}",
+      "downloadDescription": "As entradas de log mais recentes do servidor, para investigar problemas.",
       "levelError": "Não foi possível alterar o nível de log",
       "levelSaving": "Salvando o nível de log",
       "downloading": "Preparando...",
@@ -196,21 +195,20 @@
     },
     "dlnaServers": {
       "title": "Servidores de mídia (DLNA)",
+      "usedIn": "Estas opções mudam o que você vê ao atribuir um preset.",
+      "toPresets": "Ir para presets",
+      "loading": "Carregando servidores de mídia …",
       "searchLabel": "Busca na biblioteca",
       "searchHint": {
         "on": "O campo de busca no diálogo de presets pesquisa o servidor inteiro.",
         "off": "O campo de busca só filtra a pasta aberta.",
-        "unsupported": "Este servidor não tem busca. O campo só filtra a pasta aberta."
+        "unsupported": "Este servidor não tem busca: o campo filtra só a pasta aberta."
       },
       "visibleLabel": "Mostrar no diálogo de fontes",
-      "visibleSwitchLabel": "Mostrar {{name}} no diálogo de fontes",
       "visibleHint": {
         "on": "Aparece quando você escolhe um servidor de mídia.",
         "off": "Oculto: não aparece mais quando você escolhe um servidor de mídia."
       },
-      "switchLabel": "Busca na biblioteca de {{name}}",
-      "on": "Ligada",
-      "off": "Desligada",
       "status": {
         "ok": {
           "title": "A busca na biblioteca está ligada",
@@ -250,7 +248,6 @@
         }
       },
       "retest": "Testar novamente",
-      "retestLabel": "Testar novamente a busca na biblioteca de {{name}}",
       "testing": "Testando …",
       "steps": {
         "label": "Etapas do teste",
@@ -269,22 +266,24 @@
       "toggleFailed": "Não foi possível salvar a configuração. Tente novamente.",
       "empty": {
         "title": "Nenhum servidor de mídia conhecido ainda",
-        "text": "Os servidores de mídia aparecem aqui assim que o OpenCloudTouch os encontra na rede.",
         "action": "Procurar servidores de mídia"
       },
-      "loadError": "Não foi possível carregar os servidores de mídia"
+      "loadError": "Não foi possível carregar os servidores de mídia",
+      "refreshError": "Não foi possível atualizar a lista. Você vê o último estado conhecido."
     }
   },
   "manualIpModal": {
     "title": "Configuração manual de IP",
     "description": "Digite os endereços IP dos seus dispositivos (um por linha ou separados por vírgula).",
+    "label": "Endereços IP",
+    "loading": "Carregando os endereços salvos …",
+    "loadError": "Não foi possível carregar os endereços salvos. Eles não mudaram.",
     "invalidFormat": "Formato inválido: {{ips}}",
     "saveError": "Erro ao salvar endereços IP",
     "save": "Salvar",
     "saving": "Salvando...",
     "hint": "O endereço IP pode ser encontrado no aplicativo associado em Configurações → Info ou no seu roteador.",
-    "placeholder": "Exemplo:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "Endereços IP salvos"
+    "placeholder": "Exemplo:\n192.168.1.100\n192.168.1.101\n192.168.1.102"
   },
   "multiroom": {
     "pageTitle": "Zonas multissala",
@@ -916,6 +915,7 @@
     "reportBug": "Relatar bug",
     "diagnostics": "Diagnósticos",
     "checkingUpdates": "Verificando atualizações...",
+    "updateCheckFailed": "Não foi possível verificar atualizações. Sua instalação não mudou.",
     "updateAvailable": "Atualização disponível: {{version}}",
     "viewRelease": "Ver lançamento",
     "upToDate": "O OpenCloudTouch está atualizado",
@@ -946,7 +946,7 @@
       "title_one": "{{count}} alto-falante inacessível",
       "title_other": "{{count}} alto-falantes inacessíveis",
       "hint": "A busca terminou para todos os outros. Verifique se o alto-falante está ligado e na mesma rede.",
-      "recheck": "Verificar {{who}} novamente",
+      "recheck": "Verificar novamente",
       "checking": "Verificando …",
       "added": "{{who}} foi adicionado",
       "stillFailed": "{{who}} continua sem responder"
@@ -955,25 +955,24 @@
     "failed": "Erro durante a busca de dispositivos. Tente novamente.",
     "noDevicesNetwork": "Nenhum dispositivo encontrado. Verifique se estão ligados e na mesma rede.",
     "searchingWithCount": "Buscando... ({{count}} encontrado(s))",
-    "searchingWithManualIPs": "Buscar com IPs manuais",
-    "searchNow": "Buscar dispositivos agora",
+    "searchNow": "Buscar alto-falantes",
     "savedCount": "{{synced}} de {{discovered}} dispositivos salvos...",
     "welcomeTitle": "Bem-vindo ao OpenCloudTouch",
     "welcomeDescription": "Nenhum dispositivo encontrado ainda.",
     "step1Title": "Ligar dispositivos",
     "step1Desc": "Certifique-se de que seus dispositivos estão ligados e conectados à mesma rede.",
-    "step2Title": "Buscar dispositivos",
-    "step2Desc": "Clique em \"Buscar agora\" para encontrar automaticamente todos os dispositivos na rede.",
+    "step2Title": "Encontrar alto-falantes",
+    "step2Desc": "Escolha “{{button}}” para encontrar automaticamente todos os dispositivos na rede.",
     "step3Title": "Gerenciar presets",
     "step3Desc": "Após a detecção bem-sucedida, você pode atribuir estações de rádio aos botões de preset (1-6).",
-    "setupManually": "Configurar dispositivo manualmente",
+    "addByIp": "Adicionar endereço IP",
     "manualIpsConfigured": "Endereços IP manuais foram configurados. São usados além da detecção automática.",
     "noDevicesFoundHelp": "Nenhum dispositivo encontrado?",
     "helpSameNetwork": "Verifique se os dispositivos estão na mesma rede Wi-Fi que o OpenCloudTouch",
     "helpFirewall": "Regras de firewall podem bloquear a detecção de dispositivos",
     "helpRestart": "Reinicie os dispositivos e o OpenCloudTouch",
     "helpManualAdd": "Adicione IPs de dispositivos manualmente",
-    "helpSetupWizard": "Siga o assistente de configuração para instruções passo a passo",
+    "helpDiagnostics": "Abrir diagnóstico e logs",
     "deviceSaved": "Salvo"
   },
   "statusBadge": {
@@ -1007,12 +1006,11 @@
     "firmware": "Firmware",
     "setupStatus": "Status de configuração",
     "lastSeen": "Visto pela última vez",
-    "downloadBundle": "Baixar pacote de suporte",
     "ip": "Endereço IP",
     "ssh": "SSH",
     "sshOn": "Sempre ativo",
     "sshOff": "Não ativo",
-    "statusOnline": "Online",
+    "statusOnline": "Visto recentemente",
     "statusStale": "Não visto recentemente",
     "statusOffline": "Offline",
     "unknownValue": "desconhecido",
@@ -1034,6 +1032,7 @@
         "unknown": "Desconhecido"
       },
       "setLanguage": "Definir idioma",
+      "settingLanguage": "Definindo o idioma …",
       "setLanguageTitle": "Definir o idioma da caixa de som?",
       "setLanguageMessage": "A caixa de som recebe o idioma desta página. Depois ela acorda com a última fonte em vez do modo de configuração. Um idioma já definido não é alterado.",
       "setLanguageDone": "Idioma definido. A caixa de som agora acorda com a última fonte.",
@@ -1653,14 +1652,16 @@
     "linkHint": "Backups no servidor OCT",
     "create": "Fazer backup agora",
     "created": "Backup criado.",
+    "createFailed": "Não foi possível criar o backup. Os backups salvos não mudaram.",
     "none": "Ainda não há backup.",
     "loading": "Carregando …",
     "noDevices": "Nenhum alto-falante conhecido.",
     "restore": "Restaurar",
     "restoreTitle": "Restaurar este backup?",
-    "restoreWarning": "O alto-falante recebe de volta os endereços de serviço e os arquivos de rede deste backup e reinicia (cerca de 2 minutos). Predefinições e conta no alto-falante permanecem como estão.",
+    "restoreWarning": "O alto-falante recebe de volta os endereços de serviço e os arquivos de rede deste backup e reinicia. Predefinições e conta no alto-falante permanecem como estão.",
     "restored": "Restaurado; o alto-falante está reiniciando.",
     "restoreFailed": "A restauração falhou; o alto-falante não foi reiniciado.",
+    "restoreUnknown": "O OCT não respondeu, então não se sabe se a restauração funcionou. Verifique o alto-falante antes de tentar novamente.",
     "restart": {
       "title": "Restaurando {{name}}",
       "written": "Backup gravado de volta",
@@ -1680,6 +1681,7 @@
     "deleteTitle": "Excluir este backup?",
     "deleteWarning": "Este backup é excluído do servidor.",
     "deleted": "Backup excluído.",
+    "deleteFailed": "Não foi possível excluir o backup.",
     "loadError": "Não foi possível carregar os backups. Os backups salvos não foram alterados.",
     "keepHint": "O OCT mantém os {{count}} backups mais recentes por alto-falante.",
     "keepFull": "A lista está cheia: ao fazer um backup, o mais antigo é excluído.",

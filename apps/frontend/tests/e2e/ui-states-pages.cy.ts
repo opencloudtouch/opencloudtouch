@@ -35,8 +35,9 @@ data: ${JSON.stringify(data)}
       );
       cy.visit("/welcome");
       cy.get('[data-test="discover-button"]').click();
-      cy.get(".toast-info").should("be.visible");
-      cy.get(".toast-error").should("not.exist");
+      cy.get('[data-test="discovery-outcome"]')
+        .should("be.visible")
+        .and("not.have.class", "wz-status--error");
     });
 
     it("reports any other scan failure as an error", () => {
@@ -48,8 +49,9 @@ data: ${JSON.stringify(data)}
       );
       cy.visit("/welcome");
       cy.get('[data-test="discover-button"]').click();
-      cy.get(".toast-error").should("be.visible");
-      cy.get(".toast-info").should("not.exist");
+      cy.get('[data-test="discovery-outcome"]')
+        .should("be.visible")
+        .and("have.class", "wz-status--error");
     });
   });
 
@@ -135,7 +137,7 @@ data: ${JSON.stringify(data)}
       cy.intercept("POST", "/api/logs/backend", { statusCode: 500, body: {} });
       cy.visit("/settings");
       cy.get(".st-download-btn").click();
-      cy.get(".st-download-error").should("be.visible").and("not.be.empty");
+      cy.get(".ui-setting-error").should("be.visible").and("not.be.empty");
     });
   });
 });

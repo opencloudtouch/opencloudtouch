@@ -149,8 +149,6 @@
   },
   "settings": {
     "title": "Ustawienia",
-    "loading": "Ładowanie ustawień...",
-    "errorTitle": "Błąd ładowania",
     "manualIps": {
       "placeholder": "192.168.1.10",
       "addButton": "+ Dodaj",
@@ -158,7 +156,7 @@
       "enterIp": "Wprowadź adres IP",
       "probing": "Wyszukiwanie...",
       "deviceAdded": "{{name}} ({{ip}}) dodano",
-      "probeError": "Nie znaleziono urządzenia pod {{ip}}",
+      "probeError": "Nie znaleziono urządzenia pod {{ip}}. Sprawdź adres i czy głośnik jest włączony.",
       "label": "Adres IP urządzenia",
       "hint": "Format: 192.168.1.10"
     },
@@ -166,8 +164,7 @@
       "devicesFound_one": "Znaleziono {{count}} nowe urządzenie",
       "devicesFound_few": "Znaleziono {{count}} nowe urządzenia",
       "devicesFound_many": "Znaleziono {{count}} nowych urządzeń",
-      "devicesFound_other": "Znaleziono {{count}} nowego urządzenia",
-      "moreDevices": "+ {{count}} więcej"
+      "devicesFound_other": "Znaleziono {{count}} nowego urządzenia"
     },
     "deviceDiscovery": {
       "sectionTitle": "Znajdź urządzenia",
@@ -176,19 +173,21 @@
       "scanButton": "Szukaj teraz",
       "scanning": "Wyszukiwanie...",
       "manualTitle": "Ręczny adres IP",
-      "manualDescription": "Użyj tej opcji, jeśli automatyczne wyszukiwanie nie znajduje niczego z powodu VLAN, sieci Docker lub zapory.",
+      "manualDescription": "Dla głośników, których nie znajduje automatyczne wyszukiwanie, np. za zaporą.",
       "scanningStatus": "Trwa wyszukiwanie w sieci"
     },
     "logging": {
       "sectionTitle": "Logi",
-      "description": "Kontroluj poziom szczegółowości logów i pobieraj logi do rozwiązywania problemów.",
       "logLevel": "Poziom logowania",
+      "levelHint": "Określa, ile serwer zapisuje w logu.",
+      "levelLoading": "Wczytywanie poziomu logowania …",
+      "levelLoadError": "Nie udało się wczytać poziomu logowania. Pozostał bez zmian.",
       "levelOff": "Tylko krytyczne",
       "levelInfo": "Info",
       "levelDebug": "Debug",
+      "fileLabel": "Plik logu",
       "downloadLogs": "Pobierz logi",
-      "downloadDescription": "Pobierz ostatnie 1000 wpisów logu backendu jako plik tekstowy.",
-      "levelChanged": "Poziom logowania ustawiony na {{level}}",
+      "downloadDescription": "Najnowsze wpisy logu serwera, do szukania błędów.",
       "levelError": "Nie można zmienić poziomu logowania",
       "levelSaving": "Zapisywanie poziomu logów",
       "downloading": "Przygotowywanie...",
@@ -198,21 +197,20 @@
     },
     "dlnaServers": {
       "title": "Serwery multimediów (DLNA)",
+      "usedIn": "Te przełączniki zmieniają to, co widzisz przy przypisywaniu presetu.",
+      "toPresets": "Przejdź do presetów",
+      "loading": "Wczytywanie serwerów multimediów …",
       "searchLabel": "Wyszukiwanie w bibliotece",
       "searchHint": {
         "on": "Pole wyszukiwania w oknie presetów przeszukuje cały serwer.",
         "off": "Pole wyszukiwania filtruje tylko otwarty folder.",
-        "unsupported": "Ten serwer nie ma wyszukiwarki. Pole filtruje tylko otwarty folder."
+        "unsupported": "Ten serwer nie ma wyszukiwania: pole filtruje tylko otwarty folder."
       },
       "visibleLabel": "Pokaż w oknie źródeł",
-      "visibleSwitchLabel": "Pokaż {{name}} w oknie źródeł",
       "visibleHint": {
         "on": "Widoczny przy wyborze serwera multimediów.",
         "off": "Ukryty: nie pojawia się już przy wyborze serwera multimediów."
       },
-      "switchLabel": "Wyszukiwanie w bibliotece serwera {{name}}",
-      "on": "Wł.",
-      "off": "Wył.",
       "status": {
         "ok": {
           "title": "Wyszukiwanie w bibliotece jest włączone",
@@ -252,7 +250,6 @@
         }
       },
       "retest": "Testuj ponownie",
-      "retestLabel": "Przetestuj ponownie wyszukiwanie w bibliotece serwera {{name}}",
       "testing": "Testowanie …",
       "steps": {
         "label": "Kroki testu",
@@ -271,22 +268,24 @@
       "toggleFailed": "Nie udało się zapisać ustawienia. Spróbuj ponownie.",
       "empty": {
         "title": "Nie znamy jeszcze żadnych serwerów multimediów",
-        "text": "Serwery multimediów pojawią się tutaj, gdy OpenCloudTouch znajdzie je w sieci.",
         "action": "Szukaj serwerów multimediów"
       },
-      "loadError": "Nie udało się wczytać serwerów multimediów"
+      "loadError": "Nie udało się wczytać serwerów multimediów",
+      "refreshError": "Nie udało się odświeżyć listy. Widzisz ostatni znany stan."
     }
   },
   "manualIpModal": {
     "title": "Ręczna konfiguracja IP",
     "description": "Wprowadź adresy IP swoich urządzeń (jeden na linię lub oddzielone przecinkami).",
+    "label": "Adresy IP",
+    "loading": "Wczytywanie zapisanych adresów …",
+    "loadError": "Nie udało się wczytać zapisanych adresów. Pozostały bez zmian.",
     "invalidFormat": "Nieprawidłowy format: {{ips}}",
     "saveError": "Błąd podczas zapisywania adresów IP",
     "save": "Zapisz",
     "saving": "Zapisywanie...",
     "hint": "Adres IP znajdziesz w powiązanej aplikacji w Ustawienia → Informacje lub w swoim routerze.",
-    "placeholder": "Przykład:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "Zapisano adresy IP"
+    "placeholder": "Przykład:\n192.168.1.100\n192.168.1.101\n192.168.1.102"
   },
   "multiroom": {
     "pageTitle": "Strefy wielopomieszczeniowe",
@@ -922,6 +921,7 @@
     "reportBug": "Zgłoś błąd",
     "diagnostics": "Diagnostyka",
     "checkingUpdates": "Sprawdzanie aktualizacji...",
+    "updateCheckFailed": "Nie udało się sprawdzić aktualizacji. Twoja instalacja pozostała bez zmian.",
     "updateAvailable": "Dostępna aktualizacja: {{version}}",
     "viewRelease": "Zobacz wydanie",
     "upToDate": "OpenCloudTouch jest aktualny",
@@ -954,7 +954,7 @@
       "title_many": "{{count}} głośników jest niedostępnych",
       "title_other": "{{count}} głośnika jest niedostępne",
       "hint": "Wyszukiwanie zakończyło się dla wszystkich pozostałych. Sprawdź, czy głośnik jest włączony i w tej samej sieci.",
-      "recheck": "Sprawdź {{who}} ponownie",
+      "recheck": "Sprawdź ponownie",
       "checking": "Sprawdzanie …",
       "added": "Dodano {{who}}",
       "stillFailed": "{{who}} nadal nie odpowiada"
@@ -963,25 +963,24 @@
     "failed": "Błąd podczas wyszukiwania urządzeń. Spróbuj ponownie.",
     "noDevicesNetwork": "Nie znaleziono urządzeń. Sprawdź, czy są włączone i w tej samej sieci.",
     "searchingWithCount": "Wyszukiwanie... (znaleziono {{count}})",
-    "searchingWithManualIPs": "Szukaj z ręcznymi adresami IP",
-    "searchNow": "Szukaj urządzeń teraz",
+    "searchNow": "Szukaj głośników",
     "savedCount": "Zapisano {{synced}} z {{discovered}} urządzeń...",
     "welcomeTitle": "Witamy w OpenCloudTouch",
     "welcomeDescription": "Nie znaleziono jeszcze urządzeń.",
     "step1Title": "Włącz urządzenia",
     "step1Desc": "Upewnij się, że urządzenia są włączone i połączone z tą samą siecią.",
-    "step2Title": "Szukaj urządzeń",
-    "step2Desc": "Kliknij \"Szukaj teraz\", aby automatycznie znaleźć wszystkie urządzenia w sieci.",
+    "step2Title": "Znajdź głośniki",
+    "step2Desc": "Wybierz „{{button}}”, aby automatycznie znaleźć wszystkie urządzenia w sieci.",
     "step3Title": "Zarządzaj presetami",
     "step3Desc": "Po pomyślnym wykryciu możesz przypisać stacje radiowe do przycisków preset (1-6).",
-    "setupManually": "Skonfiguruj urządzenie ręcznie",
+    "addByIp": "Dodaj adres IP",
     "manualIpsConfigured": "Skonfigurowano ręczne adresy IP. Są używane dodatkowo do automatycznego wykrywania.",
     "noDevicesFoundHelp": "Nie znaleziono urządzeń?",
     "helpSameNetwork": "Sprawdź, czy urządzenia są w tej samej sieci Wi-Fi co OpenCloudTouch",
     "helpFirewall": "Reguły zapory mogą blokować wykrywanie urządzeń",
     "helpRestart": "Uruchom ponownie urządzenia i OpenCloudTouch",
     "helpManualAdd": "Dodaj ręcznie adresy IP urządzeń",
-    "helpSetupWizard": "Postępuj zgodnie z kreatorem konfiguracji, aby uzyskać instrukcje krok po kroku",
+    "helpDiagnostics": "Otwórz diagnostykę i logi",
     "deviceSaved": "Zapisano"
   },
   "statusBadge": {
@@ -1015,12 +1014,11 @@
     "firmware": "Firmware",
     "setupStatus": "Status konfiguracji",
     "lastSeen": "Ostatnio widziany",
-    "downloadBundle": "Pobierz pakiet wsparcia",
     "ip": "Adres IP",
     "ssh": "SSH",
     "sshOn": "Włączony na stałe",
     "sshOff": "Niewłączony",
-    "statusOnline": "Online",
+    "statusOnline": "Niedawno widziane",
     "statusStale": "Dawno niewidziane",
     "statusOffline": "Offline",
     "unknownValue": "nieznane",
@@ -1042,6 +1040,7 @@
         "unknown": "Nieznane"
       },
       "setLanguage": "Ustaw język",
+      "settingLanguage": "Ustawianie języka …",
       "setLanguageTitle": "Ustawić język głośnika?",
       "setLanguageMessage": "Głośnik otrzyma język tej strony. Potem budzi się z ostatnim źródłem zamiast w trybie konfiguracji. Już ustawiony język nie jest zmieniany.",
       "setLanguageDone": "Język ustawiony. Głośnik budzi się teraz z ostatnim źródłem.",
@@ -1665,14 +1664,16 @@
     "linkHint": "Kopie zapasowe na serwerze OCT",
     "create": "Utwórz kopię teraz",
     "created": "Kopia utworzona.",
+    "createFailed": "Nie udało się utworzyć kopii. Zapisane kopie pozostały bez zmian.",
     "none": "Brak kopii.",
     "loading": "Wczytywanie …",
     "noDevices": "Brak znanych głośników.",
     "restore": "Przywróć",
     "restoreTitle": "Przywrócić tę kopię?",
-    "restoreWarning": "Głośnik odzyska adresy usług i pliki sieciowe z tej kopii i uruchomi się ponownie (około 2 minut). Presety i konto na głośniku pozostaną bez zmian.",
+    "restoreWarning": "Głośnik odzyska adresy usług i pliki sieciowe z tej kopii i uruchomi się ponownie. Presety i konto na głośniku pozostaną bez zmian.",
     "restored": "Przywrócono; głośnik uruchamia się ponownie.",
     "restoreFailed": "Przywracanie nie powiodło się; głośnik nie został uruchomiony ponownie.",
+    "restoreUnknown": "OCT nie odpowiedział, więc nie wiadomo, czy przywracanie się powiodło. Sprawdź głośnik przed kolejną próbą.",
     "restart": {
       "title": "Przywracanie {{name}}",
       "written": "Kopia zapisana z powrotem",
@@ -1692,6 +1693,7 @@
     "deleteTitle": "Usunąć tę kopię?",
     "deleteWarning": "Ta kopia zostanie usunięta z serwera.",
     "deleted": "Kopia usunięta.",
+    "deleteFailed": "Nie udało się usunąć kopii.",
     "loadError": "Nie udało się wczytać kopii zapasowych. Zapisane kopie nie zostały zmienione.",
     "keepHint": "OCT zachowuje {{count}} najnowszych kopii zapasowych na głośnik.",
     "keepFull": "Lista jest pełna: przy tworzeniu kopii najstarsza zostanie usunięta.",

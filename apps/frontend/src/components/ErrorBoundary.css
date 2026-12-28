@@ -1,5 +1,6 @@
 /* eb-: replaces ErrorBoundary.css (renders outside .app, so it fills the viewport itself) */
 .eb {
+  position: relative; /* as .app-main: holds visually hidden texts */
   box-sizing: border-box;
   min-height: 100vh;
   min-height: 100dvh;

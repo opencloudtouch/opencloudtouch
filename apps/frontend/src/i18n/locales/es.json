@@ -149,8 +149,6 @@
   },
   "settings": {
     "title": "Ajustes",
-    "loading": "Cargando ajustes...",
-    "errorTitle": "Error al cargar",
     "manualIps": {
       "placeholder": "192.168.1.10",
       "addButton": "+ Añadir",
@@ -158,14 +156,13 @@
       "enterIp": "Por favor ingrese una dirección IP",
       "probing": "Buscando...",
       "deviceAdded": "{{name}} ({{ip}}) añadido",
-      "probeError": "No se encontró dispositivo en {{ip}}",
+      "probeError": "No se encontró ningún dispositivo en {{ip}}. Comprueba la dirección y que el altavoz esté encendido.",
       "label": "Dirección IP del dispositivo",
       "hint": "Formato: 192.168.1.10"
     },
     "discovery": {
       "devicesFound_one": "{{count}} nuevo dispositivo encontrado",
-      "devicesFound_other": "{{count}} nuevos dispositivos encontrados",
-      "moreDevices": "+ {{count}} más"
+      "devicesFound_other": "{{count}} nuevos dispositivos encontrados"
     },
     "deviceDiscovery": {
       "sectionTitle": "Buscar dispositivos",
@@ -174,19 +171,21 @@
       "scanButton": "Buscar ahora",
       "scanning": "Buscando...",
       "manualTitle": "Dirección IP manual",
-      "manualDescription": "Usa esta opción si la búsqueda automática no encuentra nada debido a VLAN, red Docker o firewall.",
+      "manualDescription": "Para altavoces que la búsqueda automática no encuentra, por ejemplo por un firewall.",
       "scanningStatus": "Búsqueda en la red en curso"
     },
     "logging": {
       "sectionTitle": "Registro",
-      "description": "Controle el nivel de detalle del registro y descargue los registros para la resolución de problemas.",
       "logLevel": "Nivel de registro",
+      "levelHint": "Define cuánto escribe el servidor en el registro.",
+      "levelLoading": "Cargando el nivel de registro …",
+      "levelLoadError": "No se pudo cargar el nivel de registro. No ha cambiado.",
       "levelOff": "Solo críticos",
       "levelInfo": "Info",
       "levelDebug": "Debug",
+      "fileLabel": "Archivo de registro",
       "downloadLogs": "Descargar registros",
-      "downloadDescription": "Descargue las últimas 1000 entradas del registro del backend como archivo de texto.",
-      "levelChanged": "Nivel de registro cambiado a {{level}}",
+      "downloadDescription": "Las últimas entradas del registro del servidor, para buscar errores.",
       "levelError": "No se pudo cambiar el nivel de registro",
       "levelSaving": "Guardando el nivel de registro",
       "downloading": "Preparando...",
@@ -196,21 +195,20 @@
     },
     "dlnaServers": {
       "title": "Servidores multimedia (DLNA)",
+      "usedIn": "Estos interruptores cambian lo que ves al asignar un preset.",
+      "toPresets": "Ir a los presets",
+      "loading": "Cargando servidores multimedia …",
       "searchLabel": "Búsqueda en la biblioteca",
       "searchHint": {
         "on": "El campo de búsqueda del diálogo de presets busca en todo el servidor.",
         "off": "El campo de búsqueda solo filtra la carpeta abierta.",
-        "unsupported": "Este servidor no tiene búsqueda. El campo solo filtra la carpeta abierta."
+        "unsupported": "Este servidor no tiene búsqueda: el campo solo filtra la carpeta abierta."
       },
       "visibleLabel": "Mostrar en el diálogo de fuentes",
-      "visibleSwitchLabel": "Mostrar {{name}} en el diálogo de fuentes",
       "visibleHint": {
         "on": "Aparece al elegir un servidor multimedia.",
         "off": "Oculto: ya no aparece al elegir un servidor multimedia."
       },
-      "switchLabel": "Búsqueda en la biblioteca de {{name}}",
-      "on": "Sí",
-      "off": "No",
       "status": {
         "ok": {
           "title": "La búsqueda en la biblioteca está activada",
@@ -250,7 +248,6 @@
         }
       },
       "retest": "Volver a probar",
-      "retestLabel": "Volver a probar la búsqueda en la biblioteca de {{name}}",
       "testing": "Probando …",
       "steps": {
         "label": "Pasos de la prueba",
@@ -269,22 +266,24 @@
       "toggleFailed": "No se pudo guardar el ajuste. Inténtalo de nuevo.",
       "empty": {
         "title": "Aún no se conoce ningún servidor multimedia",
-        "text": "Los servidores multimedia aparecen aquí cuando OpenCloudTouch los encuentra en la red.",
         "action": "Buscar servidores multimedia"
       },
-      "loadError": "No se pudieron cargar los servidores multimedia"
+      "loadError": "No se pudieron cargar los servidores multimedia",
+      "refreshError": "No se pudo actualizar la lista. Ves el último estado conocido."
     }
   },
   "manualIpModal": {
     "title": "Configuración manual de IP",
     "description": "Introduzca las direcciones IP de sus dispositivos (una por línea o separadas por comas).",
+    "label": "Direcciones IP",
+    "loading": "Cargando las direcciones guardadas …",
+    "loadError": "No se pudieron cargar las direcciones guardadas. No han cambiado.",
     "invalidFormat": "Formato no válido: {{ips}}",
     "saveError": "Error al guardar las direcciones IP",
     "save": "Guardar",
     "saving": "Guardando...",
     "hint": "Puede encontrar la dirección IP en la aplicación asociada en Ajustes → Info o en su router.",
-    "placeholder": "Ejemplo:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "Direcciones IP guardadas"
+    "placeholder": "Ejemplo:\n192.168.1.100\n192.168.1.101\n192.168.1.102"
   },
   "multiroom": {
     "pageTitle": "Zonas multisala",
@@ -916,6 +915,7 @@
     "reportBug": "Reportar error",
     "diagnostics": "Diagnósticos",
     "checkingUpdates": "Buscando actualizaciones...",
+    "updateCheckFailed": "No se pudo buscar actualizaciones. Tu instalación no ha cambiado.",
     "updateAvailable": "Actualización disponible: {{version}}",
     "viewRelease": "Ver lanzamiento",
     "upToDate": "OpenCloudTouch está actualizado",
@@ -946,7 +946,7 @@
       "title_one": "{{count}} altavoz no accesible",
       "title_other": "{{count}} altavoces no accesibles",
       "hint": "La búsqueda terminó para todos los demás. Comprueba que el altavoz está encendido y en la misma red.",
-      "recheck": "Comprobar {{who}} de nuevo",
+      "recheck": "Comprobar de nuevo",
       "checking": "Comprobando …",
       "added": "{{who}} se ha añadido",
       "stillFailed": "{{who}} sigue sin responder"
@@ -955,25 +955,24 @@
     "failed": "Error durante la búsqueda de dispositivos. Inténtelo de nuevo.",
     "noDevicesNetwork": "No se encontraron dispositivos. Compruebe si están encendidos y en la misma red.",
     "searchingWithCount": "Buscando... ({{count}} encontrado/s)",
-    "searchingWithManualIPs": "Buscar con IPs manuales",
-    "searchNow": "Buscar dispositivos ahora",
+    "searchNow": "Buscar altavoces",
     "savedCount": "{{synced}} de {{discovered}} dispositivos guardados...",
     "welcomeTitle": "Bienvenido a OpenCloudTouch",
     "welcomeDescription": "Aún no se encontraron dispositivos.",
     "step1Title": "Encender dispositivos",
     "step1Desc": "Asegúrese de que sus dispositivos estén encendidos y conectados a la misma red.",
-    "step2Title": "Buscar dispositivos",
-    "step2Desc": "Haga clic en \"Buscar ahora\" para encontrar automáticamente todos los dispositivos en la red.",
+    "step2Title": "Encontrar altavoces",
+    "step2Desc": "Elija «{{button}}» para encontrar automáticamente todos los dispositivos de la red.",
     "step3Title": "Gestionar presets",
     "step3Desc": "Tras el descubrimiento exitoso, puede asignar emisoras de radio a los botones de preset (1-6).",
-    "setupManually": "Configurar dispositivo manualmente",
+    "addByIp": "Añadir dirección IP",
     "manualIpsConfigured": "Se han configurado direcciones IP manuales. Se usan además del descubrimiento automático.",
     "noDevicesFoundHelp": "¿No se encontraron dispositivos?",
     "helpSameNetwork": "Compruebe si los dispositivos están en la misma red Wi-Fi que OpenCloudTouch",
     "helpFirewall": "Las reglas del firewall pueden bloquear el descubrimiento de dispositivos",
     "helpRestart": "Reinicie los dispositivos y OpenCloudTouch",
     "helpManualAdd": "Añada IPs de dispositivos manualmente",
-    "helpSetupWizard": "Siga el asistente de configuración para obtener instrucciones paso a paso",
+    "helpDiagnostics": "Abrir diagnóstico y registros",
     "deviceSaved": "Guardado"
   },
   "statusBadge": {
@@ -1007,12 +1006,11 @@
     "firmware": "Firmware",
     "setupStatus": "Estado de configuración",
     "lastSeen": "Visto por última vez",
-    "downloadBundle": "Descargar paquete de soporte",
     "ip": "Dirección IP",
     "ssh": "SSH",
     "sshOn": "Activado permanentemente",
     "sshOff": "No activado",
-    "statusOnline": "En línea",
+    "statusOnline": "Visto recientemente",
     "statusStale": "No visto recientemente",
     "statusOffline": "Sin conexión",
     "unknownValue": "desconocido",
@@ -1034,6 +1032,7 @@
         "unknown": "Desconocido"
       },
       "setLanguage": "Configurar idioma",
+      "settingLanguage": "Configurando el idioma …",
       "setLanguageTitle": "¿Configurar el idioma del altavoz?",
       "setLanguageMessage": "El altavoz recibe el idioma de esta página. Después se activa con su última fuente en lugar del modo de configuración. Un idioma ya configurado no se cambia.",
       "setLanguageDone": "Idioma configurado. El altavoz se activa ahora con su última fuente.",
@@ -1653,14 +1652,16 @@
     "linkHint": "Copias de seguridad en el servidor OCT",
     "create": "Crear copia ahora",
     "created": "Copia creada.",
+    "createFailed": "No se pudo crear la copia. Las copias guardadas no han cambiado.",
     "none": "Aún no hay copias.",
     "loading": "Cargando …",
     "noDevices": "Aún no hay altavoces.",
     "restore": "Restaurar",
     "restoreTitle": "¿Restaurar esta copia?",
-    "restoreWarning": "El altavoz recupera las direcciones de servicio y los archivos de red de esta copia y se reinicia (unos 2 minutos). Las presintonías y la cuenta del altavoz no cambian.",
+    "restoreWarning": "El altavoz recupera las direcciones de servicio y los archivos de red de esta copia y se reinicia. Las presintonías y la cuenta del altavoz no cambian.",
     "restored": "Restaurado; el altavoz se reinicia.",
     "restoreFailed": "La restauración falló; el altavoz no se reinició.",
+    "restoreUnknown": "OCT no respondió, así que no se sabe si la restauración funcionó. Comprueba el altavoz antes de volver a intentarlo.",
     "restart": {
       "title": "Restaurando {{name}}",
       "written": "Copia escrita de nuevo",
@@ -1680,6 +1681,7 @@
     "deleteTitle": "¿Eliminar esta copia?",
     "deleteWarning": "Esta copia se elimina del servidor.",
     "deleted": "Copia eliminada.",
+    "deleteFailed": "No se pudo eliminar la copia.",
     "loadError": "No se pudieron cargar las copias de seguridad. Las copias guardadas no han cambiado.",
     "keepHint": "OCT conserva las {{count}} copias más recientes por altavoz.",
     "keepFull": "La lista está llena: al hacer una copia se elimina la más antigua.",

@@ -149,8 +149,6 @@
   },
   "settings": {
     "title": "Paramètres",
-    "loading": "Chargement des paramètres...",
-    "errorTitle": "Erreur de chargement",
     "manualIps": {
       "placeholder": "192.168.1.10",
       "addButton": "+ Ajouter",
@@ -158,14 +156,13 @@
       "enterIp": "Veuillez saisir une adresse IP",
       "probing": "Recherche...",
       "deviceAdded": "{{name}} ({{ip}}) ajouté",
-      "probeError": "Aucun appareil trouvé à {{ip}}",
+      "probeError": "Aucun appareil trouvé à l'adresse {{ip}}. Vérifiez l'adresse et que l'enceinte est allumée.",
       "label": "Adresse IP de l'appareil",
       "hint": "Format : 192.168.1.10"
     },
     "discovery": {
       "devicesFound_one": "{{count}} nouvel appareil trouvé",
-      "devicesFound_other": "{{count}} nouveaux appareils trouvés",
-      "moreDevices": "+ {{count}} de plus"
+      "devicesFound_other": "{{count}} nouveaux appareils trouvés"
     },
     "deviceDiscovery": {
       "sectionTitle": "Trouver des appareils",
@@ -174,19 +171,21 @@
       "scanButton": "Rechercher",
       "scanning": "Recherche en cours...",
       "manualTitle": "Adresse IP manuelle",
-      "manualDescription": "Utilisez cette option si la recherche automatique échoue à cause d'un VLAN, réseau Docker ou pare-feu.",
+      "manualDescription": "Pour les enceintes que la recherche automatique ne trouve pas, par exemple derrière un pare-feu.",
       "scanningStatus": "Recherche réseau en cours"
     },
     "logging": {
       "sectionTitle": "Journalisation",
-      "description": "Contrôlez le niveau de détail des journaux et téléchargez les journaux pour le dépannage.",
       "logLevel": "Niveau de journal",
+      "levelHint": "Définit la quantité d'informations que le serveur écrit dans le journal.",
+      "levelLoading": "Chargement du niveau de journal …",
+      "levelLoadError": "Le niveau de journal n'a pas pu être chargé. Il est inchangé.",
       "levelOff": "Critiques uniquement",
       "levelInfo": "Info",
       "levelDebug": "Debug",
+      "fileLabel": "Fichier journal",
       "downloadLogs": "Télécharger les journaux",
-      "downloadDescription": "Téléchargez les 1000 dernières entrées du journal backend sous forme de fichier texte.",
-      "levelChanged": "Niveau de journal défini sur {{level}}",
+      "downloadDescription": "Les dernières entrées du journal du serveur, pour le dépannage.",
       "levelError": "Impossible de modifier le niveau de journal",
       "levelSaving": "Enregistrement du niveau de journal",
       "downloading": "Préparation...",
@@ -196,21 +195,20 @@
     },
     "dlnaServers": {
       "title": "Serveurs multimédias (DLNA)",
+      "usedIn": "Ces interrupteurs changent ce que vous voyez en attribuant un preset.",
+      "toPresets": "Aller aux presets",
+      "loading": "Chargement des serveurs multimédias …",
       "searchLabel": "Recherche dans la bibliothèque",
       "searchHint": {
         "on": "Le champ de recherche du dialogue de preset parcourt tout le serveur.",
         "off": "Le champ de recherche filtre seulement le dossier ouvert.",
-        "unsupported": "Ce serveur n'a pas de recherche. Le champ filtre seulement le dossier ouvert."
+        "unsupported": "Ce serveur n'a pas de recherche : le champ filtre seulement le dossier ouvert."
       },
       "visibleLabel": "Afficher dans le dialogue des sources",
-      "visibleSwitchLabel": "Afficher {{name}} dans le dialogue des sources",
       "visibleHint": {
         "on": "Affiché quand tu choisis un serveur multimédia.",
         "off": "Masqué : n'apparaît plus quand tu choisis un serveur multimédia."
       },
-      "switchLabel": "Recherche dans la bibliothèque de {{name}}",
-      "on": "Oui",
-      "off": "Non",
       "status": {
         "ok": {
           "title": "La recherche dans la bibliothèque est activée",
@@ -250,7 +248,6 @@
         }
       },
       "retest": "Tester à nouveau",
-      "retestLabel": "Tester à nouveau la recherche de {{name}}",
       "testing": "Test en cours …",
       "steps": {
         "label": "Étapes du test",
@@ -269,22 +266,24 @@
       "toggleFailed": "Le réglage n'a pas pu être enregistré. Réessayez.",
       "empty": {
         "title": "Aucun serveur multimédia connu pour l'instant",
-        "text": "Les serveurs multimédias apparaissent ici dès qu'OpenCloudTouch les a trouvés sur le réseau.",
         "action": "Rechercher des serveurs multimédias"
       },
-      "loadError": "Les serveurs multimédias n'ont pas pu être chargés"
+      "loadError": "Les serveurs multimédias n'ont pas pu être chargés",
+      "refreshError": "La liste n'a pas pu être actualisée. Vous voyez le dernier état connu."
     }
   },
   "manualIpModal": {
     "title": "Configuration IP manuelle",
     "description": "Saisissez les adresses IP de vos appareils (une par ligne ou séparées par des virgules).",
+    "label": "Adresses IP",
+    "loading": "Chargement des adresses enregistrées …",
+    "loadError": "Les adresses enregistrées n'ont pas pu être chargées. Elles sont inchangées.",
     "invalidFormat": "Format invalide : {{ips}}",
     "saveError": "Erreur lors de l'enregistrement des adresses IP",
     "save": "Enregistrer",
     "saving": "Enregistrement...",
     "hint": "Vous trouverez l'adresse IP dans l'application associée sous Paramètres → Infos ou dans votre routeur.",
-    "placeholder": "Exemple :\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "Adresses IP enregistrées"
+    "placeholder": "Exemple :\n192.168.1.100\n192.168.1.101\n192.168.1.102"
   },
   "multiroom": {
     "pageTitle": "Zones multi-pièces",
@@ -916,6 +915,7 @@
     "reportBug": "Signaler un bug",
     "diagnostics": "Diagnostics",
     "checkingUpdates": "Vérification des mises à jour...",
+    "updateCheckFailed": "La recherche de mises à jour a échoué. Votre installation est inchangée.",
     "updateAvailable": "Mise à jour disponible : {{version}}",
     "viewRelease": "Voir la version",
     "upToDate": "OpenCloudTouch est à jour",
@@ -946,7 +946,7 @@
       "title_one": "{{count}} enceinte injoignable",
       "title_other": "{{count}} enceintes injoignables",
       "hint": "La recherche s’est terminée pour toutes les autres. Vérifiez que l’enceinte est allumée et sur le même réseau.",
-      "recheck": "Revérifier {{who}}",
+      "recheck": "Vérifier à nouveau",
       "checking": "Vérification …",
       "added": "{{who}} a été ajoutée",
       "stillFailed": "{{who}} ne répond toujours pas"
@@ -955,25 +955,24 @@
     "failed": "Erreur lors de la recherche d'appareils. Veuillez réessayer.",
     "noDevicesNetwork": "Aucun appareil trouvé. Vérifiez si vos appareils sont allumés et sur le même réseau.",
     "searchingWithCount": "Recherche... ({{count}} trouvé(s))",
-    "searchingWithManualIPs": "Recherche avec IPs manuelles",
-    "searchNow": "Rechercher des appareils maintenant",
+    "searchNow": "Rechercher des enceintes",
     "savedCount": "{{synced}} sur {{discovered}} appareils enregistrés...",
     "welcomeTitle": "Bienvenue sur OpenCloudTouch",
     "welcomeDescription": "Aucun appareil trouvé pour l'instant.",
     "step1Title": "Allumer les appareils",
     "step1Desc": "Assurez-vous que vos appareils sont allumés et connectés au même réseau.",
-    "step2Title": "Rechercher des appareils",
-    "step2Desc": "Cliquez sur \"Rechercher maintenant\" pour trouver automatiquement tous les appareils du réseau.",
+    "step2Title": "Trouver les enceintes",
+    "step2Desc": "Choisissez « {{button}} » pour trouver automatiquement tous les appareils du réseau.",
     "step3Title": "Gérer les préréglages",
     "step3Desc": "Après une détection réussie, vous pouvez attribuer des stations radio aux boutons préréglages (1–6).",
-    "setupManually": "Configurer l'appareil manuellement",
+    "addByIp": "Ajouter une adresse IP",
     "manualIpsConfigured": "Des adresses IP manuelles ont été configurées. Elles sont utilisées en plus de la détection automatique.",
     "noDevicesFoundHelp": "Aucun appareil trouvé ?",
     "helpSameNetwork": "Vérifiez si les appareils sont sur le même Wi-Fi qu'OpenCloudTouch",
     "helpFirewall": "Les règles de pare-feu peuvent bloquer la détection des appareils",
     "helpRestart": "Redémarrez les appareils et OpenCloudTouch",
     "helpManualAdd": "Ajouter les IPs des appareils manuellement",
-    "helpSetupWizard": "Suivez l'assistant de configuration pour des instructions étape par étape",
+    "helpDiagnostics": "Ouvrir le diagnostic et les journaux",
     "deviceSaved": "Enregistré"
   },
   "statusBadge": {
@@ -1007,12 +1006,11 @@
     "firmware": "Firmware",
     "setupStatus": "Statut de configuration",
     "lastSeen": "Dernière activité",
-    "downloadBundle": "Télécharger le bundle de support",
     "ip": "Adresse IP",
     "ssh": "SSH",
     "sshOn": "Activé en permanence",
     "sshOff": "Non activé",
-    "statusOnline": "En ligne",
+    "statusOnline": "Vu récemment",
     "statusStale": "Pas vu récemment",
     "statusOffline": "Hors ligne",
     "unknownValue": "inconnu",
@@ -1034,6 +1032,7 @@
         "unknown": "Inconnu"
       },
       "setLanguage": "Définir la langue",
+      "settingLanguage": "Définition de la langue …",
       "setLanguageTitle": "Définir la langue de l'enceinte ?",
       "setLanguageMessage": "L'enceinte reçoit la langue de cette page. Elle se réveille ensuite avec sa dernière source au lieu du mode configuration. Une langue déjà définie n'est pas modifiée.",
       "setLanguageDone": "Langue définie. L'enceinte se réveille désormais avec sa dernière source.",
@@ -1653,14 +1652,16 @@
     "linkHint": "Sauvegardes sur le serveur OCT",
     "create": "Sauvegarder maintenant",
     "created": "Sauvegarde créée.",
+    "createFailed": "La sauvegarde n'a pas pu être créée. Les sauvegardes enregistrées sont inchangées.",
     "none": "Aucune sauvegarde.",
     "loading": "Chargement …",
     "noDevices": "Aucune enceinte connue.",
     "restore": "Restaurer",
     "restoreTitle": "Restaurer cette sauvegarde ?",
-    "restoreWarning": "L'enceinte récupère les adresses de service et les fichiers réseau de cette sauvegarde et redémarre (environ 2 minutes). Les présélections et le compte de l'enceinte restent inchangés.",
+    "restoreWarning": "L'enceinte récupère les adresses de service et les fichiers réseau de cette sauvegarde et redémarre. Les présélections et le compte de l'enceinte restent inchangés.",
     "restored": "Restauré ; l'enceinte redémarre.",
     "restoreFailed": "Échec de la restauration ; l'enceinte n'a pas été redémarrée.",
+    "restoreUnknown": "OCT n'a pas répondu, on ne sait donc pas si la restauration a fonctionné. Vérifiez l'enceinte avant de réessayer.",
     "restart": {
       "title": "Restauration de {{name}}",
       "written": "Sauvegarde réécrite",
@@ -1680,6 +1681,7 @@
     "deleteTitle": "Supprimer cette sauvegarde ?",
     "deleteWarning": "Cette sauvegarde est supprimée du serveur.",
     "deleted": "Sauvegarde supprimée.",
+    "deleteFailed": "La sauvegarde n'a pas pu être supprimée.",
     "loadError": "Les sauvegardes n'ont pas pu être chargées. Les sauvegardes enregistrées sont inchangées.",
     "keepHint": "OCT conserve les {{count}} sauvegardes les plus récentes par enceinte.",
     "keepFull": "La liste est pleine : la plus ancienne est supprimée lors d'une sauvegarde.",

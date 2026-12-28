@@ -73,10 +73,9 @@
 }
 .lang-option-name {
   flex: 1;
+  font-size: var(--fs-lg);
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .lang-option-code {
   flex: none;

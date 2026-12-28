@@ -57,6 +57,7 @@ beforeEach(() => {
       if (/\/api\/devices$/.test(String(url))) return devicesAnswer();
       if (/\/api\/diagnostics$/.test(String(url)))
         return answer({ server: {}, devices: [], db_stats: { devices: 0, presets: 0 } });
+      if (String(url).includes("/api/dlna/search-settings")) return answer([]);
       return answer({});
     })
   );

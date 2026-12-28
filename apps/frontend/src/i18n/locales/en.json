@@ -149,8 +149,6 @@
   },
   "settings": {
     "title": "Settings",
-    "loading": "Loading settings...",
-    "errorTitle": "Error loading",
     "manualIps": {
       "placeholder": "192.168.1.10",
       "addButton": "+ Add",
@@ -158,14 +156,13 @@
       "enterIp": "Please enter an IP address",
       "probing": "Searching...",
       "deviceAdded": "{{name}} ({{ip}}) added",
-      "probeError": "No device found at {{ip}}",
+      "probeError": "No device found at {{ip}}. Check the address and that the speaker is on.",
       "label": "Device IP address",
       "hint": "Format: 192.168.1.10"
     },
     "discovery": {
       "devicesFound_one": "{{count}} new device found",
-      "devicesFound_other": "{{count}} new devices found",
-      "moreDevices": "+ {{count}} more"
+      "devicesFound_other": "{{count}} new devices found"
     },
     "deviceDiscovery": {
       "sectionTitle": "Find devices",
@@ -174,19 +171,21 @@
       "scanButton": "Scan now",
       "scanning": "Scanning...",
       "manualTitle": "Manual IP address",
-      "manualDescription": "Use this if automatic search doesn't find anything due to VLAN, Docker network, or firewall.",
+      "manualDescription": "For speakers the automatic search misses, for example behind a firewall.",
       "scanningStatus": "Network scan running"
     },
     "logging": {
       "sectionTitle": "Logging",
-      "description": "Control the log detail level and download logs for troubleshooting.",
       "logLevel": "Log level",
+      "levelHint": "Sets how much the server writes to its log.",
+      "levelLoading": "Loading log level …",
+      "levelLoadError": "The log level could not be loaded. It is unchanged.",
       "levelOff": "Critical only",
       "levelInfo": "Info",
       "levelDebug": "Debug",
+      "fileLabel": "Log file",
       "downloadLogs": "Download logs",
-      "downloadDescription": "Download the last 1000 backend log entries as a text file.",
-      "levelChanged": "Log level set to {{level}}",
+      "downloadDescription": "The latest log entries of the server, for troubleshooting.",
       "levelError": "Could not change log level",
       "levelSaving": "Saving log level",
       "downloading": "Preparing...",
@@ -196,21 +195,20 @@
     },
     "dlnaServers": {
       "title": "Media servers (DLNA)",
+      "usedIn": "These switches change what you see when you assign a preset.",
+      "toPresets": "Go to presets",
+      "loading": "Loading media servers …",
       "searchLabel": "Library search",
       "searchHint": {
         "on": "The search field in the preset dialog searches the whole server.",
         "off": "The search field only filters the open folder.",
-        "unsupported": "This server has no search. The field only filters the open folder."
+        "unsupported": "This server has no search: the field filters only the open folder."
       },
       "visibleLabel": "Show in source dialog",
-      "visibleSwitchLabel": "Show {{name}} in the source dialog",
       "visibleHint": {
         "on": "Shown when you choose a media server.",
         "off": "Hidden: no longer appears when you choose a media server."
       },
-      "switchLabel": "Library search for {{name}}",
-      "on": "On",
-      "off": "Off",
       "status": {
         "ok": {
           "title": "Library search is on",
@@ -250,7 +248,6 @@
         }
       },
       "retest": "Test again",
-      "retestLabel": "Test library search of {{name}} again",
       "testing": "Testing …",
       "steps": {
         "label": "Test steps",
@@ -269,22 +266,24 @@
       "toggleFailed": "The setting could not be saved. Try again.",
       "empty": {
         "title": "No media servers known yet",
-        "text": "Media servers appear here once OpenCloudTouch has found them on the network.",
         "action": "Find media servers"
       },
-      "loadError": "Media servers could not be loaded"
+      "loadError": "Media servers could not be loaded",
+      "refreshError": "The list could not be refreshed. You see the last known state."
     }
   },
   "manualIpModal": {
     "title": "Manual IP configuration",
     "description": "Enter the IP addresses of your devices (one per line or comma-separated).",
+    "label": "IP addresses",
+    "loading": "Loading saved addresses …",
+    "loadError": "The saved addresses could not be loaded. They are unchanged.",
     "invalidFormat": "Invalid format: {{ips}}",
     "saveError": "Error saving IP addresses",
     "save": "Save",
     "saving": "Saving...",
     "hint": "You can find the IP address in the associated app under Settings → Info or in your router.",
-    "placeholder": "Example:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "IP addresses saved"
+    "placeholder": "Example:\n192.168.1.100\n192.168.1.101\n192.168.1.102"
   },
   "multiroom": {
     "pageTitle": "Multi-room zones",
@@ -916,6 +915,7 @@
     "reportBug": "Report bug",
     "diagnostics": "Diagnostics",
     "checkingUpdates": "Checking for updates...",
+    "updateCheckFailed": "Could not check for updates. Your installation is unchanged.",
     "updateAvailable": "Update available: {{version}}",
     "viewRelease": "View release",
     "upToDate": "OpenCloudTouch is up to date",
@@ -946,7 +946,7 @@
       "title_one": "{{count}} speaker not reachable",
       "title_other": "{{count}} speakers not reachable",
       "hint": "The search went through for all others. Check that the speaker is on and on the same network.",
-      "recheck": "Check {{who}} again",
+      "recheck": "Check again",
       "checking": "Checking …",
       "added": "{{who}} was added",
       "stillFailed": "{{who}} still does not answer"
@@ -955,25 +955,24 @@
     "failed": "Error during device search. Please try again.",
     "noDevicesNetwork": "No devices found. Check if your devices are powered on and on the same network.",
     "searchingWithCount": "Searching... ({{count}} found)",
-    "searchingWithManualIPs": "Search with manual IPs",
-    "searchNow": "Search for devices now",
+    "searchNow": "Search for speakers",
     "savedCount": "{{synced}} of {{discovered}} devices saved...",
     "welcomeTitle": "Welcome to OpenCloudTouch",
     "welcomeDescription": "No devices found yet.",
     "step1Title": "Turn on devices",
     "step1Desc": "Make sure your devices are powered on and connected to the same network.",
-    "step2Title": "Search for devices",
-    "step2Desc": "Click \"Search now\" to automatically find all devices on the network.",
+    "step2Title": "Find speakers",
+    "step2Desc": "Choose \"{{button}}\" to find all devices on the network automatically.",
     "step3Title": "Manage presets",
     "step3Desc": "After successful discovery, you can assign radio stations to preset buttons (1–6).",
-    "setupManually": "Set up device manually",
+    "addByIp": "Add IP address",
     "manualIpsConfigured": "Manual IP addresses have been configured. These are used in addition to automatic discovery.",
     "noDevicesFoundHelp": "No devices found?",
     "helpSameNetwork": "Check if devices are on the same Wi-Fi as OpenCloudTouch",
     "helpFirewall": "Firewall rules might block device discovery",
     "helpRestart": "Restart the devices and OpenCloudTouch",
     "helpManualAdd": "Add device IPs manually",
-    "helpSetupWizard": "Follow the setup wizard for step-by-step instructions",
+    "helpDiagnostics": "Open diagnostics and logs",
     "deviceSaved": "Saved"
   },
   "statusBadge": {
@@ -1007,12 +1006,11 @@
     "firmware": "Firmware",
     "setupStatus": "Setup status",
     "lastSeen": "Last seen",
-    "downloadBundle": "Download support bundle",
     "ip": "IP address",
     "ssh": "SSH",
     "sshOn": "Permanently enabled",
     "sshOff": "Not enabled",
-    "statusOnline": "Online",
+    "statusOnline": "Seen recently",
     "statusStale": "Not seen recently",
     "statusOffline": "Offline",
     "unknownValue": "unknown",
@@ -1034,6 +1032,7 @@
         "unknown": "Unknown"
       },
       "setLanguage": "Set language",
+      "settingLanguage": "Setting language …",
       "setLanguageTitle": "Set the speaker's language?",
       "setLanguageMessage": "The speaker gets the language of this page. It then wakes up with its last source instead of setup mode. A language that is already set is not changed.",
       "setLanguageDone": "Language set. The speaker now wakes up with its last source.",
@@ -1653,14 +1652,16 @@
     "linkHint": "Backups on the OCT server",
     "create": "Back up now",
     "created": "Backup created.",
+    "createFailed": "The backup could not be created. Saved backups are unchanged.",
     "none": "No backup yet.",
     "loading": "Loading …",
     "noDevices": "No speakers known yet.",
     "restore": "Restore",
     "restoreTitle": "Restore this backup?",
-    "restoreWarning": "The speaker gets the service addresses and network files from this backup back and restarts (about 2 minutes). Presets and the account on the speaker stay as they are.",
+    "restoreWarning": "The speaker gets the service addresses and network files from this backup back and restarts. Presets and the account on the speaker stay as they are.",
     "restored": "Restored; the speaker restarts.",
     "restoreFailed": "Restore failed; the speaker was not restarted.",
+    "restoreUnknown": "OCT did not answer, so it is unknown whether the restore worked. Check the speaker before you try again.",
     "restart": {
       "title": "{{name}} is being restored",
       "written": "Backup written back",
@@ -1680,6 +1681,7 @@
     "deleteTitle": "Delete this backup?",
     "deleteWarning": "This backup is deleted from the server.",
     "deleted": "Backup deleted.",
+    "deleteFailed": "The backup could not be deleted.",
     "loadError": "The backups could not be loaded. Saved backups are unchanged.",
     "keepHint": "OCT keeps the newest {{count}} backups per speaker.",
     "keepFull": "The list is full: the oldest is deleted when backing up.",

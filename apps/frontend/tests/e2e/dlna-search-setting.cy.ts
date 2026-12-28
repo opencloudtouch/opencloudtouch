@@ -13,7 +13,7 @@ describe("Library search setting", () => {
   const SLOW_ID = "4d696e69-0000-0000-0000-00000000c0df";
   const rowOf = (name: string) => cy.contains(".ms-row", name);
   // Each row also has a switch that hides the server
-  const SEARCH_SWITCH = '[role="switch"][aria-label^="Library search"]';
+  const SEARCH_SWITCH = '.ui-setting:contains("Library search") [role="switch"]';
 
   beforeEach(() => {
     cy.on("window:before:load", (win) => win.localStorage.setItem("oct-lang", "en"));

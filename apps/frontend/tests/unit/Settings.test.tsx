@@ -1,5 +1,6 @@
 ﻿import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import Settings from "../../src/pages/Settings";
 import { QueryWrapper } from "../utils/reactQueryTestUtils";
 import { ToastProvider } from "../../src/contexts/ToastContext";
@@ -10,7 +11,9 @@ let mockFetch: Mock;
 const renderWithProviders = (component: React.ReactElement) => {
   return render(
     <QueryWrapper>
-      <ToastProvider>{component}</ToastProvider>
+      <MemoryRouter>
+        <ToastProvider>{component}</ToastProvider>
+      </MemoryRouter>
     </QueryWrapper>
   );
 };
@@ -42,25 +45,16 @@ describe("Settings Page", () => {
     vi.unstubAllGlobals();
   });
 
-  it("shows loading state initially", () => {
-    mockFetch.mockImplementation(() => new Promise(() => {})); // Never resolves
+  it("needs no list of manual addresses: a failed one hides nothing (UA-124)", async () => {
+    mockFetch.mockRejectedValue(new Error("Network error"));
 
     renderWithProviders(<Settings />);
 
-    expect(screen.getByText("Loading settings...")).toBeInTheDocument();
-  });
-
-  it("fetches manual IPs on mount", async () => {
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ ips: ["192.168.1.10", "192.168.1.20"] }),
-    });
-
-    renderWithProviders(<Settings />);
-
-    await waitFor(() => {
-      expect(mockFetch).toHaveBeenCalledWith("/api/settings/manual-ips");
-    });
+    expect(await screen.findByRole("combobox", { name: "Log level" })).toHaveValue("INFO");
+    expect(screen.getByRole("button", { name: "Scan now" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Download logs" })).toBeInTheDocument();
+    expect(await screen.findByText("No media servers known yet")).toBeInTheDocument();
+    expect(mockFetch).not.toHaveBeenCalledWith("/api/settings/manual-ips");
   });
 
   it("displays IP input form (no IP list)", async () => {
@@ -79,11 +73,6 @@ describe("Settings Page", () => {
   });
 
   it("shows IP input when no IPs configured", async () => {
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ ips: [] }),
-    });
-
     renderWithProviders(<Settings />);
 
     await waitFor(() => {
@@ -92,23 +81,7 @@ describe("Settings Page", () => {
     expect(screen.getByText("+ Add")).toBeInTheDocument();
   });
 
-  it("shows error message with retry button when fetch fails", async () => {
-    mockFetch.mockRejectedValueOnce(new Error("Network error"));
-
-    renderWithProviders(<Settings />);
-
-    await waitFor(() => {
-      expect(screen.getByText(/Error loading/i)).toBeInTheDocument();
-    });
-    expect(screen.getByRole("button", { name: /Retry/i })).toBeInTheDocument();
-  });
-
   it("validates IP format before adding", async () => {
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ ips: [] }),
-    });
-
     renderWithProviders(<Settings />);
 
     await waitFor(() => {
@@ -127,15 +100,10 @@ describe("Settings Page", () => {
     });
 
     // mockFetch should not be called for invalid IP
-    expect(mockFetch).toHaveBeenCalledTimes(1); // Only initial fetch
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 
   it("validates IP octet range", async () => {
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ ips: [] }),
-    });
-
     renderWithProviders(<Settings />);
 
     await waitFor(() => {
@@ -155,11 +123,6 @@ describe("Settings Page", () => {
   });
 
   it("probes device on add (calls POST /api/devices/probe)", async () => {
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ ips: [] }),
-    });
-
     renderWithProviders(<Settings />);
 
     await waitFor(() => {
@@ -200,12 +163,6 @@ describe("Settings Page", () => {
   });
 
   it("clears input after successful add", async () => {
-    // Initial fetch - empty list
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ ips: [] }),
-    });
-
     // POST request
     mockFetch.mockResolvedValueOnce({
       ok: true,
@@ -236,14 +193,10 @@ describe("Settings Page", () => {
   });
 
   it("shows error when add fails", async () => {
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ ips: [] }),
-    });
-
     // Probe fails (device not reachable)
     mockFetch.mockResolvedValueOnce({
       ok: false,
+      status: 404,
       json: async () => ({ detail: "Device not reachable at 192.168.1.30" }),
       text: async () => JSON.stringify({ detail: "Device not reachable at 192.168.1.30" }),
     });
@@ -266,11 +219,6 @@ describe("Settings Page", () => {
   });
 
   it("renders unified device discovery section with two method cards", async () => {
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ ips: [] }),
-    });
-
     renderWithProviders(<Settings />);
 
     await waitFor(() => {
@@ -282,11 +230,6 @@ describe("Settings Page", () => {
   });
 
   it("rejects empty IP input", async () => {
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ ips: [] }),
-    });
-
     renderWithProviders(<Settings />);
 
     await waitFor(() => {
@@ -302,12 +245,6 @@ describe("Settings Page", () => {
   });
 
   it("trims whitespace from IP input", async () => {
-    // Initial fetch - empty list
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ ips: [] }),
-    });
-
     renderWithProviders(<Settings />);
 
     await waitFor(() => {
@@ -343,11 +280,6 @@ describe("Settings Page", () => {
   });
 
   it("downloads logs via POST /api/logs/backend when Download Logs button is clicked", async () => {
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ ips: [] }),
-    });
-
     renderWithProviders(<Settings />);
 
     // Wait for settings to load
@@ -401,7 +333,6 @@ describe("Settings Page", () => {
   });
 
   it("shows an inline error when the log download fails", async () => {
-    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ ips: [] }) });
     renderWithProviders(<Settings />);
     await waitFor(() => {
       expect(screen.getByPlaceholderText("192.168.1.10")).toBeInTheDocument();
@@ -421,7 +352,6 @@ describe("Settings Page", () => {
   });
 
   it("shows a translated network reason when the log download request rejects", async () => {
-    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ ips: [] }) });
     renderWithProviders(<Settings />);
     await waitFor(() => {
       expect(screen.getByPlaceholderText("192.168.1.10")).toBeInTheDocument();
@@ -439,11 +369,6 @@ describe("Settings Page", () => {
   });
 
   it("shows scan button in automatic search card", async () => {
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ ips: [] }),
-    });
-
     renderWithProviders(<Settings />);
 
     await waitFor(() => {
@@ -454,15 +379,10 @@ describe("Settings Page", () => {
   });
 
   it("shows manual IP fallback description", async () => {
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ ips: [] }),
-    });
-
     renderWithProviders(<Settings />);
 
     await waitFor(() => {
-      expect(screen.getByText(/automatic search doesn.*t find anything/i)).toBeInTheDocument();
+      expect(screen.getByText(/speakers the automatic search misses/i)).toBeInTheDocument();
     });
   });
 });

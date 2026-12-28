@@ -12,6 +12,16 @@
   color: var(--color-text-primary);
   font-size: var(--fs-md);
 }
+/* low screens: one paragraph and less frame, so the page below keeps its room */
+@media (max-height: 500px) {
+  .conn-banner {
+    margin-top: var(--space-xs);
+    padding-block: var(--space-xs);
+  }
+  .conn-banner > .conn-banner-text {
+    display: block;
+  }
+}
 .conn-banner-icon {
   display: flex;
   flex: none;

@@ -34,14 +34,14 @@ test("a hidden media server stays hidden after a reload", async ({ page, request
   await request.put(`${oct}/api/dlna/servers/${serverId}/hidden`, { data: { hidden: false } });
   await page.goto(`${oct}/settings`);
   const row = page.locator(`[id="st-dlna-${serverId}"]`);
-  const shown = row.getByRole("switch", { name: /im Quellendialog anzeigen/ });
+  const shown = row.getByRole("switch", { name: /im Quellendialog anzeigen/i });
   await expect(shown).toHaveAttribute("aria-checked", "true");
 
   await shown.click();
   await expect(shown).toHaveAttribute("aria-checked", "false");
 
   await page.reload();
-  await expect(row.getByRole("switch", { name: /im Quellendialog anzeigen/ })).toHaveAttribute(
+  await expect(row.getByRole("switch", { name: /im Quellendialog anzeigen/i })).toHaveAttribute(
     "aria-checked",
     "false"
   );

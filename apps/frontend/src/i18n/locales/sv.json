@@ -149,8 +149,6 @@
   },
   "settings": {
     "title": "Inställningar",
-    "loading": "Laddar inställningar...",
-    "errorTitle": "Laddningsfel",
     "manualIps": {
       "placeholder": "192.168.1.10",
       "addButton": "+ Lägg till",
@@ -158,14 +156,13 @@
       "enterIp": "Ange en IP-adress",
       "probing": "Söker...",
       "deviceAdded": "{{name}} ({{ip}}) tillagd",
-      "probeError": "Ingen enhet hittades på {{ip}}",
+      "probeError": "Ingen enhet hittades på {{ip}}. Kontrollera adressen och att högtalaren är på.",
       "label": "Enhetens IP-adress",
       "hint": "Format: 192.168.1.10"
     },
     "discovery": {
       "devicesFound_one": "{{count}} ny enhet hittad",
-      "devicesFound_other": "{{count}} nya enheter hittade",
-      "moreDevices": "+ {{count}} till"
+      "devicesFound_other": "{{count}} nya enheter hittade"
     },
     "deviceDiscovery": {
       "sectionTitle": "Hitta enheter",
@@ -174,19 +171,21 @@
       "scanButton": "Sök nu",
       "scanning": "Söker...",
       "manualTitle": "Manuell IP-adress",
-      "manualDescription": "Använd detta om automatisk sökning inte hittar något på grund av VLAN, Docker-nätverk eller brandvägg.",
+      "manualDescription": "För högtalare som den automatiska sökningen missar, till exempel bakom en brandvägg.",
       "scanningStatus": "Nätverkssökning pågår"
     },
     "logging": {
       "sectionTitle": "Loggning",
-      "description": "Styr detaljnivån för loggar och ladda ned loggar för felsökning.",
       "logLevel": "Loggnivå",
+      "levelHint": "Anger hur mycket servern skriver i loggen.",
+      "levelLoading": "Läser in loggnivån …",
+      "levelLoadError": "Loggnivån kunde inte läsas in. Den är oförändrad.",
       "levelOff": "Endast kritiska",
       "levelInfo": "Info",
       "levelDebug": "Debug",
+      "fileLabel": "Loggfil",
       "downloadLogs": "Ladda ned loggar",
-      "downloadDescription": "Ladda ned de senaste 1000 backend-loggposterna som textfil.",
-      "levelChanged": "Loggnivå inställd på {{level}}",
+      "downloadDescription": "Serverns senaste loggposter, för felsökning.",
       "levelError": "Det gick inte att ändra loggnivån",
       "levelSaving": "Sparar loggnivån",
       "downloading": "Förbereder...",
@@ -196,21 +195,20 @@
     },
     "dlnaServers": {
       "title": "Mediaservrar (DLNA)",
+      "usedIn": "De här reglagen ändrar vad du ser när du tilldelar ett förval.",
+      "toPresets": "Till förvalen",
+      "loading": "Läser in mediaservrar …",
       "searchLabel": "Biblioteksökning",
       "searchHint": {
         "on": "Sökfältet i presetdialogen söker på hela servern.",
         "off": "Sökfältet filtrerar bara den öppna mappen.",
-        "unsupported": "Servern har ingen sökning. Fältet filtrerar bara den öppna mappen."
+        "unsupported": "Den här servern saknar sökning: fältet filtrerar bara den öppna mappen."
       },
       "visibleLabel": "Visa i källdialogen",
-      "visibleSwitchLabel": "Visa {{name}} i källdialogen",
       "visibleHint": {
         "on": "Visas när du väljer en mediaserver.",
         "off": "Dold: visas inte längre när du väljer en mediaserver."
       },
-      "switchLabel": "Biblioteksökning för {{name}}",
-      "on": "På",
-      "off": "Av",
       "status": {
         "ok": {
           "title": "Biblioteksökningen är på",
@@ -250,7 +248,6 @@
         }
       },
       "retest": "Testa igen",
-      "retestLabel": "Testa biblioteksökningen för {{name}} igen",
       "testing": "Testar …",
       "steps": {
         "label": "Teststeg",
@@ -269,22 +266,24 @@
       "toggleFailed": "Inställningen kunde inte sparas. Försök igen.",
       "empty": {
         "title": "Inga mediaservrar är kända än",
-        "text": "Mediaservrar visas här när OpenCloudTouch har hittat dem i nätverket.",
         "action": "Sök efter mediaservrar"
       },
-      "loadError": "Mediaservrarna kunde inte läsas in"
+      "loadError": "Mediaservrarna kunde inte läsas in",
+      "refreshError": "Listan kunde inte uppdateras. Du ser det senast kända läget."
     }
   },
   "manualIpModal": {
     "title": "Manuell IP-konfiguration",
     "description": "Ange dina enhets-IP-adresser (en per rad eller kommaseparerade).",
+    "label": "IP-adresser",
+    "loading": "Läser in sparade adresser …",
+    "loadError": "De sparade adresserna kunde inte läsas in. De är oförändrade.",
     "invalidFormat": "Ogiltigt format: {{ips}}",
     "saveError": "Fel vid sparande av IP-adresser",
     "save": "Spara",
     "saving": "Sparar...",
     "hint": "IP-adressen finns i den tillhörande appen under Inställningar → Om, eller i din router.",
-    "placeholder": "Exempel:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "IP-adresserna sparades"
+    "placeholder": "Exempel:\n192.168.1.100\n192.168.1.101\n192.168.1.102"
   },
   "multiroom": {
     "pageTitle": "Flerrumszoner",
@@ -916,6 +915,7 @@
     "reportBug": "Rapportera bugg",
     "diagnostics": "Diagnostik",
     "checkingUpdates": "Söker efter uppdateringar...",
+    "updateCheckFailed": "Det gick inte att söka efter uppdateringar. Din installation är oförändrad.",
     "updateAvailable": "Uppdatering tillgänglig: {{version}}",
     "viewRelease": "Visa version",
     "upToDate": "OpenCloudTouch är uppdaterat",
@@ -946,7 +946,7 @@
       "title_one": "{{count}} högtalare går inte att nå",
       "title_other": "{{count}} högtalare går inte att nå",
       "hint": "Sökningen gick igenom för alla andra. Kontrollera att högtalaren är på och i samma nätverk.",
-      "recheck": "Kontrollera {{who}} igen",
+      "recheck": "Kontrollera igen",
       "checking": "Kontrollerar …",
       "added": "{{who}} har lagts till",
       "stillFailed": "{{who}} svarar fortfarande inte"
@@ -955,25 +955,24 @@
     "failed": "Fel under enhetssökning. Försök igen.",
     "noDevicesNetwork": "Inga enheter hittades. Kontrollera att de är påslagna och i samma nätverk.",
     "searchingWithCount": "Söker... ({{count}} hittade)",
-    "searchingWithManualIPs": "Sök med manuella IP-adresser",
-    "searchNow": "Sök efter enheter nu",
+    "searchNow": "Sök efter högtalare",
     "savedCount": "Sparade {{synced}} av {{discovered}} enheter...",
     "welcomeTitle": "Välkommen till OpenCloudTouch",
     "welcomeDescription": "Inga enheter hittades ännu.",
     "step1Title": "Slå på enheter",
     "step1Desc": "Kontrollera att enheterna är påslagna och anslutna till samma nätverk.",
-    "step2Title": "Sök efter enheter",
-    "step2Desc": "Klicka på \"Sök nu\" för att automatiskt hitta alla enheter i nätverket.",
+    "step2Title": "Hitta högtalare",
+    "step2Desc": "Välj ”{{button}}” för att automatiskt hitta alla enheter i nätverket.",
     "step3Title": "Hantera förinställningar",
     "step3Desc": "Efter lyckad identifiering kan du tilldela radiostationer till förinställningsknappar (1-6).",
-    "setupManually": "Konfigurera enhet manuellt",
+    "addByIp": "Lägg till IP-adress",
     "manualIpsConfigured": "Manuella IP-adresser konfigurerade. De används utöver automatisk identifiering.",
     "noDevicesFoundHelp": "Inga enheter hittades?",
     "helpSameNetwork": "Kontrollera att enheterna är i samma Wi-Fi-nätverk som OpenCloudTouch",
     "helpFirewall": "Brandväggsregler kan blockera enhetsidentifiering",
     "helpRestart": "Starta om enheter och OpenCloudTouch",
     "helpManualAdd": "Lägg till enhets-IP-adresser manuellt",
-    "helpSetupWizard": "Följ installationsguiden för steg-för-steg-instruktioner",
+    "helpDiagnostics": "Öppna diagnostik och loggar",
     "deviceSaved": "Sparad"
   },
   "statusBadge": {
@@ -1007,12 +1006,11 @@
     "firmware": "Firmware",
     "setupStatus": "Konfigurationsstatus",
     "lastSeen": "Senast sedd",
-    "downloadBundle": "Ladda ner supportpaket",
     "ip": "IP-adress",
     "ssh": "SSH",
     "sshOn": "Permanent aktiverad",
     "sshOff": "Inte aktiverad",
-    "statusOnline": "Online",
+    "statusOnline": "Nyligen sedd",
     "statusStale": "Inte sedd på länge",
     "statusOffline": "Offline",
     "unknownValue": "okänd",
@@ -1034,6 +1032,7 @@
         "unknown": "Okänt"
       },
       "setLanguage": "Ställ in språk",
+      "settingLanguage": "Språket ställs in …",
       "setLanguageTitle": "Ställa in högtalarens språk?",
       "setLanguageMessage": "Högtalaren får språket på den här sidan. Sedan vaknar den med sin senaste källa i stället för i installationsläget. Ett språk som redan är inställt ändras inte.",
       "setLanguageDone": "Språket är inställt. Högtalaren vaknar nu med sin senaste källa.",
@@ -1653,14 +1652,16 @@
     "linkHint": "Säkerhetskopior på OCT-servern",
     "create": "Säkerhetskopiera nu",
     "created": "Säkerhetskopia skapad.",
+    "createFailed": "Säkerhetskopian kunde inte skapas. Sparade säkerhetskopior är oförändrade.",
     "none": "Ingen säkerhetskopia ännu.",
     "loading": "Laddar …",
     "noDevices": "Inga kända högtalare ännu.",
     "restore": "Återställ",
     "restoreTitle": "Återställa den här säkerhetskopian?",
-    "restoreWarning": "Högtalaren får tillbaka tjänstadresserna och nätverksfilerna från säkerhetskopian och startar om (cirka 2 minuter). Förval och konto på högtalaren förblir som de är.",
+    "restoreWarning": "Högtalaren får tillbaka tjänstadresserna och nätverksfilerna från säkerhetskopian och startar om. Förval och konto på högtalaren förblir som de är.",
     "restored": "Återställd; högtalaren startar om.",
     "restoreFailed": "Återställningen misslyckades; högtalaren startades inte om.",
+    "restoreUnknown": "OCT svarade inte, så det är okänt om återställningen fungerade. Kontrollera högtalaren innan du försöker igen.",
     "restart": {
       "title": "{{name}} återställs",
       "written": "Säkerhetskopian är återskriven",
@@ -1680,6 +1681,7 @@
     "deleteTitle": "Ta bort den här säkerhetskopian?",
     "deleteWarning": "Säkerhetskopian tas bort från servern.",
     "deleted": "Säkerhetskopian borttagen.",
+    "deleteFailed": "Säkerhetskopian kunde inte tas bort.",
     "loadError": "Säkerhetskopiorna kunde inte laddas. Sparade säkerhetskopior är oförändrade.",
     "keepHint": "OCT behåller de {{count}} senaste säkerhetskopiorna per högtalare.",
     "keepFull": "Listan är full: vid säkerhetskopiering tas den äldsta bort.",

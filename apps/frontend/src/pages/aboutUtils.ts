@@ -8,10 +8,25 @@ export interface Supporter {
   firstSupportDate: string;
 }
 
-export interface UpdateInfo {
-  available: boolean;
-  latestVersion?: string;
-  releaseUrl?: string;
+/** Result of the update check; "failed" makes no statement about the version. */
+export type UpdateState =
+  | { kind: "checking" | "current" | "failed" }
+  | { kind: "available"; version: string; url: string };
+
+/** True when release `latest` comes after `current`. A pre-release (3.1.0-rc.1) comes before its release. */
+export function isNewerVersion(latest: string, current: string): boolean {
+  const parse = (version: string) => {
+    const [core = "", ...pre] = version.replace(/^v/, "").replace(/\+.*$/, "").split("-");
+    return { numbers: core.split(".").map((n) => Number.parseInt(n, 10) || 0), pre: pre.join("-") };
+  };
+  const a = parse(latest);
+  const b = parse(current);
+  for (let i = 0; i < Math.max(a.numbers.length, b.numbers.length); i++) {
+    const difference = (a.numbers[i] ?? 0) - (b.numbers[i] ?? 0);
+    if (difference !== 0) return difference > 0;
+  }
+  if (!a.pre || !b.pre) return !a.pre && b.pre !== "";
+  return a.pre.localeCompare(b.pre, "en", { numeric: true }) > 0;
 }
 
 /**

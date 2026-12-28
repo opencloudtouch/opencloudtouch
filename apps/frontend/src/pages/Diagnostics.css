@@ -12,26 +12,48 @@
 .dg > * {
   min-width: 0;
 }
+/* the guide and the backups: one column like the speaker settings */
+.dg--column {
+  max-width: 720px;
+}
+.dg-text {
+  max-width: 70ch;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--text-primary);
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+.dg-more {
+  align-self: flex-start;
+}
+.dg-more,
+.dg-links {
+  font-size: var(--fs-md);
+}
 @media (min-width: 769px) {
   .dg {
     padding: var(--space-lg);
   }
 }
+/* download button: under the title, left-aligned, normal button width; full width at <= 480px */
 .dg-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px var(--space-md);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.dg-download-btn,
+.dg-finding-body > .btn {
+  overflow-wrap: anywhere;
 }
 .dg-download-btn {
-  min-width: min(100%, 19rem);
-} /* idle and busy label share the width */
-.dg-download-btn[aria-disabled="true"] {
-  cursor: progress;
+  padding-inline: var(--space-lg);
 }
 @media (max-width: 480px) {
-  .dg-head > div,
+  .dg-head {
+    align-items: stretch;
+  }
   .dg-download-btn {
     width: 100%;
   }
@@ -39,7 +61,7 @@
 .dg-links {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-sm) var(--space-md);
+  gap: var(--space-sm) var(--space-lg);
 }
 .dg-section {
   display: flex;
@@ -51,17 +73,13 @@
   margin: 0;
   display: flex;
   flex-direction: column;
-  padding-block: var(--space-xs);
-}
-.dg-kv--compact {
-  padding: 0;
 }
 .dg-row {
   display: grid;
-  grid-template-columns: minmax(110px, 32%) minmax(0, 1fr);
+  grid-template-columns: minmax(min-content, 32%) minmax(0, 1fr);
   align-items: center;
   gap: var(--space-xs) var(--space-md);
-  padding: 10px 0;
+  padding: var(--space-sm) 0;
   border-top: 1px solid var(--border-color);
   min-height: 44px;
 }
@@ -124,28 +142,18 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 0;
-  flex: 1 1 140px;
+  /* the badge wraps below before a word of the name is split or the name becomes a narrow column */
+  flex: 1 1 min-content;
+  min-width: min(10rem, 100%);
 }
 .dg-device-title > .ui-h3 {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
-.dg-device-head .ui-badge {
+.dg .ui-badge {
   white-space: normal;
   text-align: left;
+  overflow-wrap: anywhere;
 }
-.dg-empty {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0;
-  font-size: var(--fs-body);
-  color: var(--color-text-secondary);
-}
-.dg-empty svg {
-  flex: none;
-}
-
 .dg-pair {
   display: flex;
   flex-direction: column;
@@ -166,23 +174,6 @@
   }
   .dg-pair > .dg-section:first-child .dg-row:nth-child(2) {
     border-top: 0;
-  }
-}
-
-/* download button: under the title, left-aligned, normal button width; full width at <= 480px */
-.dg-head {
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
-  gap: 12px;
-}
-.dg-download-btn {
-  min-width: 0;
-  padding-inline: var(--space-lg);
-}
-@media (max-width: 480px) {
-  .dg-head {
-    align-items: stretch;
   }
 }
 
@@ -210,6 +201,9 @@
   gap: var(--space-sm);
 }
 
+.dg-readonly svg {
+  flex: none;
+}
 .dg-readonly {
   display: flex;
   align-items: center;
@@ -265,10 +259,16 @@
 }
 .dg-finding-name {
   display: flex;
+  flex: 1 1 min-content;
   flex-direction: column;
-  min-width: 0;
+  min-width: min(10rem, 100%);
+  font-size: var(--fs-body);
+  overflow-wrap: break-word;
 }
 .dg-finding-body p {
   margin: 0;
+  max-width: 70ch;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
   color: var(--color-text-secondary);
 }

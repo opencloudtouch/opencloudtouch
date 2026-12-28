@@ -149,8 +149,6 @@
   },
   "settings": {
     "title": "設定",
-    "loading": "設定を読み込んでいます...",
-    "errorTitle": "読み込みエラー",
     "manualIps": {
       "placeholder": "192.168.1.10",
       "addButton": "+ 追加",
@@ -158,14 +156,13 @@
       "enterIp": "IPアドレスを入力してください",
       "probing": "検索中...",
       "deviceAdded": "{{name}}（{{ip}}）を追加しました",
-      "probeError": "{{ip}} にデバイスが見つかりません",
+      "probeError": "{{ip}} にデバイスが見つかりません。アドレスとスピーカーの電源を確認してください。",
       "label": "デバイスのIPアドレス",
       "hint": "形式: 192.168.1.10"
     },
     "discovery": {
       "devicesFound_one": "新しいデバイスが{{count}}台見つかりました",
-      "devicesFound_other": "新しいデバイスが{{count}}台見つかりました",
-      "moreDevices": "他 {{count}} 台"
+      "devicesFound_other": "新しいデバイスが{{count}}台見つかりました"
     },
     "deviceDiscovery": {
       "sectionTitle": "デバイスを探す",
@@ -174,19 +171,21 @@
       "scanButton": "今すぐ検索",
       "scanning": "検索中...",
       "manualTitle": "手動IPアドレス",
-      "manualDescription": "VLAN、Dockerネットワーク、ファイアウォールなどで自動検索が見つからない場合に使用します。",
+      "manualDescription": "ファイアウォールなどで自動検索では見つからないスピーカーに使います。",
       "scanningStatus": "ネットワークを検索中"
     },
     "logging": {
       "sectionTitle": "ログ",
-      "description": "ログの詳細レベルを制御し、トラブルシューティング用にログをダウンロードします。",
       "logLevel": "ログレベル",
+      "levelHint": "サーバーがログに記録する量を決めます。",
+      "levelLoading": "ログレベルを読み込み中…",
+      "levelLoadError": "ログレベルを読み込めませんでした。設定は変わっていません。",
       "levelOff": "重大なエラーのみ",
       "levelInfo": "Info",
       "levelDebug": "Debug",
+      "fileLabel": "ログファイル",
       "downloadLogs": "ログをダウンロード",
-      "downloadDescription": "バックエンドの最新1000件のログエントリをテキストファイルとしてダウンロードします。",
-      "levelChanged": "ログレベルを{{level}}に設定しました",
+      "downloadDescription": "トラブルシューティング用の、サーバーの最新ログです。",
       "levelError": "ログレベルを変更できませんでした",
       "levelSaving": "ログレベルを保存中",
       "downloading": "準備中...",
@@ -196,21 +195,20 @@
     },
     "dlnaServers": {
       "title": "メディアサーバー（DLNA）",
+      "usedIn": "これらのスイッチは、プリセットを割り当てるときの表示を変えます。",
+      "toPresets": "プリセットへ",
+      "loading": "メディアサーバーを読み込み中…",
       "searchLabel": "ライブラリ検索",
       "searchHint": {
         "on": "プリセットダイアログの検索欄は、サーバー全体を検索します。",
         "off": "検索欄は、開いているフォルダーだけを絞り込みます。",
-        "unsupported": "このサーバーには検索機能がありません。検索欄は、開いているフォルダーだけを絞り込みます。"
+        "unsupported": "このサーバーには検索機能がなく、検索欄は開いているフォルダーだけを絞り込みます。"
       },
       "visibleLabel": "ソースの選択画面に表示",
-      "visibleSwitchLabel": "{{name}}をソースの選択画面に表示",
       "visibleHint": {
         "on": "メディアサーバーを選ぶときに表示されます。",
         "off": "非表示: メディアサーバーを選ぶときに表示されません。"
       },
-      "switchLabel": "{{name}} のライブラリ検索",
-      "on": "オン",
-      "off": "オフ",
       "status": {
         "ok": {
           "title": "ライブラリ検索はオンです",
@@ -250,7 +248,6 @@
         }
       },
       "retest": "再テスト",
-      "retestLabel": "{{name}} のライブラリ検索を再テスト",
       "testing": "テスト中 …",
       "steps": {
         "label": "テストの手順",
@@ -269,22 +266,24 @@
       "toggleFailed": "設定を保存できませんでした。もう一度お試しください。",
       "empty": {
         "title": "まだメディアサーバーが見つかっていません",
-        "text": "OpenCloudTouch がネットワーク内でメディアサーバーを見つけると、ここに表示されます。",
         "action": "メディアサーバーを探す"
       },
-      "loadError": "メディアサーバーを読み込めませんでした"
+      "loadError": "メディアサーバーを読み込めませんでした",
+      "refreshError": "リストを更新できませんでした。最後に確認した状態を表示しています。"
     }
   },
   "manualIpModal": {
     "title": "手動IP設定",
     "description": "デバイスのIPアドレスを入力します（1行に1つ、またはカンマ区切り）。",
+    "label": "IPアドレス",
+    "loading": "保存済みのアドレスを読み込み中…",
+    "loadError": "保存済みのアドレスを読み込めませんでした。内容は変わっていません。",
     "invalidFormat": "無効な形式：{{ips}}",
     "saveError": "IPアドレスの保存エラー",
     "save": "保存",
     "saving": "保存中...",
     "hint": "IPアドレスは関連アプリの設定→情報、またはルーターで確認できます。",
-    "placeholder": "例:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "IPアドレスを保存しました"
+    "placeholder": "例:\n192.168.1.100\n192.168.1.101\n192.168.1.102"
   },
   "multiroom": {
     "pageTitle": "マルチルームゾーン",
@@ -916,6 +915,7 @@
     "reportBug": "バグ報告",
     "diagnostics": "診断",
     "checkingUpdates": "アップデート確認中...",
+    "updateCheckFailed": "アップデートを確認できませんでした。インストール内容は変わっていません。",
     "updateAvailable": "アップデート可能：{{version}}",
     "viewRelease": "リリースを表示",
     "upToDate": "OpenCloudTouch は最新です",
@@ -946,7 +946,7 @@
       "title_one": "{{count}} 台のスピーカーに接続できません",
       "title_other": "{{count}} 台のスピーカーに接続できません",
       "hint": "ほかのスピーカーの検索は完了しました。スピーカーの電源が入っていて、同じネットワークにあるか確認してください。",
-      "recheck": "{{who}} をもう一度確認",
+      "recheck": "もう一度確認",
       "checking": "確認中…",
       "added": "{{who}} を追加しました",
       "stillFailed": "{{who}} はまだ応答しません"
@@ -955,25 +955,24 @@
     "failed": "デバイス検索中にエラーが発生しました。もう一度お試しください。",
     "noDevicesNetwork": "デバイスが見つかりません。デバイスの電源が入っており、同じネットワークにあるか確認してください。",
     "searchingWithCount": "検索中...（{{count}}台見つかりました）",
-    "searchingWithManualIPs": "手動IPで検索",
-    "searchNow": "今すぐデバイスを検索",
+    "searchNow": "スピーカーを検索",
     "savedCount": "{{discovered}}台中{{synced}}台を保存しました...",
     "welcomeTitle": "OpenCloudTouchへようこそ",
     "welcomeDescription": "まだデバイスが見つかりません。",
     "step1Title": "デバイスをオンにする",
     "step1Desc": "デバイスの電源が入っており、同じネットワークに接続されていることを確認してください。",
-    "step2Title": "デバイスを検索する",
-    "step2Desc": "「今すぐ検索」をクリックして、ネットワーク上のすべてのデバイスを自動的に見つけます。",
+    "step2Title": "スピーカーを見つける",
+    "step2Desc": "「{{button}}」を選ぶと、ネットワーク上のすべてのデバイスが自動的に見つかります。",
     "step3Title": "プリセットを管理する",
     "step3Desc": "検出に成功したら、プリセットボタン（1〜6）にラジオ局を割り当てることができます。",
-    "setupManually": "デバイスを手動でセットアップ",
+    "addByIp": "IPアドレスを追加",
     "manualIpsConfigured": "手動IPアドレスが設定されています。自動検出に加えて使用されます。",
     "noDevicesFoundHelp": "デバイスが見つかりませんか？",
     "helpSameNetwork": "デバイスがOpenCloudTouchと同じWi-Fiネットワークにあるか確認",
     "helpFirewall": "ファイアウォールルールがデバイス検出をブロックしている可能性があります",
     "helpRestart": "デバイスとOpenCloudTouchを再起動する",
     "helpManualAdd": "デバイスIPを手動で追加する",
-    "helpSetupWizard": "ステップバイステップの手順についてはセットアップウィザードに従ってください",
+    "helpDiagnostics": "診断とログを開く",
     "deviceSaved": "保存済み"
   },
   "statusBadge": {
@@ -1007,12 +1006,11 @@
     "firmware": "ファームウェア",
     "setupStatus": "セットアップ状況",
     "lastSeen": "最終確認",
-    "downloadBundle": "サポートバンドルをダウンロード",
     "ip": "IPアドレス",
     "ssh": "SSH",
     "sshOn": "常時有効",
     "sshOff": "無効",
-    "statusOnline": "オンライン",
+    "statusOnline": "最近確認済み",
     "statusStale": "しばらく確認されていません",
     "statusOffline": "オフライン",
     "unknownValue": "不明",
@@ -1034,6 +1032,7 @@
         "unknown": "不明"
       },
       "setLanguage": "言語を設定",
+      "settingLanguage": "言語を設定中…",
       "setLanguageTitle": "スピーカーの言語を設定しますか？",
       "setLanguageMessage": "スピーカーにこのページの言語が設定されます。その後、セットアップモードではなく最後のソースで起動します。設定済みの言語は変更されません。",
       "setLanguageDone": "言語を設定しました。スピーカーは最後のソースで起動するようになりました。",
@@ -1653,14 +1652,16 @@
     "linkHint": "OCT サーバー上のバックアップ",
     "create": "今すぐバックアップ",
     "created": "バックアップを作成しました。",
+    "createFailed": "バックアップを作成できませんでした。保存済みのバックアップは変わっていません。",
     "none": "バックアップはまだありません。",
     "loading": "読み込み中…",
     "noDevices": "スピーカーはまだ登録されていません。",
     "restore": "復元",
     "restoreTitle": "このバックアップを復元しますか？",
-    "restoreWarning": "スピーカーはこのバックアップのサービスアドレスとネットワークファイルを取り戻し、再起動します（約 2 分）。スピーカーのプリセットとアカウントはそのままです。",
+    "restoreWarning": "スピーカーはこのバックアップのサービスアドレスとネットワークファイルを取り戻し、再起動します。スピーカーのプリセットとアカウントはそのままです。",
     "restored": "復元しました。スピーカーを再起動しています。",
     "restoreFailed": "復元に失敗しました。スピーカーは再起動されていません。",
+    "restoreUnknown": "OCT が応答しなかったため、復元できたかどうかは不明です。もう一度試す前にスピーカーを確認してください。",
     "restart": {
       "title": "{{name}} を復元しています",
       "written": "バックアップを書き戻しました",
@@ -1680,6 +1681,7 @@
     "deleteTitle": "このバックアップを削除しますか？",
     "deleteWarning": "このバックアップはサーバーから削除されます。",
     "deleted": "バックアップを削除しました。",
+    "deleteFailed": "バックアップを削除できませんでした。",
     "loadError": "バックアップを読み込めませんでした。保存済みのバックアップは変更されていません。",
     "keepHint": "OCT はスピーカーごとに最新の {{count}} 件のバックアップを保持します。",
     "keepFull": "一覧がいっぱいです。バックアップすると最も古いものが削除されます。",
