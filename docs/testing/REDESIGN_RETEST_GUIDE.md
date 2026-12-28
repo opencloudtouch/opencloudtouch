@@ -3387,7 +3387,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
-### T139–T205 — UI-Audit Dezember 2026
+### T139–T207 — UI-Audit Dezember 2026
 
 Die folgenden Testfälle gehören zum UI-Audit ([UI_AUDIT_2026-12.md](UI_AUDIT_2026-12.md)). Sie sind auf Englisch
 geschrieben (Sprachregel in `CLAUDE.md`). Ältere Testfälle, deren Ablauf sich dadurch ändert, tragen die Zeile „Geändert durch“.
