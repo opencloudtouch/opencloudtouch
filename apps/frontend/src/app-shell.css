@@ -25,6 +25,9 @@
 .app-main:focus {
   outline: none;
 } /* programmatic focus target of the skip link only */
+.app-main h1[tabindex="-1"]:focus {
+  outline: none;
+} /* focused by RouteFocus after a page change, never by Tab */
 .app-main--center {
   display: flex;
   padding: var(--space-md);
