@@ -79,6 +79,11 @@ describe("RestoreExecution", () => {
   it.each([
     ["refused", new ApiError("x", { status: 503 }), "Retry"],
     ["lost", new TypeError("Failed to fetch"), "Restore again"],
+    [
+      "second",
+      new ApiError("x", { status: 409, code: "restore_already_running" }),
+      "Restore again",
+    ],
   ])("a %s restore reads its text once: the focus goes to the button", async (_n, error, name) => {
     mockIsPending = true;
     const { default: RestoreExecution } =
@@ -90,6 +95,31 @@ describe("RestoreExecution", () => {
     rerender(<RestoreExecution {...defaultProps} run={defaultProps.run} />);
     expect(screen.getByRole("button", { name })).toHaveFocus();
     expectReadOnce();
+  });
+
+  it("a restore that already runs is no failure: nothing was started, wait (UA-039)", async () => {
+    mockError = new ApiError("raw", { status: 409, code: "restore_already_running" });
+    const { default: RestoreExecution } =
+      await import("../../src/components/wizard/RestoreExecution");
+    render(<RestoreExecution {...defaultProps} />);
+    const box = screen.getByRole("alert");
+    expect(box).toHaveTextContent(/Restore already running/);
+    expect(box).toHaveTextContent(/Nothing new was started/);
+    expect(box).toHaveTextContent(/Wait 15 minutes/);
+    expect(box).toHaveTextContent(/do not cut its power/);
+    expect(box).toHaveClass("wz-status--warning");
+    expect(screen.queryByText(/Restore failed|Outcome unknown/)).toBeNull();
+    expectNoRawText(document, "raw");
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(defaultProps.onPrevious).toHaveBeenCalledTimes(1);
+  });
+
+  it("another conflict is still a failed restore", async () => {
+    mockError = new ApiError("raw", { status: 409, code: "device_unreachable" });
+    const { default: RestoreExecution } =
+      await import("../../src/components/wizard/RestoreExecution");
+    render(<RestoreExecution {...defaultProps} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(/Restore failed/);
   });
 
   it("shows step results when restore completes", async () => {

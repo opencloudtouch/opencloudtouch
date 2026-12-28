@@ -811,6 +811,7 @@
       "lost": "The connection to OCT was lost. The restore may still be running on the speaker.",
       "lostWait": "Wait 15 minutes.",
       "lostCheck": "A complete restore ends when the speaker restarts by itself. Then check whether it is connected and its presets are as expected.",
+      "alreadyRunningTitle": "Restore already running",
       "again": "Restore again",
       "doneTitle": "Restore result",
       "doneFromBackup": "From the backup of {{when}}. Going back does not run anything again.",
@@ -932,6 +933,7 @@
       "stereo_pair_invalid_request": "The stereo pair could not be changed like this. Check the two speakers and the name.",
       "stereo_pair_operation_not_found": "The outcome of this action is unknown. Check the list of stereo pairs.",
       "speaker_not_set_up": "This speaker is not set up for OpenCloudTouch yet. Set it up with the setup wizard first.",
+      "restore_already_running": "This speaker is already being restored. Nothing new was started.",
       "speaker_setting_unsupported": "This speaker cannot do that.",
       "speaker_setting_not_applied": "The speaker did not take the value. The old value stays."
     },
