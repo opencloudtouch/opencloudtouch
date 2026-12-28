@@ -663,11 +663,10 @@ describe("Preset Management Advanced", () => {
       cy.get(".rs-results", { timeout: 10000 }).should("be.visible");
       selectFirstSearchResult();
 
-      // Modal closes, error message appears in page
-      cy.get("dialog.dlg", { timeout: 10000 }).should("not.exist");
-      cy.get('[data-testid="error-message"]', { timeout: 10000 })
-        .scrollIntoView()
-        .should("be.visible");
+      // The dialog stays open and says it; no second error behind it
+      cy.wait("@setPresetFail");
+      cy.get("dialog.dlg").should("be.visible");
+      cy.get('[data-testid="error-message"]').should("not.exist");
     });
 
     it("should handle preset clear failure gracefully", () => {
@@ -704,30 +703,9 @@ describe("Preset Management Advanced", () => {
 
       // Preset should still be visible (not optimistically removed)
       cy.get('[data-testid="preset-play-2"]').should("contain", stationA.name);
-    });
-
-    it("should dismiss error messages", () => {
-      // Trigger error
-      cy.intercept("POST", `/api/presets/set`, {
-        statusCode: 400,
-        body: { detail: "Invalid data" },
-      }).as("setPresetFail");
-
-      cy.get(".pr--empty .pr-main").first().scrollIntoView().should("be.visible").click();
-      cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
-      cy.get(".rs-search").type("BBC");
-      cy.get(".rs-results", { timeout: 10000 }).should("be.visible");
-      selectFirstSearchResult();
-
-      // Modal closes, error message appears in page
-      cy.get("dialog.dlg", { timeout: 10000 }).should("not.exist");
-      cy.get('[data-testid="error-message"]', { timeout: 10000 })
-        .scrollIntoView()
-        .should("be.visible");
 
       // Dismiss error
       cy.get('[data-testid="error-message"] button').click();
-
       cy.get('[data-testid="error-message"]').should("not.exist");
     });
   });
