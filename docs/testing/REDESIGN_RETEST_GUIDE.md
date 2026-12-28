@@ -4770,10 +4770,10 @@ Result: ☐ passed ☐ failed — Note: ______________________________
 
 | | |
 |---|---|
-| **What changed** | While a restore runs, OCT refuses every other change and restart of that speaker: "This speaker is being restored right now. Nothing was changed. Wait about 15 minutes, then try again." While another change runs, OCT refuses a restore: "Another change to this speaker is running right now. The restore was not started." Playing, volume and checks go on as before. |
-| **Old behaviour** | A restart or a setup step in a second tab cut into the running restore; a change that ended during a restore could make its files unwritable. |
+| **What changed** | While a restore runs, OCT refuses every other change and restart of that speaker, also saving and deleting presets: "This speaker is being restored right now. Nothing was changed. Wait about 15 minutes, then try again." While another change runs, and for two minutes after a restart, OCT refuses a restore: "This speaker is being changed or restarted right now. The restore was not started." Playing (also a preset), volume and checks go on as before. |
+| **Old behaviour** | A restart or a setup step in a second tab cut into the running restore; a change that ended during a restore could make its files unwritable; a restore right after a restart broke off when the speaker went down. |
 
-**Before you start:** Use a test speaker with a USB stick and a backup you trust (chapter 2), never your only speaker. If OCT does not refuse a restore in part B, that restore really runs: then do not unplug the speaker, wait 15 minutes, and note "failed".
+**Before you start:** Use a test speaker with a USB stick and a backup you trust (chapter 2), never your only speaker. If OCT does not refuse a restore in part B or C, that restore really runs: then do not unplug the speaker, wait 15 minutes, and note "failed".
 
 **Steps, part A: a restore runs (8 to 9 minutes)**
 1. Open the setup wizard for the test speaker in tab 1, do the steps up to "Backup", and leave the tab open. Do not start the backup.
@@ -4781,8 +4781,9 @@ Result: ☐ passed ☐ failed — Note: ______________________________
 3. In tab 1 start the backup of the wizard.
 4. In tab 1 press "Reboot device" in the header and confirm it.
 5. Open tab 3: gear menu of the speaker > "Restart", confirm it. Then Info > Diagnostics > "Backups on the OCT server" > "Back up now".
-6. In tab 3 change the volume of the speaker. If you have a second speaker, restart that one.
-7. Wait until the speaker has restarted by itself and is connected again. Press "Retry" on the restart page.
+6. In tab 3 open the speaker and save another station on preset 1. Then delete preset 1.
+7. In tab 3 change the volume of the speaker and play a preset. If you have a second speaker, restart that one.
+8. Wait until the speaker has restarted by itself and is connected again. Then restart it on the restart page.
 
 **Steps, part B: another change runs**
 1. Set the speaker up again with the setup wizard and create a server backup of it.
@@ -4791,11 +4792,17 @@ Result: ☐ passed ☐ failed — Note: ______________________________
 4. In tab 2 open the restore wizard, choose the clean restore and confirm it.
 5. Wait until the backup in tab 1 is finished. In tab 2 press "Retry", then "Cancel" in the question.
 
-**Expected**
-- A3 to A5: each one is refused at once with the text about the running restore; no page says "restarting", "done" or "sent", and the speaker does not restart early. A6: both work. A7: the restart is sent and the page waits for the speaker.
-- B3 and B4: refused at once with the text about the other change; the wizard says "Restore not started" and not "failed"; the speaker does not restart, and the backup in tab 1 ends normally. B5: the question opens again, "Cancel" sends nothing.
+**Steps, part C: a restore right after a restart**
+1. Open "Backups on the OCT server" in tab 2 and the restart page of the speaker in tab 1.
+2. Restart the speaker in tab 1. At once, within a few seconds, press "Restore" in tab 2 and confirm it.
+3. Wait until the speaker is back and at least two minutes have passed. Press "Restore" in tab 2 again and confirm it. This restore really runs.
 
-**Automatic:** `tests/integration/test_speaker_lock_api.py` (every route in both directions), `tests/unit/speakerInUse.test.tsx` (every page). None on a speaker yet.
+**Expected**
+- A3 to A5: each one is refused at once with the text about the running restore; no page says "restarting", "done" or "sent", and the speaker does not restart early. A6: both are refused with the same text, no "saved" or "deleted" appears, and the old preset stays in the list and on the button. A7: all work (the restore may delete a preset before you play it). A8: the restart is sent and the page waits for the speaker.
+- B3 and B4: refused at once with the text about the other change; the wizard says "Restore not started" and not "failed"; the speaker does not restart, and the backup in tab 1 ends normally. B5: the question opens again, "Cancel" sends nothing.
+- C2: refused at once with the text that the speaker is being changed or restarted; the speaker restarts only once. C3: the restore runs and the page waits for the restart.
+
+**Automatic:** `tests/integration/test_speaker_lock_api.py` (every route in both directions), `tests/unit/speakerInUse.test.tsx` (every page), `tests/unit/Devices.test.tsx` (presets). None on a speaker yet.
 
 Result: ☐ passed ☐ failed — Note: ______________________________
 
