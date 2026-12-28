@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
+import { busyProps } from "../utils/busy";
 import { Icon } from "./Icon";
 
 export type TransportKey = "PREV_TRACK" | "PLAY_PAUSE" | "NEXT_TRACK" | "SHUFFLE" | "REPEAT";
@@ -15,6 +16,10 @@ interface TransportKeysProps {
   canPlay?: boolean;
   /** The speaker's playback keys do nothing for this source (the source is controlled elsewhere): the three keys stay in place, dashed and aria-disabled. */
   inert: "aux" | "bluetooth" | null;
+  /** Radio plays: without previous and next the note under the keys says why. */
+  radio?: boolean;
+  /** id of the visible text that says why the keys are locked (standby, zone member). */
+  lockedBy?: string;
   disabled: boolean;
   busyKey: TransportKey | null;
   onKey: (key: TransportKey) => void;
@@ -35,6 +40,8 @@ export default function TransportKeys({
   canNext,
   canPlay = true,
   inert,
+  radio = false,
+  lockedBy,
   disabled,
   busyKey,
   onKey,
@@ -42,6 +49,19 @@ export default function TransportKeys({
   repeat = null,
 }: Readonly<TransportKeysProps>) {
   const { t } = useTranslation();
+  const busy = busyKey !== null;
+  const radioNote = radio && !inert && canPlay && !canPrev && !canNext;
+  // The visible reason of a locked key
+  const reason = radioNote ? "dv-radio-hint" : lockedBy;
+
+  /** While a key's command runs all keys ignore clicks, but none is `disabled`: that would drop the focus. */
+  const send = (id: TransportKey) => () => {
+    if (!busy) onKey(id);
+  };
+  const busyState = (id: TransportKey) => ({
+    ...busyProps(busy),
+    "aria-busy": busyKey === id || undefined,
+  });
 
   const key = (
     id: TransportKey,
@@ -55,17 +75,25 @@ export default function TransportKeys({
     <button
       type="button"
       className={`lc-key${primary ? " lc-key--primary" : ""}${inert ? " lc-key--inert" : ""}`}
-      onClick={inert ? undefined : () => onKey(id)}
-      aria-disabled={inert ? true : undefined}
-      disabled={!inert && (unsupported || disabled || busyKey !== null)}
-      aria-busy={busyKey === id || undefined}
+      {...busyState(id)}
+      onClick={inert ? undefined : send(id)}
+      aria-disabled={inert || busy ? true : undefined}
+      disabled={!inert && (unsupported || disabled)}
       aria-label={label}
+      title={label}
       aria-describedby={inert ? "dv-inert-hint" : describedBy}
       data-test={`dv-${id}`}
     >
       {busyKey === id ? <span className="ui-spin">{spinner}</span> : icon}
     </button>
   );
+
+  const modesLocked = !showModes || disabled;
+  const inertReason = inert ? "dv-inert-hint" : reason;
+  const modesReason = modesLocked ? inertReason : undefined;
+  const repeatLabel = t("player.repeat.label", {
+    mode: t(`player.repeat.${repeat ?? "REPEAT_OFF"}`, { defaultValue: repeat }),
+  });
 
   return (
     <div
@@ -80,7 +108,8 @@ export default function TransportKeys({
         Icon.Loader(20),
         t("player.prevTrack"),
         false,
-        !canPrev
+        !canPrev,
+        canPrev && !disabled ? undefined : reason
       )}
       {key(
         "PLAY_PAUSE",
@@ -89,7 +118,7 @@ export default function TransportKeys({
         playing ? t("player.pause") : t("player.play"),
         true,
         !canPlay,
-        canPlay ? undefined : "dv-play-hint"
+        canPlay ? (disabled && lockedBy) || undefined : "dv-play-hint"
       )}
       {key(
         "NEXT_TRACK",
@@ -97,17 +126,20 @@ export default function TransportKeys({
         Icon.Loader(20),
         t("player.nextTrack"),
         false,
-        !canNext
+        !canNext,
+        canNext && !disabled ? undefined : reason
       )}
       <div className="tp-row" data-test="dv-modes">
         <button
           type="button"
           className="tp-key"
-          onClick={() => onKey("SHUFFLE")}
-          disabled={!showModes || shuffle === null || disabled || busyKey !== null}
-          aria-busy={busyKey === "SHUFFLE" || undefined}
+          {...busyState("SHUFFLE")}
+          onClick={send("SHUFFLE")}
+          disabled={modesLocked || shuffle === null}
           aria-pressed={shuffle === "SHUFFLE_ON"}
           aria-label={t("player.shuffle.label")}
+          title={t("player.shuffle.label")}
+          aria-describedby={modesReason}
           data-test="dv-SHUFFLE"
         >
           {busyKey === "SHUFFLE" ? (
@@ -120,12 +152,12 @@ export default function TransportKeys({
           type="button"
           // The name carries the mode; the class gives the on-state its ring and dot.
           className={`tp-key${repeat === null || repeat === "REPEAT_OFF" ? "" : " tp-key--on"}`}
-          onClick={() => onKey("REPEAT")}
-          disabled={!showModes || repeat === null || disabled || busyKey !== null}
-          aria-busy={busyKey === "REPEAT" || undefined}
-          aria-label={t("player.repeat.label", {
-            mode: t(`player.repeat.${repeat ?? "REPEAT_OFF"}`, { defaultValue: repeat }),
-          })}
+          {...busyState("REPEAT")}
+          onClick={send("REPEAT")}
+          disabled={modesLocked || repeat === null}
+          aria-label={repeatLabel}
+          title={repeatLabel}
+          aria-describedby={modesReason}
           data-test="dv-REPEAT"
         >
           {busyKey === "REPEAT" ? (
@@ -144,6 +176,11 @@ export default function TransportKeys({
         <p id="dv-inert-hint" className="dv-keys-note dv-keys-inert" data-test="dv-inert-hint">
           {Icon.Info(16)}
           {t(`device.inert.${inert}`)}
+        </p>
+      )}
+      {radioNote && (
+        <p id="dv-radio-hint" className="dv-keys-note" data-test="dv-radio-hint">
+          {t("device.radioNoSkip")}
         </p>
       )}
       {!canPlay && !inert && (
