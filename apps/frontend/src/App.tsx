@@ -75,6 +75,7 @@ function AppRouter({
     else if (loadingSeconds < 10) loadingMessage = t("common.connectingToServer");
     return (
       <div className="app">
+        <ConnectionBanner />
         <main id="main-content" tabIndex={-1} className="app-main app-main--center">
           <div
             className="app-state"
@@ -104,6 +105,7 @@ function AppRouter({
   if (error) {
     return (
       <div className="app">
+        <ConnectionBanner />
         <main id="main-content" tabIndex={-1} className="app-main app-main--center">
           <div className="app-state" role="alert">
             <div className="app-state-icon" aria-hidden="true">
@@ -158,6 +160,14 @@ function AppRouter({
                   element={<SetupWizard devices={devices} isLoading={false} />}
                 />
 
+                {/* Help, diagnostics and settings: most needed when no speaker was found, so no guard */}
+                <Route path="/settings" element={<Settings />} />
+                <Route path="/diagnostics" element={<Diagnostics />} />
+                <Route path="/recovery/emergency" element={<EmergencyRecovery />} />
+                <Route path="/recovery/backups" element={<ServerBackups />} />
+                <Route path="/about" element={<About />} />
+                <Route path="/licenses" element={<Licenses />} />
+
                 {/* Main App Routes - require devices */}
                 <Route
                   path="/*"
@@ -198,12 +208,6 @@ function AppRouter({
                         <Route path="/alarms" element={<Alarms />} />
                         <Route path="/alarms/new" element={<Alarms />} />
                         <Route path="/alarms/:alarmId" element={<Alarms />} />
-                        <Route path="/settings" element={<Settings />} />
-                        <Route path="/diagnostics" element={<Diagnostics />} />
-                        <Route path="/recovery/emergency" element={<EmergencyRecovery />} />
-                        <Route path="/recovery/backups" element={<ServerBackups />} />
-                        <Route path="/about" element={<About />} />
-                        <Route path="/licenses" element={<Licenses />} />
                         <Route path="*" element={<NotFound />} />
                       </Routes>
                     ) : (
@@ -220,8 +224,10 @@ function AppRouter({
   );
 }
 
+const NO_DEVICES: Device[] = [];
+
 function App() {
-  const { data: devices = [], isLoading, error, refetch } = useDevices();
+  const { data: devices, isLoading, error, refetch } = useDevices();
 
   const routerFutureFlags = {
     future: { v7_startTransition: true, v7_relativeSplatPath: true },
@@ -237,9 +243,10 @@ function App() {
           <ToastProvider>
             <DeviceEventProvider>
               <AppRouter
-                devices={devices}
+                devices={devices ?? NO_DEVICES}
                 isLoading={isLoading}
-                error={error}
+                // A failed refresh keeps the cached list: the open page, wizard or dialog must survive it
+                error={devices === undefined ? error : null}
                 onRetry={() => refetch()}
               />
             </DeviceEventProvider>
