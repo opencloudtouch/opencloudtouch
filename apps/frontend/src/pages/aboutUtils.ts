@@ -16,7 +16,8 @@ export type UpdateState =
 /** True when release `latest` comes after `current`. A pre-release (3.1.0-rc.1) comes before its release. */
 export function isNewerVersion(latest: string, current: string): boolean {
   const parse = (version: string) => {
-    const [core = "", ...pre] = version.replace(/^v/, "").replace(/\+.*$/, "").split("-");
+    const [release = ""] = version.replace(/^v/, "").split("+", 1); // without the build metadata
+    const [core = "", ...pre] = release.split("-");
     return { numbers: core.split(".").map((n) => Number.parseInt(n, 10) || 0), pre: pre.join("-") };
   };
   const a = parse(latest);

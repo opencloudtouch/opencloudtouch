@@ -484,7 +484,7 @@ describe("media server list", () => {
       ...extra,
     });
   const onOpen = vi.fn();
-  const show = (props: Partial<React.ComponentProps<typeof DlnaServerList>> = {}) =>
+  const renderList = (props: Partial<React.ComponentProps<typeof DlnaServerList>> = {}) =>
     render(
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -503,7 +503,7 @@ describe("media server list", () => {
   it("shows the progress in the button, how long it takes, and sends one request (UA-009, UA-048, UA-182)", async () => {
     answer([nas()]);
     const enable = vi.spyOn(dlnaApi, "enableNativeServer").mockReturnValue(new Promise(() => {}));
-    show();
+    renderList();
     const button = await screen.findByRole("button", { name: "Set up Nas" });
     expect(button).toHaveClass("btn-outline"); // UA-117
     await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
@@ -520,7 +520,7 @@ describe("media server list", () => {
     answer([nas()]);
     let done: (s: dlnaApi.NativeServer) => void = () => {};
     vi.spyOn(dlnaApi, "enableNativeServer").mockReturnValue(new Promise((r) => (done = r)));
-    const { unmount } = show();
+    const { unmount } = renderList();
     await userEvent.click(await screen.findByRole("button", { name: "Set up Nas" }));
     unmount();
     await act(async () => done(nas("ready")));
@@ -530,7 +530,7 @@ describe("media server list", () => {
   it("leads a speaker that is not set up to its setup (UA-083)", async () => {
     answer([nas()], { speaker_has_account: false });
     const onLeave = vi.fn();
-    show({ onLeave });
+    renderList({ onLeave });
     const link = await screen.findByRole("link", { name: "Start setup" });
     expect(link).toHaveAttribute("href", "/setup-wizard?deviceId=AB%20CD&mode=setup");
     await userEvent.click(link);
@@ -542,7 +542,7 @@ describe("media server list", () => {
     vi.spyOn(dlnaApi, "getSearchSettings").mockResolvedValue([
       { server_id: "n", hidden: true } as dlnaApi.DlnaSearchSetting,
     ]);
-    show();
+    renderList();
     const link = await screen.findByRole("link", { name: "Show in settings" });
     expect(link).toHaveClass("ui-link");
     // Link of the router answers the click itself: the browser does not load the page
@@ -551,7 +551,7 @@ describe("media server list", () => {
 
   it("has an icon and Rescan when there is no server, and keeps the focus (UA-066, UA-126)", async () => {
     const list = answer([]);
-    const { container } = show();
+    const { container } = renderList();
     const text = await screen.findByText("No media servers found");
     expect(text.closest(".ui-state")!.querySelector("svg")).not.toBeNull();
     list.mockReturnValue(new Promise(() => {}));
@@ -562,7 +562,7 @@ describe("media server list", () => {
 
   it("gives the focus back to the server the user came from (UA-019)", async () => {
     answer([nas("ready")]);
-    show({ focusServerId: "n" });
+    renderList({ focusServerId: "n" });
     expect(await screen.findByRole("button", { name: "Open Nas" })).toHaveFocus();
   });
 

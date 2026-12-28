@@ -171,6 +171,7 @@ export default function VolumeSlider({
     const finalVal = calcValue(e.clientX);
     applyValueDOM(finalVal);
     onVolumeChangeRef.current(finalVal);
+    inputRef.current?.focus({ preventScroll: true }); // the arrow keys go on from here
   };
 
   // The system took the gesture over (scrolling, a system swipe, the palm): as if it had not happened
@@ -222,7 +223,6 @@ export default function VolumeSlider({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerCancel}
-        onClick={() => inputRef.current?.focus({ preventScroll: true })}
       >
         <input
           ref={inputRef}

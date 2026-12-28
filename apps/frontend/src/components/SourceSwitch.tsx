@@ -88,9 +88,8 @@ export default function SourceSwitch({
   };
 
   return (
-    <div
+    <fieldset
       className="si-b"
-      role="group"
       aria-label={t("device.sourceChoose")}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setMoved(null);
@@ -134,6 +133,6 @@ export default function SourceSwitch({
           </button>
         );
       })}
-    </div>
+    </fieldset>
   );
 }

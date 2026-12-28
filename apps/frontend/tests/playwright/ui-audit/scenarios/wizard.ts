@@ -42,8 +42,8 @@ const DIAGNOSE = "GET /api/diagnostics/devices/*";
  * sideways to the button, and it stays there: end the slide first. It cannot simply be waited for:
  * framer-motion starts it at the app's clock, which is ahead of the browser's after an advance().
  */
-const next = async (ctx: Ctx) => {
-  await click(".wizard-btn-next")(ctx);
+const goOn = (button: string) => async (ctx: Ctx) => {
+  await click(button)(ctx);
   for (let i = 0; i < 4; i++) {
     await ctx.page.waitForTimeout(80);
     await ctx.page.evaluate(() => {
@@ -52,6 +52,7 @@ const next = async (ctx: Ctx) => {
     });
   }
 };
+const next = goOn(".wizard-btn-next");
 
 const USB = "GET /api/setup/instructions/*";
 const PORTS = api("check-ports");
@@ -488,8 +489,7 @@ const setup = group(
       next,
       click(".hosts-modify-btn"),
       next,
-      click(".wizard-btn-skip"),
-      async ({ page }) => page.waitForTimeout(700),
+      goOn(".wizard-btn-skip"),
       verify
     ),
     ready: all(sees(".verification-results"), sees(".verification-failed")),
