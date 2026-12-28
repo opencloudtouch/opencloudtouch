@@ -63,10 +63,16 @@ export function useZoneBuilder() {
     });
   };
 
-  const cancelEdit = useCallback(() => {
+  const closeEdit = useCallback(() => {
     setEditingZone(null);
     setSelectedDevices([]);
   }, []);
+
+  /** Not while an update runs: its requests are on the way, and a failed one continues in this edit. */
+  const updating = operationLoading && dissolvingZone === null;
+  const cancelEdit = () => {
+    if (!updating) closeEdit();
+  };
 
   /** Sends only the differences: master first, then the members to remove, then those to add. */
   const updateZone = useCallback(
@@ -102,12 +108,12 @@ export function useZoneBuilder() {
           await addMembers(masterId, toAdd);
           sent = true;
         }
-        cancelEdit();
+        closeEdit();
         if (sent) showToast(t("multiroom.zoneUpdated"), "success");
       } catch (err) {
         if (sent) {
           // Stay in the edit with what is true now, so a second try sends only the rest
-          setEditingZone(current);
+          setEditingZone((open) => (open?.master_id === zone.master_id ? current : open));
           showToast(t(partialKey(current.master_id !== zone.master_id, removed)), "error");
           void refetch();
         } else {
@@ -122,7 +128,7 @@ export function useZoneBuilder() {
       getZoneName,
       setZoneName,
       removeZoneName,
-      cancelEdit,
+      closeEdit,
       refetch,
       showToast,
       t,
@@ -181,6 +187,7 @@ export function useZoneBuilder() {
     refetch,
     selectedDevices,
     editingZone,
+    updating,
     operationLoading,
     dissolvingZone,
     handleDeviceToggle,

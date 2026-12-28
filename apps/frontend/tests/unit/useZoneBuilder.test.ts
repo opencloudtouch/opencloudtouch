@@ -245,6 +245,54 @@ describe("useZoneBuilder", () => {
       expect(calls()).toEqual([["add", "A", ["D"]]]);
     });
 
+    /** Update of zone A (C leaves, D joins) whose last request is still open. */
+    const updating = () => {
+      let fail = (_: Error) => {};
+      mockAddMembers.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
+      const { result } = renderHook(() => useZoneBuilder());
+      act(() => result.current.handleEditZone(ZONE));
+      act(() => {
+        result.current.handleDeviceToggle("C");
+        result.current.handleDeviceToggle("D");
+      });
+      let sent: Promise<void>;
+      act(() => void (sent = result.current.handleCreateZone()));
+      return {
+        result,
+        fail: () =>
+          act(async () => {
+            fail(new Error("boom"));
+            await sent;
+          }),
+      };
+    };
+
+    it("Cancel does nothing while the update runs, so the next zone is not built from the old one", async () => {
+      const { result, fail } = updating();
+      act(() => result.current.cancelEdit());
+      expect(result.current.editingZone?.master_id).toBe("A");
+      expect(result.current.selectedDevices).toEqual(["A", "B", "D"]);
+      await fail();
+      expect(result.current.editingZone?.members.map((m) => m.device_id)).toEqual(["A", "B"]);
+
+      act(() => result.current.cancelEdit());
+      act(() => {
+        result.current.handleDeviceToggle("D");
+        result.current.handleDeviceToggle("E");
+      });
+      vi.clearAllMocks();
+      await act(() => result.current.handleCreateZone());
+      expect(calls()).toEqual([]);
+      expect(mockCreateZone).toHaveBeenCalledWith("D", ["E"]);
+    });
+
+    it("a failed update does not replace the edit of another zone", async () => {
+      const { result, fail } = updating();
+      act(() => result.current.handleEditZone({ ...ZONE, master_id: "X" }));
+      await fail();
+      expect(result.current.editingZone?.master_id).toBe("X");
+    });
+
     it("names the known cause when nothing was changed", async () => {
       mockChangeMaster.mockRejectedValueOnce(
         new ApiError("x", { status: 503, code: "device_unreachable" })
