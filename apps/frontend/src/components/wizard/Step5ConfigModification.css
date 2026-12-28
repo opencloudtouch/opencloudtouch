@@ -101,6 +101,9 @@
   display: flex;
   justify-content: center;
   color: var(--color-text-secondary);
+}
+/* only the icon turns: the row is as wide as the card, turned it would lie over the field and the button */
+.config-change-arrow svg {
   transform: rotate(90deg);
 }
 @media (min-width: 601px) {
@@ -108,7 +111,7 @@
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     gap: 12px;
   }
-  .config-change-arrow {
+  .config-change-arrow svg {
     transform: none;
   }
 }

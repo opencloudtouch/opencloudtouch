@@ -72,6 +72,16 @@ test.describe("the buttons of a step keep their text (UA audit, measured)", () =
       });
 });
 
+test("the address and its button can be clicked on every width", async ({ page }) => {
+  await open(page, SETUP(5));
+  for (const width of [320, 479, 480, 568, 600, 601, 768]) {
+    await page.setViewportSize({ width, height: 800 });
+    // trial: checks that nothing lies over the middle of the control, without the click
+    await page.locator("#oct-url").click({ trial: true, timeout: 2000 });
+    await page.locator(".config-modify-btn").click({ trial: true, timeout: 2000 });
+  }
+});
+
 test("Tab moves through the action bar in the order it is seen", async ({ page }) => {
   for (const width of [320, 1280]) {
     await open(page, SETUP(7), { width });

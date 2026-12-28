@@ -762,13 +762,20 @@
   gap: 12px;
   margin-top: 12px;
 }
-.wz-status-actions .btn {
-  max-width: 100%;
+.wz-status-actions .btn,
+.wz-status-body > .btn {
+  width: 100%;
 }
 .wz-status-body > .btn {
-  align-self: flex-start;
-  max-width: 100%;
   margin-top: 12px;
+}
+@media (min-width: 601px) {
+  .wz-status-actions .btn,
+  .wz-status-body > .btn {
+    align-self: flex-start;
+    width: auto;
+    max-width: 100%;
+  }
 }
 
 a.device-icon {
