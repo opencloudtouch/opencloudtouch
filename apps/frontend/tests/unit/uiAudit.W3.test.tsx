@@ -225,8 +225,10 @@ describe("restore: the outcome is stated, never assumed", () => {
     await start();
     expect(await screen.findByText("Restore already running")).toBeInTheDocument();
     expectReadOnce();
-    expect(button("Reboot device")).toBeDisabled();
+    expect(button("Reboot device")).toHaveAttribute("aria-disabled", "true");
     expect(button("Reboot device")).toHaveAccessibleDescription(/this step/);
+    await press(button("Reboot device"));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
 
     await press(button("Restore again"));
     const dialog = screen.getByRole("alertdialog");
