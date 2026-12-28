@@ -29,7 +29,7 @@
 /* the card: follows the finger (--ds-x), vertical scrolling stays with the browser */
 .ds-card {
   min-width: 0;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   translate: var(--ds-x, 0px) 0;
 }
 .ds-card[data-settle] {
@@ -61,8 +61,11 @@
     background var(--motion-base) var(--ease-out),
     border-color var(--motion-base) var(--ease-out);
 }
-.ds-arrow:hover:not(:disabled) {
+.ds-arrow:hover:not([aria-disabled="true"]) {
   background: var(--bg-tertiary);
+}
+.ds-arrow[aria-disabled="true"] {
+  color: var(--color-disabled-fg);
 }
 .ds-arrow--prev {
   grid-area: prev;

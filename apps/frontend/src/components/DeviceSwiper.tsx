@@ -27,11 +27,12 @@ interface DeviceSwiperProps {
    dense  : count * min px fits           -> targets shrink to width/count (min..44 px wide, 44 px high), the visible dot shrinks with them
    window : even min px per dot does not fit -> only the dots around the current device are shown (current one centred,
             the outer dots on a side with more devices are small); every shown dot keeps >= min px
-   min is 44 px on phones (<= 600 px: every shown dot is a full 44x44 touch target) and 24 px above (WCAG 2.2 SC 2.5.8).
+   min is 44 px on phones, tablets and every touch screen (each shown dot is a full 44x44 target) and 24 px for a mouse on a
+   desktop (WCAG 2.2 SC 2.5.8).
    The arrows (44 px) always reach every device, so no function depends on a small target. */
 const DOT_FULL = 44;
 const DOT_MIN = 24;
-const PHONE_QUERY = "(max-width: 600px)";
+const TOUCH_QUERY = "(max-width: 1023px), (pointer: coarse)";
 
 type DotDensity = "full" | "dense" | "window";
 
@@ -107,14 +108,14 @@ export default function DeviceSwiper({
   const dotsRef = useRef<HTMLFieldSetElement>(null);
   const [dotsWidth, setDotsWidth] = useState(0);
 
-  // phones (<= 600 px) need 44 px per dot; kept in state so the render stays pure
-  const [phone, setPhone] = useState(
-    () => typeof window.matchMedia === "function" && window.matchMedia(PHONE_QUERY).matches
+  // touch screens need 44 px per dot; kept in state so the render stays pure
+  const [touch, setTouch] = useState(
+    () => typeof window.matchMedia === "function" && window.matchMedia(TOUCH_QUERY).matches
   );
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
-    const query = window.matchMedia(PHONE_QUERY);
-    const update = () => setPhone(query.matches);
+    const query = window.matchMedia(TOUCH_QUERY);
+    const update = () => setTouch(query.matches);
     update();
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
@@ -155,8 +156,32 @@ export default function DeviceSwiper({
   const threshold = () =>
     Math.min(SWIPE_DIST_MAX, (swipeRef.current.card?.clientWidth || 320) * SWIPE_DIST_FRAC);
 
+  /** The card slides back to its place (does nothing with reduced motion: it never moved). */
+  const settleCard = (card: HTMLElement) => {
+    if (reduce) return;
+    card.dataset.settle = "";
+    card.style.setProperty("--ds-x", "0px");
+    window.setTimeout(() => {
+      delete card.dataset.settle;
+    }, 260);
+  };
+  /** Ends a running swipe without a switch. */
+  const cancelSwipe = () => {
+    const s = swipeRef.current;
+    s.ok = false;
+    if (!s.card || s.lock !== "x") return;
+    s.lock = "";
+    delete s.card.dataset.dragging;
+    cue(0, false);
+    settleCard(s.card);
+  };
+
   const onPointerDownCapture = (e: React.PointerEvent<HTMLElement>) => {
     const s = swipeRef.current;
+    if (!e.isPrimary) {
+      cancelSwipe(); // a second finger is a pinch: it must never switch the speaker
+      return;
+    }
     s.card = e.currentTarget;
     s.lock = "";
     s.dx = 0;
@@ -198,12 +223,8 @@ export default function DeviceSwiper({
     if (can && (Math.abs(dx) >= threshold() || flick)) {
       setDragDirection(dir);
       onIndexChange(currentIndex + dir);
-    } else if (!reduce) {
-      card.dataset.settle = "";
-      card.style.setProperty("--ds-x", "0px");
-      window.setTimeout(() => {
-        delete card.dataset.settle;
-      }, 260);
+    } else {
+      settleCard(card);
     }
     window.setTimeout(() => {
       s.moved = false;
@@ -230,6 +251,27 @@ export default function DeviceSwiper({
     io.observe(el);
     return () => io.disconnect();
   }, []);
+
+  // A toast appears below the stuck bar, not on its arrows (Toast.css adds the offset to the header).
+  // The connection notice between header and page moves the bar down: measured again when <main> resizes.
+  useEffect(() => {
+    const bar = barRef.current;
+    const main = bar?.closest("main");
+    // On short and on wide screens the bar scrolls away with the page
+    if (!stuck || !bar || !main || getComputedStyle(bar).position !== "sticky") return;
+    const root = document.documentElement;
+    const update = () => {
+      const header = parseFloat(getComputedStyle(root).getPropertyValue("--header-h")) || 0;
+      const below = Math.max(0, bar.getBoundingClientRect().bottom - header);
+      root.style.setProperty("--toast-offset", `${below}px`);
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(main);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--toast-offset");
+    };
+  }, [stuck]);
 
   const goToPrevious = () => {
     if (currentIndex > 0) {
@@ -269,7 +311,7 @@ export default function DeviceSwiper({
     }),
   };
 
-  const { density, visible, pitch } = getDotLayout(count, dotsWidth, phone ? DOT_FULL : DOT_MIN);
+  const { density, visible, pitch } = getDotLayout(count, dotsWidth, touch ? DOT_FULL : DOT_MIN);
   const start =
     density === "window"
       ? Math.min(Math.max(currentIndex - Math.floor(visible / 2), 0), count - visible)
@@ -289,8 +331,10 @@ export default function DeviceSwiper({
         <button
           className="ds-arrow ds-arrow--prev"
           onClick={goToPrevious}
-          disabled={currentIndex === 0}
+          // aria-disabled: the pressed arrow keeps the focus at the end of the row
+          aria-disabled={currentIndex === 0 || undefined}
           aria-label={t("player.prevDevice")}
+          title={t("player.prevDevice")}
           data-test="device-prev"
         >
           {Icon.ChevronLeft(24)}
@@ -323,20 +367,23 @@ export default function DeviceSwiper({
               />
             );
           })}
-          {density === "window" && (
-            <output className="visually-hidden">
-              {t("a11y.deviceCounter", { current: currentIndex + 1, total: count })}
-            </output>
-          )}
         </fieldset>
+        <output className="visually-hidden" data-test="device-shown">
+          {t("player.deviceShown", {
+            name: devices[currentIndex]?.name ?? "",
+            current: currentIndex + 1,
+            total: count,
+          })}
+        </output>
         <span className="ds-bar-name" aria-hidden="true">
           {devices[currentIndex]?.name} · {currentIndex + 1}/{count}
         </span>
         <button
           className="ds-arrow ds-arrow--next"
           onClick={goToNext}
-          disabled={currentIndex === devices.length - 1}
+          aria-disabled={currentIndex === devices.length - 1 || undefined}
           aria-label={t("player.nextDevice")}
+          title={t("player.nextDevice")}
           data-test="device-next"
         >
           {Icon.ChevronRight(24)}

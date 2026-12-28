@@ -47,7 +47,12 @@ vi.mock("framer-motion", () => ({
 /** Simulates one touch swipe: pointer down on `target`, a pan to `dx`, then release with the given velocity (px/s). */
 function swipeTouch(dx: number, velocityX = 0, target?: Element, dy = 0) {
   const card = target ?? document.body;
-  handlers.onPointerDownCapture!({ currentTarget: card, target: card, pointerType: "touch" });
+  handlers.onPointerDownCapture!({
+    currentTarget: card,
+    target: card,
+    pointerType: "touch",
+    isPrimary: true,
+  });
   const info = { offset: { x: dx, y: dy }, velocity: { x: velocityX, y: 0 } };
   handlers.onPan!({} as PointerEvent, info);
   handlers.onPanEnd!({} as PointerEvent, info);
@@ -116,7 +121,7 @@ describe("DeviceSwiper Component", () => {
     );
 
     const prevButton = screen.getByLabelText("Previous device");
-    expect(prevButton).toBeDisabled();
+    expect(prevButton).toHaveAttribute("aria-disabled", "true");
   });
 
   it("disables next arrow at last device", () => {
@@ -127,7 +132,7 @@ describe("DeviceSwiper Component", () => {
     );
 
     const nextButton = screen.getByLabelText("Next device");
-    expect(nextButton).toBeDisabled();
+    expect(nextButton).toHaveAttribute("aria-disabled", "true");
   });
 
   it("calls onIndexChange with previous index when previous arrow clicked", () => {
@@ -221,8 +226,8 @@ describe("DeviceSwiper Component", () => {
     const prevButton = screen.getByLabelText("Previous device");
     const nextButton = screen.getByLabelText("Next device");
 
-    expect(prevButton).toBeDisabled();
-    expect(nextButton).toBeDisabled();
+    expect(prevButton).toHaveAttribute("aria-disabled", "true");
+    expect(nextButton).toHaveAttribute("aria-disabled", "true");
   });
 
   const renderAt = (index: number) =>
@@ -293,10 +298,35 @@ describe("DeviceSwiper Component", () => {
       currentTarget: document.body,
       target: document.body,
       pointerType: "mouse",
+      isPrimary: true,
     });
     const info = { offset: { x: -200, y: 0 }, velocity: { x: -900, y: 0 } };
     handlers.onPan!({} as PointerEvent, info);
     handlers.onPanEnd!({} as PointerEvent, info);
+    expect(mockOnIndexChange).not.toHaveBeenCalled();
+  });
+
+  it("a second finger (pinch zoom) ends the swipe without a switch (UA-006)", () => {
+    renderAt(1);
+    const card = document.createElement("div");
+    const down = { currentTarget: card, target: card, pointerType: "touch" };
+    const info = { offset: { x: -200, y: 0 }, velocity: { x: -900, y: 0 } };
+    handlers.onPointerDownCapture!({ ...down, isPrimary: true });
+    handlers.onPan!({} as PointerEvent, info);
+    handlers.onPointerDownCapture!({ ...down, isPrimary: false });
+    handlers.onPan!({} as PointerEvent, info);
+    handlers.onPanEnd!({} as PointerEvent, info);
+    expect(card.style.getPropertyValue("--ds-x")).toBe("0px");
+    expect(mockOnIndexChange).not.toHaveBeenCalled();
+  });
+
+  it("names the shown speaker, and the arrow at the end keeps the focus (UA-064)", () => {
+    renderAt(2);
+    expect(screen.getByRole("status")).toHaveTextContent("Schlafzimmer, device 3 of 3");
+    const next = screen.getByRole("button", { name: "Next device" });
+    next.focus();
+    fireEvent.click(next);
+    expect(next).toHaveFocus();
     expect(mockOnIndexChange).not.toHaveBeenCalled();
   });
 
@@ -351,7 +381,7 @@ describe("DeviceSwiper dots and leaving card", () => {
     const dots = within(group).getAllByRole("button");
     expect(dots).toHaveLength(7); // floor(184 / 24)
     expect(dots.filter((d) => d.getAttribute("aria-current") === "true")).toHaveLength(1);
-    expect(within(group).getByRole("status")).toHaveTextContent("Device 7 of 12");
+    expect(screen.getByRole("status")).toHaveTextContent("Device 7, device 7 of 12");
   });
 
   it("keeps all dots (dense, no window) when 24px per dot fits", () => {
@@ -363,7 +393,6 @@ describe("DeviceSwiper dots and leaving card", () => {
     );
     const group = screen.getByRole("group", { name: "Device selection" });
     expect(within(group).getAllByRole("button")).toHaveLength(12);
-    expect(within(group).queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("hides the leaving card from assistive technology and makes it inert", () => {
