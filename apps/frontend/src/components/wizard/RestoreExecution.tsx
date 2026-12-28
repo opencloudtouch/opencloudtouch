@@ -1,6 +1,7 @@
 /**
  * RestoreExecution - Step-by-step restore progress view
- * The result is kept in the wizard memory: coming back from the check shows it and does not start the restore again.
+ * Only shows the restore: the wizard page sends it when the user confirms, so nothing that happens to this step
+ * (a new address, a remount, coming back from the check) can start another one.
  * The speaker's restart often happens before "Continue": what is seen here goes to the check step (plan W7).
  */
 import { useTranslation } from "react-i18next";
@@ -8,27 +9,27 @@ import WizardStep from "./WizardStep";
 import "./RestoreSteps.css";
 import { translateStepLabel, translateStepMessage } from "../../utils/restoreMessages";
 import { useFocusHandover } from "../../hooks/useFocusHandover";
-import { useExecuteRestore } from "../../hooks/useRestore";
-import {
-  getRestoreRun,
-  type RestoreWizardRequest,
-  type RestoreStepResponse,
-  type BackupSetResponse,
+import type {
+  RestoreWizardResponse,
+  RestoreStepResponse,
+  BackupSetResponse,
 } from "../../api/restore";
-import { useEffect, useRef, useState, type ReactElement } from "react";
-import { isApiErrorInstance } from "../../api/types";
-import { busyProps } from "../../utils/busy";
-import { recordedResult } from "../../utils/restoreRun";
+import { useEffect, useRef, type ReactElement } from "react";
 import { Icon } from "./Icon";
-import { userErrorMessage } from "../../utils/errorMessages";
+import { isUnanswered, userErrorMessage } from "../../utils/errorMessages";
 import { useWizardState } from "../../hooks/useWizardState";
 import { useDeviceEventContext } from "../../contexts/DeviceEventContext";
 import { isOfflineConnection } from "../../hooks/useDeviceEvents";
 import { formatBackupDate } from "../../utils/backupDate";
 
 interface RestoreExecutionProps {
-  readonly deviceIp: string;
   readonly deviceId: string;
+  /** The restore the user confirmed: its answer, or the error of the request. */
+  readonly run: Readonly<{
+    data?: RestoreWizardResponse;
+    isPending: boolean;
+    error: Error | null;
+  }>;
   readonly restoreType: "backup" | "clean";
   readonly backupSet: BackupSetResponse | null;
   readonly onComplete: (steps: RestoreStepResponse[]) => void;
@@ -45,17 +46,9 @@ const STATUS_ICONS: Record<string, ReactElement> = {
   failed: Icon.CircleX(20),
 };
 
-/** What this page keeps of a restore: its own answer, or what the log of the server says about it. */
-type Result = { success: boolean; steps: RestoreStepResponse[] };
-
-/** No answer of OCT itself: the request broke off, or a proxy in front gave up. OCT may still be restoring. */
-const isLost = (error: Error | null) =>
-  error !== null &&
-  (!isApiErrorInstance(error) || (!error.code && [502, 504].includes(error.status)));
-
 export default function RestoreExecution({
-  deviceIp,
   deviceId,
+  run: { data, isPending, error },
   restoreType,
   backupSet,
   onComplete,
@@ -63,14 +56,7 @@ export default function RestoreExecution({
   onRetry,
 }: Readonly<RestoreExecutionProps>) {
   const { t, i18n } = useTranslation();
-  const { mutate: restore, data: runData, isPending, error } = useExecuteRestore();
-  const [savedData, setSavedData] = useWizardState<Result | null>("restore:result", null);
-  const [earlierRun] = useWizardState<string | null>("restoreLog:earlier", null);
-  // Looking into the log of the server after a lost connection
-  const [checking, setChecking] = useState(false);
-  const [checked, setChecked] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
-  const data: Result | null = runData ?? savedData;
   const { subscribe } = useDeviceEventContext();
   const [, setRestart] = useWizardState<"none" | "gone" | "back">("restore:restart", "none");
 
@@ -84,33 +70,13 @@ export default function RestoreExecution({
     [deviceId, subscribe, setRestart]
   );
 
-  useEffect(() => {
-    if (savedData) return; // finished before: the user came back from the check
-    const request: RestoreWizardRequest = {
-      device_ip: deviceIp,
-      device_id: deviceId,
-      restore_type: restoreType,
-      backup_set: backupSet
-        ? {
-            device_id: backupSet.device_id,
-            backup_date: backupSet.backup_date,
-            files: backupSet.files.map((f) => ({
-              file_path: f.file_path,
-              volume_type: f.volume_type,
-            })),
-          }
-        : null,
-      skip_snapshot: false,
-    };
-    restore(request, { onSuccess: setSavedData });
-  }, [deviceIp, deviceId, restoreType, backupSet, restore, savedData, setSavedData]);
-
   // A finished restore shows its result; going back to it does not run anything again
   const finished = Boolean(data?.success) && !isPending;
-  const lost = !data && !isPending && isLost(error);
+  // No answer of OCT: it may still be restoring. Nothing is sent again by itself, and the restart stays locked.
+  const lost = !data && !isPending && isUnanswered(error);
   let phase = "running";
   if (data) phase = data.success ? "done" : "failed";
-  else if (lost) phase = checked ? "noResult" : "lost";
+  else if (lost) phase = "lost";
   else if (error) phase = "refused";
   useFocusHandover(
     boxRef,
@@ -118,21 +84,9 @@ export default function RestoreExecution({
     phase === "done" ? ".wizard-btn-next" : ".restore-execution__result"
   );
 
-  const checkState = async () => {
-    if (checking) return;
-    setChecking(true);
-    try {
-      setSavedData(recordedResult(await getRestoreRun(deviceId), earlierRun));
-    } catch (err) {
-      console.warn("[RestoreExecution] the log cannot be read:", err);
-    }
-    setChecked(true);
-    setChecking(false);
-  };
-
   const retryButton = onRetry && (
     <button className="btn btn-outline" onClick={onRetry}>
-      {Icon.Rotate(16)} {t("common.retry")}
+      {Icon.Rotate(16)} {lost ? t("restore.execution.again") : t("common.retry")}
     </button>
   );
   const numbers = new Intl.NumberFormat(i18n.language, {
@@ -147,10 +101,10 @@ export default function RestoreExecution({
     <WizardStep
       title={finished ? t("restore.execution.doneTitle") : t("restore.execution.title")}
       onPrevious={isPending ? undefined : onPrevious}
-      previousDisabledReason={lost ? t("restore.execution.backLocked") : undefined}
       onNext={data?.success ? () => onComplete(data.steps) : undefined}
       isNextDisabled={!data?.success}
-      busy={isPending || lost}
+      busy={isPending}
+      speakerBusy={lost}
       nextLabel={t("restore.execution.continue")}
     >
       {isPending && (
@@ -177,18 +131,13 @@ export default function RestoreExecution({
               {Icon.Alert()}
             </span>
             <div className="wz-status-body">
-              <strong className="wz-status-title">{t("restore.verification.unknownTitle")}</strong>
-              <p>{checked ? t("restore.execution.noResultYet") : t("restore.execution.lost")}</p>
-              <button
-                className="btn btn-outline"
-                {...busyProps(checking)}
-                onClick={() => void checkState()}
-              >
-                {checking && <span className="spinner-small" aria-hidden="true" />}
-                {checking
-                  ? t("setup.wizard.step8.btnCheckingAgain")
-                  : t("restore.execution.checkState")}
-              </button>
+              <strong className="wz-status-title">{t("restore.execution.unknownTitle")}</strong>
+              <p>{t("restore.execution.lost")}</p>
+              <p>
+                {t("restore.execution.lostWait")} {t("restore.execution.running_warning")}
+              </p>
+              <p>{t("restore.execution.lostCheck")}</p>
+              {retryButton}
             </div>
           </div>
         )}

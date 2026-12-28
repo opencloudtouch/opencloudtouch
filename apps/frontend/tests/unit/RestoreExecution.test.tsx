@@ -5,21 +5,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent, act } from "@testing-library/react";
 import React from "react";
 import { ApiError } from "../../src/api/types";
+import type { RestoreWizardResponse } from "../../src/api/restore";
 import { expectNoRawText } from "./helpers/translatedError";
 
-const mockRestore = vi.fn();
 let mockRestoreData: unknown = null;
 let mockIsPending = false;
 let mockError: Error | null = null;
-
-vi.mock("../../src/hooks/useRestore", () => ({
-  useExecuteRestore: () => ({
-    mutate: mockRestore,
-    data: mockRestoreData,
-    isPending: mockIsPending,
-    error: mockError,
-  }),
-}));
 
 let connectionCallback: ((data: { connection_state: string }) => void) | null = null;
 vi.mock("../../src/contexts/DeviceEventContext", () => ({
@@ -42,8 +33,15 @@ vi.mock("framer-motion", () => ({
 
 describe("RestoreExecution", () => {
   const defaultProps = {
-    deviceIp: "192.168.1.100",
     deviceId: "ABC123",
+    // the state of the request the wizard page sent
+    get run() {
+      return {
+        data: (mockRestoreData ?? undefined) as RestoreWizardResponse | undefined,
+        isPending: mockIsPending,
+        error: mockError,
+      };
+    },
     restoreType: "clean" as const,
     backupSet: null,
     onComplete: vi.fn(),
@@ -56,22 +54,6 @@ describe("RestoreExecution", () => {
     mockRestoreData = null;
     mockIsPending = false;
     mockError = null;
-  });
-
-  it("triggers restore on mount", async () => {
-    const { default: RestoreExecution } =
-      await import("../../src/components/wizard/RestoreExecution");
-    render(<RestoreExecution {...defaultProps} />);
-    expect(mockRestore).toHaveBeenCalledWith(
-      expect.objectContaining({
-        device_ip: "192.168.1.100",
-        device_id: "ABC123",
-        restore_type: "clean",
-        backup_set: null,
-        skip_snapshot: false,
-      }),
-      expect.objectContaining({ onSuccess: expect.any(Function) })
-    );
   });
 
   it("shows loading state during restore", async () => {
@@ -235,46 +217,21 @@ describe("RestoreExecution", () => {
     expect(reportBusy).toHaveBeenLastCalledWith(false);
   });
 
-  it("going back from the check shows the finished restore and does not start it again (plan W8)", async () => {
-    const result = {
-      success: true,
-      total_duration_seconds: 8.3,
-      steps: [
-        {
-          name: "config",
-          status: "completed",
-          message: "Done",
-          error: null,
-          duration_seconds: 8.3,
-        },
-      ],
-    };
-    // The mutation reports its result through the onSuccess option, as TanStack Query does
-    mockRestore.mockImplementationOnce((_request, options?: { onSuccess?: (r: unknown) => void }) =>
-      options?.onSuccess?.(result)
-    );
+  it("coming back from the check shows the finished restore as it was left (plan W8)", async () => {
+    const steps = [
+      { name: "config", status: "completed", message: "Done", error: null, duration_seconds: 8.3 },
+    ];
+    mockRestoreData = { success: true, total_duration_seconds: 8.3, steps };
     const onComplete = vi.fn();
-    const { WizardMemoryContext } = await import("../../src/hooks/useWizardState");
     const { default: RestoreExecution } =
       await import("../../src/components/wizard/RestoreExecution");
-    const memory = new Map<string, unknown>();
-    const ui = (
-      <WizardMemoryContext value={memory}>
-        <RestoreExecution {...defaultProps} onComplete={onComplete} />
-      </WizardMemoryContext>
-    );
-    const first = render(ui);
-    first.unmount();
-
-    // A fresh mount (the user came back from the check) has no mutation data of its own
-    render(ui);
-    expect(mockRestore).toHaveBeenCalledTimes(1);
-    // the result as it was left, with the log open and a promise that nothing runs again
+    render(<RestoreExecution {...defaultProps} onComplete={onComplete} />).unmount();
+    render(<RestoreExecution {...defaultProps} onComplete={onComplete} />);
     expect(screen.getByText("Restore complete")).toBeInTheDocument();
     expect(screen.getByText(/Going back does not run anything again/)).toBeInTheDocument();
     expect(screen.getByText("Log (1)").closest("details")).toHaveAttribute("open");
     fireEvent.click(screen.getByRole("button", { name: /continue/i }));
-    expect(onComplete).toHaveBeenCalledWith(result.steps);
+    expect(onComplete).toHaveBeenCalledWith(steps);
   });
 
   it("records the speaker's restart seen during the restore for the check step (plan W7)", async () => {

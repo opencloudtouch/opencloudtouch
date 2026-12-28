@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ReactElement } from "react";
+import { StrictMode, type ReactElement } from "react";
 import { MemoryRouter } from "react-router";
 import SetupWizard from "../../src/pages/SetupWizard";
 import type { Device } from "../../src/api/devices";
@@ -170,56 +170,102 @@ describe("restore: the outcome is stated, never assumed", () => {
     await press(button("Restore"));
     await press(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Restore" }));
   };
-  const entry = (event: string, timestamp = "2026-12-28T10:00:00Z") => ({
-    device_id: DEVICE.device_id,
-    category: "restore_operation",
-    event,
-    timestamp,
-  });
-  const reboot = () => button("Reboot device");
+  const lost = () => screen.findByText("Outcome unknown");
 
   it("a lost connection is no failure: the restore may still run (UA-025)", async () => {
-    const earlier = entry("started", "2026-12-01T10:00:00Z");
-    vi.mocked(restoreApi.getRestoreRun).mockResolvedValue([earlier, entry("reboot:completed")]);
     vi.mocked(restoreApi.executeRestore).mockRejectedValue(new TypeError("Failed to fetch"));
     await start();
-    expect(await screen.findByText("Outcome not confirmed")).toBeInTheDocument();
-    expect(screen.getByText(/may still be running/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
-    // no second restore and no restart into the running one
-    expect(button("Back")).toHaveAttribute("aria-disabled", "true");
-    expect(reboot()).toBeDisabled();
+    const reads = vi.mocked(restoreApi.getRestoreRun).mock.calls.length;
+    const box = (await lost()).closest(".wz-status");
+    expect(box).toHaveTextContent(/may still be running on the speaker/);
+    // how long to wait, and how to see that it is over
+    expect(box).toHaveTextContent(/Wait 15 minutes/);
+    expect(box).toHaveTextContent(/do not cut its power/);
+    expect(box).toHaveTextContent(/restarts by itself/);
+    expect(screen.queryByText("Restore complete")).toBeNull();
+    // the log is no proof of this restore: nothing reads it for the outcome
+    expect(restoreApi.getRestoreRun).toHaveBeenCalledTimes(reads);
+    // the restart of the speaker stays locked with its reason
+    expect(button("Reboot device")).toBeDisabled();
+    expect(button("Reboot device")).toHaveAccessibleDescription(/this step/);
+  });
 
-    // the last run in the log is the one from before: still no result
-    await press(button("Check state"));
-    expect(screen.getByText(/There is no result yet/)).toBeInTheDocument();
-
-    vi.mocked(restoreApi.getRestoreRun).mockResolvedValue([
-      earlier,
-      entry("started"),
-      entry("presets:completed"),
-      entry("reboot:completed"),
-    ]);
-    const check = button("Check state");
-    check.focus();
-    await press(check);
-    expect(screen.getByText("Restore result")).toBeInTheDocument();
-    expect(button("Continue")).toHaveFocus();
-    expect(reboot()).toBeEnabled();
+  it("after a lost connection Back leaves the step and sends nothing", async () => {
+    vi.mocked(restoreApi.executeRestore).mockRejectedValue(new TypeError("Load failed"));
+    await start();
+    await lost();
+    await press(button("Back"));
+    expect(screen.getByRole("radio", { name: /Clean restore/ })).toBeInTheDocument();
     expect(restoreApi.executeRestore).toHaveBeenCalledTimes(1);
   });
 
-  it("the log can also say that it failed", async () => {
+  it("after a lost connection Restore again asks the question of UA-001 first", async () => {
     vi.mocked(restoreApi.executeRestore).mockRejectedValue(new TypeError("Load failed"));
     await start();
-    vi.mocked(restoreApi.getRestoreRun).mockResolvedValue([
-      entry("started"),
-      entry("presets:completed"),
-      entry("hosts:failed"),
-    ]);
-    await press(await screen.findByRole("button", { name: "Check state" }));
-    expect(screen.getByText("Restore incomplete")).toBeInTheDocument();
-    expect(screen.getByText(/shows what was not restored/)).toBeInTheDocument();
+    await lost();
+    await press(button("Restore again"));
+    const dialog = screen.getByRole("alertdialog");
+    expect(dialog).toHaveTextContent(/All presets on the speaker are deleted/);
+    expect(restoreApi.executeRestore).toHaveBeenCalledTimes(1);
+    await press(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(restoreApi.executeRestore).toHaveBeenCalledTimes(1);
+    expect(button("Reboot device")).toBeDisabled();
+    await press(button("Restore again"));
+    await press(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Restore" }));
+    expect(restoreApi.executeRestore).toHaveBeenCalledTimes(2);
+  });
+
+  describe("one confirmation sends one restore, whatever changes around it", () => {
+    const client = new QueryClient();
+    const page = (devices: Device[]) => (
+      <StrictMode>
+        <QueryClientProvider client={client}>
+          <MemoryRouter>
+            <SetupWizard devices={devices} />
+          </MemoryRouter>
+        </QueryClientProvider>
+      </StrictMode>
+    );
+    const open = async () => {
+      params = new URLSearchParams(`deviceId=${DEVICE.device_id}&mode=restore`);
+      const view = render(page([DEVICE]));
+      await press(button("Restore"));
+      await press(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Restore" }));
+      return view;
+    };
+    const refetches = async (rerender: (ui: ReactElement) => void) => {
+      await act(async () => rerender(page([{ ...DEVICE }]))); // the same speaker, read again
+      await act(async () => rerender(page([{ ...DEVICE, ip: "192.0.2.99" }]))); // a new address
+      await act(async () => rerender(page([]))); // the list was empty for a moment
+      await act(async () => rerender(page([{ ...DEVICE, ip: "192.0.2.99" }])));
+    };
+
+    it.each([
+      ["running", () => new Promise<never>(() => undefined), "Restore in progress..."],
+      ["lost", () => Promise.reject(new TypeError("Failed to fetch")), "Outcome unknown"],
+      [
+        "finished",
+        () => Promise.resolve({ success: true, steps: [] } as never),
+        "Restore complete",
+      ],
+    ])("%s", async (_name, answer, shown) => {
+      vi.mocked(restoreApi.executeRestore).mockImplementation(answer);
+      const { rerender } = await open();
+      expect(await screen.findByText(shown)).toBeInTheDocument();
+      await refetches(rerender);
+      expect(screen.getByText(shown)).toBeInTheDocument();
+      expect(restoreApi.executeRestore).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(restoreApi.executeRestore).mock.calls[0]?.[0].device_ip).toBe(DEVICE.ip);
+    });
+
+    it("another speaker in the address starts at the choice, not in the restore of the first", async () => {
+      const other = { ...DEVICE, device_id: "DDEEFF445566", name: "Kitchen", ip: "192.0.2.20" };
+      const { rerender } = await open();
+      params = new URLSearchParams(`deviceId=${other.device_id}&mode=restore`);
+      await act(async () => rerender(page([DEVICE, other])));
+      expect(screen.getByRole("radio", { name: /Clean restore/ })).toBeInTheDocument();
+      expect(restoreApi.executeRestore).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("a refused restore gives the reason, and Retry asks again (UA-076, UA-105)", async () => {
@@ -442,7 +488,7 @@ describe("texts of the wizards", () => {
       "setup.wizard.step8.btnRunFullVerify",
       "setup.wizard.step8.btnReboot",
       "restore.verification.manual_confirm",
-      "restore.execution.checkState",
+      "restore.execution.again",
     ];
     for (const name of ["en", "de"]) {
       const all = new Map(own(name));

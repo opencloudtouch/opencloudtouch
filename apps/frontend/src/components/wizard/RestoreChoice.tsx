@@ -8,15 +8,14 @@ import { useTranslation } from "react-i18next";
 import WizardStep from "./WizardStep";
 import RadioRows from "./RadioRows";
 import { getRestoreRun, type RestoreRunEntry } from "../../api/restore";
-import { useWizardState } from "../../hooks/useWizardState";
-import { currentRun } from "../../utils/restoreRun";
 
 const OUTCOMES = ["succeeded", "failed", "outcome_unknown"] as const;
 type LastRun = { result: (typeof OUTCOMES)[number] | "interrupted"; timestamp: string };
 
 /** The outcome of the newest run: its last outcome entry, or "interrupted" if it has none. */
 function lastRun(entries: RestoreRunEntry[]): LastRun | null {
-  const run = currentRun(entries);
+  const start = entries.map((e) => e.event).lastIndexOf("started");
+  const run = start >= 0 ? entries.slice(start) : entries;
   const outcome = [...run].reverse().find((e) => (OUTCOMES as readonly string[]).includes(e.event));
   const last = outcome ?? run.at(-1);
   if (!last) return null;
@@ -44,23 +43,19 @@ export default function RestoreChoice({
   const { t, i18n } = useTranslation();
   const [choice, setChoice] = useState<"clean" | "backup">("clean");
   const [last, setLast] = useState<LastRun | null>(null);
-  // The run that was there before this restore: RestoreExecution must not take its result for its own
-  const [, setEarlierRun] = useWizardState<string | null>("restoreLog:earlier", null);
 
   useEffect(() => {
     if (!deviceId) return;
     let cancelled = false;
     getRestoreRun(deviceId)
       .then((entries) => {
-        if (cancelled) return;
-        setLast(lastRun(entries));
-        setEarlierRun(currentRun(entries)[0]?.timestamp ?? null);
+        if (!cancelled) setLast(lastRun(entries));
       })
       .catch(() => undefined); // only a hint: no run shown when the log cannot be read
     return () => {
       cancelled = true;
     };
-  }, [deviceId, setEarlierRun]);
+  }, [deviceId]);
 
   return (
     <WizardStep

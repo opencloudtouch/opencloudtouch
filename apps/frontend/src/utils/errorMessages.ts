@@ -94,6 +94,14 @@ function extractRawMessage(error: unknown): string {
 }
 
 /**
+ * No answer of OCT itself: the request broke off, or a proxy in front of OCT gave up. The action may still be running,
+ * so its outcome is unknown, not failed.
+ */
+export const isUnanswered = (error: unknown): boolean =>
+  Boolean(error) &&
+  (!isApiErrorInstance(error) || (!error.code && [502, 504].includes(error.status)));
+
+/**
  * Translated message for ANY error shown to the user. Never returns raw server or exception text:
  * coded API errors are translated by their `code`, everything else by pattern or the generic
  * `errors.unknown` message. The technical detail only goes to the console.
