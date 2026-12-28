@@ -242,3 +242,22 @@ describe("state colours", () => {
     );
   });
 });
+
+describe("type and shape", () => {
+  it("font sizes come from the scale, also in the font shorthand (UA-159)", () => {
+    expect(offenders(/(?<![\w-])font(?:-size)?:[^;]*\d(?:px|r?em)[^;]*;/)).toEqual([]);
+    expect(offenders(/(?<![\w-])font:[^;]*\binherit;/).filter((hit) => /\d/.test(hit))).toEqual([]);
+    expect(offenders(/(?<![\w-])font(?:-family)?:[^;]*monospace/)).toEqual([]);
+  });
+
+  it("no numeric weights and no text forced to capitals (UA-160)", () => {
+    expect(offenders(/font-weight: (?:\d+|bold|normal);/)).toEqual([]);
+    expect(offenders(/text-transform: uppercase/)).toEqual([]);
+  });
+
+  it("radii are sm, md, lg or pill; px only for bars up to 3 px (UA-163)", () => {
+    expect(
+      offenders(/border-radius:[^;]*;/).filter((hit) => /(?:[4-9]|\d\d+)px/.test(hit))
+    ).toEqual([]);
+  });
+});

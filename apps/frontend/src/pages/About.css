@@ -71,7 +71,7 @@
 .ab-sk-title {
   width: 40%;
   height: 28px;
-  border-radius: 6px;
+  border-radius: var(--border-radius-sm);
 }
 .ab-sk-card {
   box-sizing: border-box;
@@ -85,7 +85,7 @@
 }
 .ab-sk-line {
   height: 18px;
-  border-radius: 6px;
+  border-radius: var(--border-radius-sm);
 }
 .ab-supporters {
   display: flex;

@@ -108,7 +108,7 @@
 .pr-artist {
   min-width: 0;
   color: var(--color-text-secondary);
-  font-weight: normal;
+  font-weight: var(--font-weight-normal);
   overflow: hidden;
   text-overflow: ellipsis;
 }

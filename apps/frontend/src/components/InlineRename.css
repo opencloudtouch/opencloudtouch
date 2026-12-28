@@ -30,7 +30,7 @@
   padding: 0 6px;
   border-radius: var(--border-radius-sm);
   color: var(--color-text-primary);
-  font-size: var(--rename-fs, 22px);
+  font-size: var(--rename-fs, var(--fs-h2));
   font-weight: var(--font-weight-bold);
   line-height: 1.2;
   transition: background var(--motion-base);

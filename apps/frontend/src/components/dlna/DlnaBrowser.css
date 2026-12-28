@@ -144,15 +144,13 @@ button.dlb-crumb:hover {
   color: var(--color-text-secondary);
   font-size: var(--fs-xs);
   font-weight: var(--font-weight-medium);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 .dlb-cover {
   width: 40px;
   height: 40px;
   flex: none;
   align-self: center;
-  border-radius: 4px;
+  border-radius: var(--border-radius-sm);
   object-fit: cover;
 }
 /* No art: the note (track) or folder icon takes the art's 40 px column, spans the height of

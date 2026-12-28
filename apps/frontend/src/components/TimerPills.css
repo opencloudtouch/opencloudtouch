@@ -182,7 +182,7 @@
   background: var(--color-bg-dark);
   color: var(--color-text-primary);
   font-size: var(--fs-lg);
-  font-weight: 600;
+  font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

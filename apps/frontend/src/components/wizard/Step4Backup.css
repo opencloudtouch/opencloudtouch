@@ -182,8 +182,8 @@
   white-space: nowrap;
   background: var(--color-bg-darker);
   border: 1px solid var(--border-color);
-  border-radius: 4px;
-  font: 13px var(--font-mono);
+  border-radius: var(--border-radius-sm);
+  font: var(--fs-small) var(--font-mono);
   color: var(--color-text-secondary);
 }
 .backup-summary {

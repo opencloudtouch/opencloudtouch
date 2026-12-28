@@ -158,8 +158,8 @@
   padding: 2px 6px;
   background: var(--surface-color);
   border: 1px solid var(--border-color);
-  border-radius: 4px;
-  font: 0.9em var(--font-mono);
+  border-radius: var(--border-radius-sm);
+  font: var(--fs-md) var(--font-mono);
 }
 
 /* platform header: title / label / select. Phone = stacked, select full width, never beyond the card. */

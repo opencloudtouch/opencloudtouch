@@ -34,8 +34,6 @@
   margin: 0 0 2px;
   font-size: var(--fs-small);
   font-weight: var(--font-weight-bold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--color-text-secondary);
 }
 
@@ -70,21 +68,21 @@
 }
 .hosts-domain-name {
   min-width: 0;
-  font: 14px/1.4 var(--font-mono);
+  font: var(--fs-md)/1.4 var(--font-mono);
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
 .hosts-domain-badge {
+  /* look of .ui-badge--warning */
   grid-column: 2;
   justify-self: start;
-  padding: 3px var(--space-sm);
-  border-radius: 4px;
-  background: var(--warning-color);
-  color: var(--color-bg-dark);
+  padding: 2px var(--space-sm);
+  border: 1px solid rgba(var(--warning-rgb), 0.5);
+  border-radius: var(--border-radius-pill);
+  background: rgba(var(--warning-rgb), 0.1);
+  color: var(--warning-color);
   font-size: var(--fs-xs);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-weight: var(--font-weight-medium);
 }
 @media (min-width: 601px) {
   .hosts-domain-item {
@@ -134,8 +132,8 @@
   padding: var(--space-sm) 10px;
   background: var(--surface-color);
   border: 1px solid var(--border-color);
-  border-radius: 4px;
-  font: 13px/1.6 var(--font-mono);
+  border-radius: var(--border-radius-sm);
+  font: var(--fs-small)/1.6 var(--font-mono);
   color: var(--text-primary);
 }
 .hosts-detail-value {

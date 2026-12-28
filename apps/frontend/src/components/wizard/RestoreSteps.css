@@ -155,7 +155,7 @@
   grid-area: duration;
   min-width: 6ch;
   padding-top: 3px;
-  font: 13px/1.4 var(--font-mono);
+  font: var(--fs-small)/1.4 var(--font-mono);
   font-variant-numeric: tabular-nums;
   text-align: right;
   color: var(--color-text-secondary);
@@ -382,6 +382,6 @@
 }
 .restore-execution__warning {
   margin: var(--space-sm) 0 0;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   color: var(--color-text-primary, inherit);
 }

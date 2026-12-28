@@ -72,7 +72,9 @@
 }
 .config-validation-error .error-details {
   margin: 0;
-  font: 14px/1.6 inherit;
+  font-family: inherit;
+  font-size: var(--fs-md);
+  line-height: 1.6;
   color: var(--text-primary);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -140,14 +142,12 @@
   margin-bottom: 2px;
   font-size: var(--fs-xs);
   font-weight: var(--font-weight-bold);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--color-text-secondary);
 }
 .config-change-from code,
 .config-change-to code {
   display: block;
-  font: 14px/1.5 var(--font-mono);
+  font: var(--fs-md)/1.5 var(--font-mono);
   overflow-wrap: anywhere;
 }
 .config-change-from code {
@@ -215,8 +215,8 @@
   padding: 6px var(--space-sm);
   background: var(--surface-color);
   border: 1px solid var(--border-color);
-  border-radius: 4px;
-  font: 13px/1.5 var(--font-mono);
+  border-radius: var(--border-radius-sm);
+  font: var(--fs-small)/1.5 var(--font-mono);
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
@@ -241,7 +241,7 @@
   background: var(--color-bg-darker);
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius-sm);
-  font: 13px/1.6 var(--font-mono);
+  font: var(--fs-small)/1.6 var(--font-mono);
   color: var(--color-success);
 }
 .config-diff code {

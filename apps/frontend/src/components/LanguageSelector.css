@@ -30,7 +30,6 @@
 }
 .lang-code {
   font-family: var(--font-mono);
-  letter-spacing: 0.02em;
 }
 .lang-dropdown {
   position: absolute;

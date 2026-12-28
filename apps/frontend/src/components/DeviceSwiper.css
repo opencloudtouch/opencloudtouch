@@ -173,12 +173,12 @@
   .ds-viewport::before {
     left: calc(4px - var(--space-md));
     border-right: 0;
-    border-radius: 6px 0 0 6px;
+    border-radius: var(--border-radius-sm) 0 0 var(--border-radius-sm);
   }
   .ds-viewport::after {
     right: calc(4px - var(--space-md));
     border-left: 0;
-    border-radius: 0 6px 6px 0;
+    border-radius: 0 var(--border-radius-sm) var(--border-radius-sm) 0;
   }
   .ds[data-prev] .ds-viewport::before,
   .ds[data-next] .ds-viewport::after {

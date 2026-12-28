@@ -58,14 +58,14 @@
   border-radius: var(--border-radius-pill);
   color: var(--color-text-secondary);
   font-size: var(--fs-small);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 .al-chip[aria-pressed="true"],
 .al-chip[data-on="true"] {
   background: var(--color-accent);
   border-color: var(--color-accent);
   color: var(--color-text-primary);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 /* weekday toggle: a round button, state by fill and aria-pressed */
 .al-chip--btn {
@@ -93,12 +93,12 @@
   border-radius: var(--border-radius-pill);
   background: none;
   color: var(--color-text-primary);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 .al-dur[aria-pressed="true"] {
   border: 2px solid var(--primary-color);
   background: rgba(var(--primary-rgb), 0.14);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .al-switch {
@@ -198,7 +198,7 @@
 }
 .al-time {
   font-size: var(--fs-h1);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
 }
 .al-body {
@@ -351,7 +351,7 @@
   background: none;
   font: inherit;
   font-size: var(--fs-md);
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   color: var(--primary-text);
   cursor: pointer;
 }
@@ -408,7 +408,7 @@
 .al-sum-k {
   flex: 0 1 auto;
   font-size: var(--fs-md);
-  font-weight: 600;
+  font-weight: var(--font-weight-bold);
 }
 .al-sum-v {
   flex: 1 1 0;
@@ -468,7 +468,7 @@
   flex-direction: column;
 }
 .al-option-name {
-  font-weight: 600;
+  font-weight: var(--font-weight-bold);
   overflow-wrap: anywhere;
 }
 /* radio drawn round like the checkbox, no OS widget */
@@ -587,5 +587,5 @@
 }
 .al-confirm-title {
   margin: 0;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }

@@ -520,7 +520,7 @@
   align-items: center;
   justify-content: center;
   background: var(--bg-tertiary);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 .pn-slot-name {
   display: flex;
@@ -528,7 +528,7 @@
   min-width: 0;
 }
 .pn-slot-name span:first-child {
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

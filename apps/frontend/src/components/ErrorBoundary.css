@@ -52,7 +52,7 @@
   overflow: auto;
   border-top: 1px solid var(--border-color);
   background: var(--color-bg-darker);
-  font: 13px/1.5 var(--font-mono);
+  font: var(--fs-small)/1.5 var(--font-mono);
   color: var(--text-primary);
   white-space: pre-wrap;
   overflow-wrap: anywhere;

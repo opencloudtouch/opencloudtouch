@@ -71,7 +71,7 @@
   border: 0;
   color: inherit;
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;

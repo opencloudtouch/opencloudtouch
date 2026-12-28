@@ -22,7 +22,7 @@
   width: 18px;
   height: 18px;
   border-width: 1px;
-  border-radius: 4px;
+  border-radius: var(--border-radius-sm);
   font-size: var(--fs-2xs);
   background: transparent;
 }
