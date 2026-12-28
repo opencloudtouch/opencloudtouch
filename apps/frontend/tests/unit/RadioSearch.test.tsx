@@ -120,7 +120,9 @@ describe("RadioSearch Component", () => {
     expect(bar.firstElementChild).toHaveClass("rs-src");
     const ctx = bar.querySelector(".rs-ctx")!;
     expect(ctx.firstElementChild).toHaveClass("rs-sub");
-    expect(ctx.lastElementChild).toHaveClass("ls-field");
+    // the visible label sits between them
+    expect(ctx.lastElementChild!.firstElementChild).toHaveTextContent("Search term");
+    expect(ctx.lastElementChild!.lastElementChild).toHaveClass("ls-field");
     fireEvent.click(container.querySelector('[data-test="manual-stream-mode"]')!);
     expect(bar.firstElementChild).toHaveClass("rs-src");
     expect(bar.querySelector(".rs-ctx [data-test='manual-stream-url']")).not.toBeNull();
@@ -375,13 +377,13 @@ describe("RadioSearch Component", () => {
 
     await waitFor(
       () => {
-        expect(screen.getByText("Station search failed. Please try again.")).toBeInTheDocument();
+        expect(screen.getByText(i18next.t("presets.searchUnavailable"))).toBeInTheDocument();
       },
       { timeout: 700 }
     );
   });
 
-  it("shows the translated reason when the search endpoint answers with a problem document", async () => {
+  it("says that the station directory does not answer instead of a gateway error", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(
@@ -407,7 +409,9 @@ describe("RadioSearch Component", () => {
 
     await waitFor(
       () => {
-        expect(document.querySelector(".search-error")).toHaveTextContent("Service unavailable");
+        expect(document.querySelector(".search-error")).toHaveTextContent(
+          i18next.t("presets.searchUnavailable")
+        );
       },
       { timeout: 700 }
     );
@@ -964,9 +968,8 @@ describe("RadioSearch Component", () => {
 
       search("test");
 
-      const row = (await screen.findByText("Loading...", {}, { timeout: 1500 })).closest("div");
-      expect(row).toHaveAttribute("role", "status");
-      expect(row).toHaveAttribute("aria-live", "polite");
+      const row = (await screen.findByText("Loading...", {}, { timeout: 1500 })).closest("output");
+      expect(row?.querySelectorAll(".wz-spinner")).toHaveLength(1);
       resolveNext(okPage(makePage(10, 10, false)));
       expect(await screen.findByText("Station 19")).toBeInTheDocument();
       expect(screen.queryByText("Loading...")).not.toBeInTheDocument();

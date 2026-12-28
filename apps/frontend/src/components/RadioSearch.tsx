@@ -1,10 +1,12 @@
 import {
   type Dispatch,
   type ReactElement,
+  type RefObject,
   type SetStateAction,
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -16,6 +18,9 @@ import { getErrorMessage, parseApiError } from "../api/types";
 import { getAvatarColor, getStationInitials } from "../utils/stationAvatar";
 import StationDetail, { type StationDetailData } from "./StationDetail";
 import ConfirmDialog from "./ConfirmDialog";
+import EmptyNotice from "./EmptyNotice";
+import Loading from "./Loading";
+import LoadError from "./LoadError";
 import Modal from "./Modal";
 import DlnaPane from "./dlna/DlnaPane";
 import { PlayingBadge, type PlayMark } from "./dlna/DlnaBrowser";
@@ -122,6 +127,7 @@ export function SlotPicker({
           type="button"
           className="btn btn-ghost btn-icon dlg-close"
           aria-label={t("common.cancel")}
+          title={t("common.cancel")}
           onClick={onCancel}
         >
           {Icon.X(22)}
@@ -299,6 +305,7 @@ function isValidHttpUrl(value: string): boolean {
 }
 
 const RESULTS_PER_PAGE = 10;
+const SEARCH_MIN_LENGTH = 2;
 
 const SEARCH_TYPES: { value: SearchType }[] = [
   { value: "name" },
@@ -346,8 +353,12 @@ type StationPage =
   | { ok: true; stations: RadioStation[]; hasMore: boolean }
   | { ok: false; message: string | null };
 
+/** The provider or the way to it is down: the answer of the gateway says nothing to a user. */
+const PROVIDER_DOWN = new Set([502, 503, 504]);
+
 /** Fetches one page of search results; a failed response yields the user-facing API error message, if any. */
 async function fetchStationPage(
+  t: TFunction,
   searchQuery: string,
   type: SearchType,
   provider: RadioProviderType,
@@ -363,6 +374,9 @@ async function fetchStationPage(
     // Parse standardized error response (RFC 7807)
     const apiError = await parseApiError(response);
     console.error("Radio search failed:", apiError || response);
+    if (PROVIDER_DOWN.has(response.status)) {
+      return { ok: false, message: t("presets.searchUnavailable") };
+    }
     return { ok: false, message: apiError ? getErrorMessage(apiError) : null };
   }
 
@@ -370,14 +384,16 @@ async function fetchStationPage(
   return { ok: true, stations: normalizeStations(data), hasMore: data?.has_more === true };
 }
 
+type Tail<T extends unknown[]> = T extends [unknown, ...infer R] ? R : never;
+
 /** One page for the list: a failure yields its message; null when a newer search aborted it. */
 async function loadPage(
   t: TFunction,
   label: string,
-  ...args: Parameters<typeof fetchStationPage>
+  ...args: Tail<Parameters<typeof fetchStationPage>>
 ): Promise<StationPage | null> {
   try {
-    const page = await fetchStationPage(...args);
+    const page = await fetchStationPage(t, ...args);
     return page.ok ? page : { ok: false, message: page.message ?? t("presets.searchFailed") };
   } catch (err) {
     if (isAbortError(err)) return null;
@@ -491,7 +507,7 @@ function SourceSwitch({
 }: Readonly<SourceSwitchProps>) {
   const { t } = useTranslation();
   const groupId = useId();
-  const canSearch = query.trim().length >= 2;
+  const canSearch = query.trim().length >= SEARCH_MIN_LENGTH;
   const current: SourceValue = searchMode === "provider" ? radioProvider : searchMode;
   const options: SourceOption[] = [
     ...PROVIDERS.map((p) => ({
@@ -586,16 +602,14 @@ function SearchTypeTabs({ searchType, onChange }: Readonly<SearchTypeTabsProps>)
 }
 
 interface SearchResultsProps {
-  readonly error: string | null;
-  readonly loading: boolean;
-  readonly results: RadioStation[];
-  readonly query: string;
-  readonly hasMore: boolean;
-  readonly loadingMore: boolean;
-  readonly pageError: string | null;
+  readonly search: StationSearch;
   readonly savedStation?: ExistingPreset | null;
-  readonly onOpenDetail: (stationUuid: string) => void;
-  readonly onLoadMore: () => void;
+  /** `top`: how far the list was scrolled, for the way back. */
+  readonly onOpenDetail: (stationUuid: string, top: number) => void;
+  /** The row whose detail was just closed: it takes the focus once, at the old scroll position. */
+  readonly returnToRef: RefObject<ReturnRow | null>;
+  /** Jumps behind the list; absent when nothing follows it. */
+  readonly onSkip?: () => void;
   /** Play mode: each row gets a Play button; the name opens the optional detail view. */
   readonly onPlay?: (station: RadioStation) => void;
   /** Every row's save button: into the slot of the preset mode, or into a picked slot. */
@@ -605,6 +619,11 @@ interface SearchResultsProps {
   /** A save runs: the save buttons are locked. */
   readonly saving?: boolean;
   readonly playMark?: PlayMark;
+}
+
+interface ReturnRow {
+  uuid: string;
+  top: number;
 }
 
 /** True for the result the edited preset was saved from: same uuid or same stream URL, never by name alone. */
@@ -620,16 +639,11 @@ const scrollIntoList = (el: HTMLButtonElement | null) => el?.scrollIntoView({ bl
 
 /** Scrollable result list with loading, error and empty states. */
 function SearchResults({
-  error,
-  loading,
-  results,
-  query,
-  hasMore,
-  loadingMore,
-  pageError,
+  search,
   savedStation,
   onOpenDetail,
-  onLoadMore,
+  returnToRef,
+  onSkip,
   onPlay,
   onSave,
   saveLabel,
@@ -637,18 +651,36 @@ function SearchResults({
   playMark,
 }: Readonly<SearchResultsProps>) {
   const { t } = useTranslation();
+  const { error, loading, results, query, answered, hasMore, loadingMore, pageError } = search;
+  const onLoadMore = search.handleLoadMore;
   const listRef = useRef<HTMLElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
   // A failed page stops the auto-load: the retry button below loads it on demand.
   const autoLoad = hasMore && !loadingMore && !pageError;
   const savedUuid = results.find((s) => isSavedStation(s, savedStation))?.stationuuid;
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    const back = returnToRef.current;
+    if (!list || !back) return;
+    returnToRef.current = null;
+    list.scrollTop = back.top;
+    const rows = [...list.querySelectorAll<HTMLElement>(".rs-open")];
+    const row = rows.find((el) => el.dataset.uuid === back.uuid);
+    (row ?? list).focus({ preventScroll: true });
+    row?.scrollIntoView({ block: "nearest" });
+  }, [returnToRef]);
+  // The retry button leaves with its error: keep the focus in the list.
+  const retry = (load: () => void | Promise<void>) => () => {
+    listRef.current?.focus({ preventScroll: true });
+    void load();
+  };
   useEffect(() => {
     const el = sentinelRef.current;
     // shortcut: browsers without IntersectionObserver get no further pages, add a fallback if one is supported
     if (!el || !autoLoad || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver(
       (entries) => {
-        if (entries.some((e) => e.isIntersecting)) onLoadMore();
+        if (entries.some((e) => e.isIntersecting)) void onLoadMore();
       },
       { root: listRef.current, rootMargin: "200px" }
     );
@@ -663,143 +695,155 @@ function SearchResults({
       tabIndex={0} // NOSONAR(S6845): scrollable region must be keyboard-focusable (WCAG 2.1.1)
       aria-label={t("presets.searchResults")}
     >
+      {/* Always mounted, so that a screen reader hears the number when the answer arrives. */}
+      <output className="visually-hidden">
+        {answered && !loading && t("presets.searchCount", { count: results.length })}
+      </output>
+      {onSkip && results.length > 0 && (
+        <a
+          className="ui-link rs-skip"
+          href="#rs-after"
+          onClick={(e) => {
+            e.preventDefault();
+            onSkip();
+          }}
+        >
+          {t("presets.searchSkip")}
+        </a>
+      )}
       {error && (
-        <div className="wz-status wz-status--error" role="alert">
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.CircleX(20)}
-          </span>
-          <div className="wz-status-body">
-            <p className="search-error">{error}</p>
-          </div>
+        <div className="search-error">
+          <LoadError variant="inline" message={error} onRetry={retry(search.retry)} />
         </div>
       )}
       {loading && (
-        <output className="rs-note">
-          <span className="spinner-small rs-spinner" aria-hidden="true" />
-          {t("presets.searchLoading")}
-        </output>
+        <div className="rs-note">
+          <Loading label={t("presets.searchLoading")} />
+        </div>
       )}
-      {!loading && !error && results.length === 0 && !query.trim() && (
+      {!loading && !error && query.trim().length < SEARCH_MIN_LENGTH && (
         <div className="rs-note rs-note--hint">
           {Icon.Search(20)}
           <span>{t("presets.searchHint")}</span>
         </div>
       )}
-      {!loading && !error && results.length === 0 && query && (
-        <output className="rs-note">{t("presets.searchEmpty")}</output>
+      {answered && !loading && results.length === 0 && (
+        <div className="rs-note rs-note--state">
+          <EmptyNotice
+            plain
+            icon={Icon.Search(32)}
+            text={t("presets.searchEmpty")}
+            action={
+              <button type="button" className="btn btn-outline" onClick={search.clearInput}>
+                {t("presets.searchClear")}
+              </button>
+            }
+          />
+        </div>
       )}
-      {results.map((station) => {
-        const face = (
-          <>
-            <div className="rs-logo">
-              {station.favicon ? (
-                <img
-                  src={station.favicon}
-                  alt=""
-                  className="rs-favicon"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).style.display = "none";
-                    const parent = (e.target as HTMLImageElement).parentElement;
-                    if (parent) {
-                      const fb = parent.querySelector(".rs-avatar") as HTMLElement;
-                      if (fb) fb.style.display = "flex";
-                    }
+      <ul className="rs-list">
+        {results.map((station) => {
+          const face = (
+            <>
+              <div className="rs-logo">
+                {station.favicon ? (
+                  <img
+                    src={station.favicon}
+                    alt=""
+                    className="rs-favicon"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).style.display = "none";
+                      const parent = (e.target as HTMLImageElement).parentElement;
+                      if (parent) {
+                        const fb = parent.querySelector(".rs-avatar") as HTMLElement;
+                        if (fb) fb.style.display = "flex";
+                      }
+                    }}
+                  />
+                ) : null}
+                <span
+                  className="rs-avatar"
+                  style={{
+                    backgroundColor: getAvatarColor(station.name),
+                    display: station.favicon ? "none" : "flex",
                   }}
-                />
-              ) : null}
-              <span
-                className="rs-avatar"
-                style={{
-                  backgroundColor: getAvatarColor(station.name),
-                  display: station.favicon ? "none" : "flex",
-                }}
-              >
-                {getStationInitials(station.name)}
-              </span>
-            </div>
-            <div className="rs-info">
-              <div className="rs-name" title={station.name}>
-                {station.name}
-              </div>
-              {playMark?.id === station.stationuuid && <PlayingBadge state={playMark.state} />}
-              {/* cut off with an ellipsis: the tooltip holds the whole name and country */}
-              <div className="rs-country" title={station.country || undefined}>
-                {station.country}
-              </div>
-            </div>
-          </>
-        );
-        const starting = playMark?.state === "starting";
-        const mark = playMark?.id === station.stationuuid ? playMark.state : undefined;
-        const saved = station.stationuuid === savedUuid;
-        const save = saveLabel(station.name);
-        return (
-          <div key={station.stationuuid} className="rs-item rs-item--play" data-play={mark}>
-            <button
-              type="button"
-              className="rs-open"
-              aria-current={saved ? "true" : undefined}
-              ref={saved ? scrollIntoList : undefined}
-              onClick={() => onOpenDetail(station.stationuuid)}
-            >
-              {face}
-            </button>
-            <span className="dlb-acts">
-              {onPlay && (
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm rs-act-play"
-                  aria-label={t("browse.playLabel", { title: station.name })}
-                  title={t("browse.playLabel", { title: station.name })}
-                  aria-busy={mark === "starting" || undefined}
-                  // The started button stays focusable (aria-disabled): the focus remains on it.
-                  aria-disabled={mark === "starting" || undefined}
-                  disabled={starting && mark !== "starting"}
-                  onClick={mark === "starting" ? undefined : () => onPlay(station)}
                 >
-                  {mark === "starting" ? (
-                    <span className="spinner-small" aria-hidden="true" />
-                  ) : (
-                    Icon.Play(18)
-                  )}
-                  <span className="dlb-lbl">{t("browse.play")}</span>
-                </button>
-              )}
+                  {getStationInitials(station.name)}
+                </span>
+              </div>
+              <div className="rs-info">
+                <div className="rs-name" title={station.name}>
+                  {station.name}
+                </div>
+                {playMark?.id === station.stationuuid && <PlayingBadge state={playMark.state} />}
+                {/* cut off with an ellipsis: the tooltip holds the whole name and country */}
+                <div className="rs-country" title={station.country || undefined}>
+                  {station.country}
+                </div>
+              </div>
+            </>
+          );
+          const starting = playMark?.state === "starting";
+          const mark = playMark?.id === station.stationuuid ? playMark.state : undefined;
+          const saved = station.stationuuid === savedUuid;
+          const save = saveLabel(station.name);
+          return (
+            <li key={station.stationuuid} className="rs-item rs-item--play" data-play={mark}>
               <button
                 type="button"
-                className="btn btn-secondary btn-sm"
-                aria-label={save}
-                title={save}
-                disabled={starting || saving}
-                onClick={() => onSave(station)}
+                className="rs-open"
+                data-uuid={station.stationuuid}
+                aria-current={saved ? "true" : undefined}
+                ref={saved ? scrollIntoList : undefined}
+                onClick={() => onOpenDetail(station.stationuuid, listRef.current?.scrollTop ?? 0)}
               >
-                {Icon.Save(18)}
-                <span className="dlb-lbl">{t("browse.save")}</span>
+                {face}
               </button>
-            </span>
-          </div>
-        );
-      })}
+              <span className="dlb-acts">
+                {onPlay && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm rs-act-play"
+                    aria-label={t("browse.playLabel", { title: station.name })}
+                    title={t("browse.playLabel", { title: station.name })}
+                    aria-busy={mark === "starting" || undefined}
+                    // The started button stays focusable (aria-disabled): the focus remains on it.
+                    aria-disabled={mark === "starting" || undefined}
+                    disabled={starting && mark !== "starting"}
+                    onClick={mark === "starting" ? undefined : () => onPlay(station)}
+                  >
+                    {mark === "starting" ? (
+                      <span className="spinner-small" aria-hidden="true" />
+                    ) : (
+                      Icon.Play(18)
+                    )}
+                    <span className="dlb-lbl">{t("browse.play")}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  aria-label={save}
+                  title={save}
+                  disabled={starting || saving}
+                  onClick={() => onSave(station)}
+                >
+                  {Icon.Save(18)}
+                  <span className="dlb-lbl">{t("browse.save")}</span>
+                </button>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
       {loadingMore && (
-        <div className="rs-note" role="status" aria-live="polite">
-          <span className="spinner-small rs-spinner" aria-hidden="true" />
-          {t("presets.loadingMore")}
+        <div className="rs-note">
+          <Loading label={t("presets.loadingMore")} />
         </div>
       )}
       {pageError && (
-        <div className="rs-note rs-note--retry" role="alert">
-          <span>{pageError}</span>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => {
-              // The button leaves with the retry: keep the focus in the list.
-              listRef.current?.focus({ preventScroll: true });
-              onLoadMore();
-            }}
-          >
-            {Icon.Rotate(16)} {t("common.retry")}
-          </button>
+        <div className="rs-note--retry">
+          <LoadError variant="inline" message={pageError} onRetry={retry(onLoadMore)} />
         </div>
       )}
       {hasMore && !pageError && <div ref={sentinelRef} aria-hidden="true" />}
@@ -1024,6 +1068,9 @@ function useStationSearch() {
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [pageError, setPageError] = useState<string | null>(null);
+  // The shown results (or their absence) are the answer to the query, not a leftover or a guess.
+  const [answered, setAnswered] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -1033,11 +1080,12 @@ function useStationSearch() {
     type: SearchType = searchType
   ) => {
     setQuery(searchQuery);
+    setAnswered(false);
     setError(null);
     setPageError(null);
     setOffset(0);
     setHasMore(false);
-    if (searchQuery.trim().length < 2) {
+    if (searchQuery.trim().length < SEARCH_MIN_LENGTH) {
       setResults([]);
       setLoading(false);
       cancelPendingSearch(debounceRef, abortRef);
@@ -1059,11 +1107,14 @@ function useStationSearch() {
         0,
         controller.signal
       );
-      if (page?.ok) {
+      // Aborted by a newer search: that one ends the loading state.
+      if (!page) return;
+      if (page.ok) {
         setResults(page.stations);
+        setAnswered(true);
         setHasMore(page.hasMore);
         setError(null);
-      } else if (page) {
+      } else {
         setError(page.message);
         setResults([]);
         setHasMore(false);
@@ -1105,6 +1156,7 @@ function useStationSearch() {
   const reset = useCallback((preset: RadioSearchProps["existingPreset"]) => {
     setQuery("");
     setResults([]);
+    setAnswered(false);
     setError(null);
     setOffset(0);
     setHasMore(false);
@@ -1120,11 +1172,13 @@ function useStationSearch() {
   const clear = () => {
     setQuery("");
     setResults([]);
+    setAnswered(false);
   };
 
   return {
     query,
     results,
+    answered,
     loading,
     error,
     setError,
@@ -1137,10 +1191,18 @@ function useStationSearch() {
     pageError,
     handleSearch,
     handleLoadMore,
+    /** The failed search again, unchanged. */
+    retry: () => handleSearch(query),
     reset,
     clear,
+    inputRef,
+    clearInput: () => {
+      handleSearch("");
+      inputRef.current?.focus();
+    },
   };
 }
+type StationSearch = ReturnType<typeof useStationSearch>;
 
 /** TuneIn presets store no stream URL: resolve it once per opening (one request). */
 function useTuneinStreamUrl(
@@ -1173,6 +1235,8 @@ function useRadioDialog(props: RadioSearchProps) {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [detailUuid, setDetailUuid] = useState<string | null>(null);
+  const returnToRef = useRef<ReturnRow | null>(null);
+  const detailRowRef = useRef<ReturnRow | null>(null);
   // Play mode's "Save": what the slot picker saves, through the preset mode's paths.
   const [pick, setPick] = useState<{ title: string; save: (presetNumber: number) => void } | null>(
     null
@@ -1262,6 +1326,16 @@ function useRadioDialog(props: RadioSearchProps) {
     saving,
     detailUuid,
     setDetailUuid,
+    returnToRef,
+    openDetail: (uuid: string, top: number) => {
+      detailRowRef.current = { uuid, top };
+      setDetailUuid(uuid);
+    },
+    /** Back to the list: the row that opened the detail takes the focus. */
+    closeDetail: () => {
+      returnToRef.current = detailRowRef.current;
+      setDetailUuid(null);
+    },
     pick,
     setPick,
     navSlot,
@@ -1325,7 +1399,7 @@ function DetailView({ d, uuid }: Readonly<{ d: Dialog; uuid: string }>) {
       <StationDetail
         stationUuid={uuid}
         provider={d.search.radioProvider}
-        onBack={() => d.setDetailUuid(null)}
+        onBack={d.closeDetail}
         saveLabel={d.saveLabel}
         saving={d.saving}
         busy={d.playStarting}
@@ -1366,41 +1440,44 @@ function BrowseHead({ d }: Readonly<{ d: Dialog }>) {
 /** The provider tab's search type tabs and search field. */
 function ProviderSearchBar({ d }: Readonly<{ d: Dialog }>) {
   const { t } = useTranslation();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const { query, searchType, radioProvider, handleSearch } = d.search;
+  const inputId = useId();
+  const { query, searchType, radioProvider, handleSearch, inputRef, clearInput } = d.search;
   return (
     <div className="rs-ctx">
       <SearchTypeTabs
         searchType={searchType}
         onChange={(type) => {
           d.search.setSearchType(type);
-          if (query.trim().length >= 2) handleSearch(query, radioProvider, type);
+          if (query.trim().length >= SEARCH_MIN_LENGTH) handleSearch(query, radioProvider, type);
         }}
       />
-      <div className="ls-field">
-        <input
-          ref={inputRef}
-          type="search"
-          className="ui-input rs-search"
-          placeholder={t(`presets.searchPlaceholder.${searchType}`)}
-          aria-label={t("presets.searchTitle")}
-          value={query}
-          onChange={(e) => handleSearch(e.target.value)}
-          data-autofocus
-        />
-        {query !== "" && (
-          <button
-            type="button"
-            className="ls-clear"
-            aria-label={t("dlna.search.clear")}
-            onClick={() => {
-              handleSearch("");
-              inputRef.current?.focus();
-            }}
-          >
-            <span className="ls-clear-dot">{Icon.X(18)}</span>
-          </button>
-        )}
+      <div className="ui-field">
+        <label className="ui-label" htmlFor={inputId}>
+          {t("presets.searchLabel")}
+        </label>
+        <div className="ls-field">
+          <input
+            ref={inputRef}
+            id={inputId}
+            type="search"
+            className="ui-input rs-search"
+            placeholder={t(`presets.searchPlaceholder.${searchType}`)}
+            value={query}
+            onChange={(e) => handleSearch(e.target.value)}
+            data-autofocus
+          />
+          {query !== "" && (
+            <button
+              type="button"
+              className="ls-clear"
+              aria-label={t("dlna.search.clear")}
+              title={t("dlna.search.clear")}
+              onClick={clearInput}
+            >
+              <span className="ls-clear-dot">{Icon.X(18)}</span>
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -1658,23 +1735,16 @@ function ManualPresetSection({ d }: Readonly<{ d: Dialog }>) {
   );
 }
 
-function ProviderResults({ d }: Readonly<{ d: Dialog }>) {
-  const { playOn, saveStation } = d;
-  const { radioProvider } = d.search;
+function ProviderResults({ d, onSkip }: Readonly<{ d: Dialog; onSkip?: () => void }>) {
   return (
     <SearchResults
-      error={d.search.error}
-      loading={d.search.loading}
-      results={d.search.results}
-      query={d.search.query}
-      hasMore={d.search.hasMore}
-      loadingMore={d.search.loadingMore}
-      pageError={d.search.pageError}
+      search={d.search}
       savedStation={d.existingPreset}
-      onOpenDetail={d.setDetailUuid}
-      onLoadMore={d.search.handleLoadMore}
-      onPlay={playOn ? d.playStation : undefined}
-      onSave={(station) => saveStation(station, radioProvider)}
+      onOpenDetail={d.openDetail}
+      returnToRef={d.returnToRef}
+      onSkip={onSkip}
+      onPlay={d.playOn ? d.playStation : undefined}
+      onSave={(station) => d.saveStation(station, d.search.radioProvider)}
       saveLabel={d.saveLabel}
       saving={d.saving}
       playMark={d.playMark}
@@ -1701,6 +1771,8 @@ function DeleteFooter({ onDelete }: Readonly<{ onDelete: () => void | Promise<vo
 /** The dialog without a station detail: head, source bar, the tab's body, dock, slots, delete. */
 function BrowseView({ d }: Readonly<{ d: Dialog }>) {
   const { searchMode, playOn, deviceId, pick } = d;
+  const afterRef = useRef<HTMLDivElement>(null);
+  const deletable = d.hasExistingPreset && d.onDelete;
   return (
     <>
       <BrowseHead d={d} />
@@ -1708,8 +1780,12 @@ function BrowseView({ d }: Readonly<{ d: Dialog }>) {
       {d.dlnaOpen && deviceId ? <DlnaSection d={d} deviceId={deviceId} /> : null}
       {playOn && searchMode === "manual" && <ManualPlaySection d={d} />}
       {searchMode === "manual" && !playOn && <ManualPresetSection d={d} />}
-      {searchMode === "provider" && <ProviderResults d={d} />}
-      <DialogDock d={d} />
+      {searchMode === "provider" && (
+        <ProviderResults
+          d={d}
+          onSkip={playOn || deletable ? () => afterRef.current?.focus() : undefined}
+        />
+      )}
       {pick && (
         <SlotPicker
           title={pick.title}
@@ -1718,7 +1794,10 @@ function BrowseView({ d }: Readonly<{ d: Dialog }>) {
           onCancel={() => d.setPick(null)}
         />
       )}
-      {d.hasExistingPreset && d.onDelete && <DeleteFooter onDelete={d.onDelete} />}
+      <div ref={afterRef} id="rs-after" className="rs-after" tabIndex={-1}>
+        <DialogDock d={d} />
+        {deletable && <DeleteFooter onDelete={deletable} />}
+      </div>
     </>
   );
 }

@@ -106,6 +106,7 @@
 .rs-src input:checked + label {
   background: rgba(var(--primary-rgb), 0.2);
   border-color: var(--primary-color);
+  box-shadow: inset 0 0 0 1px var(--primary-color); /* a 2 px edge without a shift */
   color: var(--color-text-primary);
 }
 .rs-src input:focus-visible + label {
@@ -179,6 +180,12 @@
   height: 2px;
   border-radius: 1px;
   background: var(--primary-text);
+}
+@media (forced-colors: active) {
+  .rs-sub-seg button[aria-pressed="true"]::after {
+    height: 3px;
+    background: Highlight;
+  }
 }
 /* DLNA navigation in one 44 px row: up | server icon > path | album view. The path never
    wraps and is never clipped: every crumb shrinks with an ellipsis (the current folder
@@ -308,10 +315,31 @@
   outline-offset: -2px;
 }
 .rs-results {
+  position: relative; /* the hidden result count scrolls with the list */
+  padding-top: 12px;
+}
+.rs-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
-  padding-top: 12px;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Skips the rows with the keyboard; takes its place in the list only while it has the focus. */
+.rs-skip:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.rs-after {
+  flex: none;
+}
+.rs-after:focus-visible {
+  outline-offset: -2px;
 }
 .rs-manual {
   display: flex;
@@ -343,9 +371,14 @@
   background: var(--bg-tertiary);
 }
 /* The station the edited preset was saved from */
-.rs-item[aria-current="true"] {
-  background: var(--bg-tertiary);
-  box-shadow: inset 3px 0 0 var(--color-accent);
+.rs-item:has(> .rs-open[aria-current="true"]) {
+  background: rgba(var(--primary-rgb), 0.2);
+  box-shadow: inset 3px 0 0 var(--primary-color);
+}
+@media (forced-colors: active) {
+  .rs-open[aria-current="true"] {
+    border-left: 3px solid Highlight;
+  }
 }
 .rs-logo {
   flex: none;
@@ -460,12 +493,8 @@
 .rs-note--hint svg {
   flex: none;
 }
-.rs-note--retry {
-  flex-wrap: wrap;
-}
-.rs-spinner {
-  border-color: rgba(var(--primary-rgb), 0.3);
-  border-top-color: var(--primary-color);
+.rs-note--state {
+  padding: 0;
 }
 @media (prefers-reduced-motion: reduce) {
   .rs-item,
