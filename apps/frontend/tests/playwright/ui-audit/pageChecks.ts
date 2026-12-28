@@ -889,7 +889,9 @@ function startFocusWalk() {
   start.removeAttribute("tabindex");
 }
 
-function focusStop(): FocusStop {
+async function focusStop(): Promise<FocusStop> {
+  // WebKit scrolls to the new focus with its next frames, not with the key
+  for (let i = 0; i < 2; i++) await new Promise<void>((done) => window.__audit.raf(() => done()));
   const el = document.activeElement ?? document.body;
   if (previousStop && previousStop.el !== el) {
     if (focusLook(previousStop.el) === previousStop.focused && visible(previousStop.el))
