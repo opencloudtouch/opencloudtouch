@@ -779,10 +779,8 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
       passRestartWait();
       cy.clock().then((clock) => clock.restore());
 
-      // Click "Run Full Verification"
-      cy.contains("button", /überprüfung starten|full verification/i, { timeout: 8000 })
-        .scrollIntoView()
-        .click();
+      // Click "Prüfung starten" (run the full verification)
+      cy.contains("button", "Prüfung starten", { timeout: 8000 }).scrollIntoView().click();
       cy.wait("@verifySetup");
 
       // Wait for verification results, then advance

@@ -6,6 +6,14 @@
  * - Backend running with OCT_MOCK_MODE=true
  * - MockDiscoveryAdapter returns 3 predefined devices
  */
+
+/** At the end of the row an arrow is aria-disabled, not disabled: the pressed arrow keeps the keyboard focus. */
+function expectArrow(side: "prev" | "next", state: "usable" | "at the end") {
+  cy.get(`.ds-arrow--${side}`)
+    .should("be.enabled")
+    .and(state === "usable" ? "not.have.attr" : "have.attr", "aria-disabled", "true");
+}
+
 describe("Device Discovery", () => {
   beforeEach(() => {
     // Clear DB before each test (fresh state)
@@ -31,7 +39,15 @@ describe("Device Discovery", () => {
       cy.get('[data-test="discover-button"]').click();
 
       cy.get('[data-test="unreachable-devices"]').should("contain.text", "192.168.1.57");
-      cy.contains("button", "192.168.1.57").click();
+      // The button says what it does; its accessible name adds the address
+      cy.get('[data-test="unreachable-devices"] button')
+        .should("have.length", 1)
+        .should(($button) => {
+          const ids = $button.attr("aria-labelledby")!.split(" ");
+          const name = ids.map((id) => $button[0]!.ownerDocument.getElementById(id)!.textContent);
+          expect(name.join(" ")).to.match(/^Check again\s+192\.168\.1\.57$/);
+        })
+        .click();
       cy.wait("@probe").its("request.body").should("deep.equal", { ip: "192.168.1.57" });
     });
   });
@@ -64,8 +80,8 @@ describe("Device Discovery", () => {
 
       // Verify 3 devices by swiping navigation
       // Start at device 0 - left arrow should be disabled
-      cy.get(".ds-arrow--prev").should("be.disabled");
-      cy.get(".ds-arrow--next").should("not.be.disabled");
+      expectArrow("prev", "at the end");
+      expectArrow("next", "usable");
 
       // Get IP of first device for comparison
       cy.get('.ds-card-shell[data-state="current"] [data-test="device-card"]')
@@ -83,8 +99,8 @@ describe("Device Discovery", () => {
       });
       // The leaving card must be removed after the crossfade (a card stuck on top swallowed every tap on phones)
       cy.get(".ds-card-shell").should("have.length", 1);
-      cy.get(".ds-arrow--prev").should("not.be.disabled");
-      cy.get(".ds-arrow--next").should("not.be.disabled");
+      expectArrow("prev", "usable");
+      expectArrow("next", "usable");
 
       // Swipe right 2x → device 2 (last device)
       cy.get(".ds-arrow--next").click();
@@ -95,20 +111,20 @@ describe("Device Discovery", () => {
         .then((thirdIP) => {
           cy.get("@firstDeviceIP").should("not.equal", thirdIP);
         });
-      cy.get(".ds-arrow--prev").should("not.be.disabled");
-      cy.get(".ds-arrow--next").should("be.disabled"); // End of list
+      expectArrow("prev", "usable");
+      expectArrow("next", "at the end"); // End of list
 
       // Swipe left 1x → back to device 1
       cy.get(".ds-arrow--prev").click();
       cy.waitForUiSettled();
-      cy.get(".ds-arrow--prev").should("not.be.disabled");
-      cy.get(".ds-arrow--next").should("not.be.disabled");
+      expectArrow("prev", "usable");
+      expectArrow("next", "usable");
 
       // Swipe left 2x → back to device 0 (first device)
       cy.get(".ds-arrow--prev").click();
       cy.waitForUiSettled();
-      cy.get(".ds-arrow--prev").should("be.disabled"); // Start of list
-      cy.get(".ds-arrow--next").should("not.be.disabled");
+      expectArrow("prev", "at the end"); // Start of list
+      expectArrow("next", "usable");
     });
 
     it("should show correct number of devices based on manual IPs", () => {
@@ -129,22 +145,22 @@ describe("Device Discovery", () => {
       cy.get(".ds-dot").should("have.length", 3);
 
       // Verify 3 devices by swiping navigation
-      cy.get(".ds-arrow--prev").should("be.disabled");
-      cy.get(".ds-arrow--next").should("not.be.disabled");
+      expectArrow("prev", "at the end");
+      expectArrow("next", "usable");
 
       // Swipe to last device (2x right)
       cy.get(".ds-arrow--next").click();
       cy.waitForUiSettled();
       cy.get(".ds-arrow--next").click();
       cy.waitForUiSettled();
-      cy.get(".ds-arrow--next").should("be.disabled"); // End reached
+      expectArrow("next", "at the end"); // End reached
 
       // Swipe back to first device (2x left)
       cy.get(".ds-arrow--prev").click();
       cy.waitForUiSettled();
       cy.get(".ds-arrow--prev").click();
       cy.waitForUiSettled();
-      cy.get(".ds-arrow--prev").should("be.disabled"); // Start reached
+      expectArrow("prev", "at the end"); // Start reached
     });
   });
 

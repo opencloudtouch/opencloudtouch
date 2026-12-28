@@ -228,7 +228,11 @@ describe("DLNA media server list", () => {
     cy.contains('[role="alert"]', `${TITLE} could not be set up. Try again.`, {
       timeout: 15000,
     }).should("be.visible");
-    cy.get(setUp).should("not.have.attr", "aria-busy").and("be.enabled").click();
+    cy.get(setUp)
+      .should("be.enabled")
+      .and("not.have.attr", "aria-disabled", "true")
+      .and("not.have.attr", "aria-busy", "true")
+      .click();
     cy.contains('[role="alert"]', "the speaker has no OpenCloudTouch account yet").should(
       "be.visible"
     );

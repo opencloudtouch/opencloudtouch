@@ -452,7 +452,10 @@ describe("Preset Management Advanced", () => {
           .and("contain", stationA.name);
 
         // Switch to device 2 (via swiper or device selector)
-        cy.get(".ds-arrow--next").should("be.visible").and("not.be.disabled").click();
+        cy.get(".ds-arrow--next")
+          .should("be.visible")
+          .and("not.have.attr", "aria-disabled", "true")
+          .click();
         waitForPresetsReady();
 
         // Should show device 2 preset

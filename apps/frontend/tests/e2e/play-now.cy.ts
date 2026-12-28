@@ -198,6 +198,15 @@ ${queue.splice(0).join("")}`,
       cy.wait("@play");
     };
 
+    /** Retry alone does not help here: the box also leads to the setup of this speaker. */
+    const expectWayToSetup = () => {
+      cy.get('dialog.dlg [role="alert"]').contains("button", "Erneut versuchen");
+      cy.contains("dialog.dlg a", "Einrichtung starten")
+        .should("be.visible")
+        .and("have.attr", "href")
+        .and("match", new RegExp(`^/setup-wizard\\?.*deviceId=${DEVICE}`));
+    };
+
     it("says so when the speaker refuses the stream at once", () => {
       cy.intercept("POST", `**/api/devices/${DEVICE}/play`, {
         statusCode: 502,
@@ -205,9 +214,9 @@ ${queue.splice(0).join("")}`,
       }).as("play");
       startStream();
       cy.get('dialog.dlg [role="alert"]')
-        .should("contain.text", FAILED)
-        .and("contain.text", NOT_SET_UP)
-        .contains("button", "Erneut versuchen");
+        .should("contain.text", "Wiedergabe nicht möglich")
+        .and("contain.text", NOT_SET_UP);
+      expectWayToSetup();
     });
 
     it("says so when the speaker reports a source error after the start", () => {
@@ -217,8 +226,8 @@ ${queue.splice(0).join("")}`,
       cy.then(() => push("source_error", { code: 0, not_set_up: true }));
       cy.get('dialog.dlg [role="alert"]')
         .should("contain.text", FAILED)
-        .and("contain.text", NOT_SET_UP)
-        .contains("button", "Erneut versuchen");
+        .and("contain.text", NOT_SET_UP);
+      expectWayToSetup();
     });
 
     it("keeps the plain failure text for a speaker that is set up", () => {
@@ -229,6 +238,7 @@ ${queue.splice(0).join("")}`,
       cy.get('dialog.dlg [role="alert"]')
         .should("contain.text", FAILED)
         .and("not.contain.text", NOT_SET_UP);
+      cy.contains("dialog.dlg a", "Einrichtung starten").should("not.exist");
     });
   });
 

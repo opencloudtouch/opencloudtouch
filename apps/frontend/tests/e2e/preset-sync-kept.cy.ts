@@ -3,7 +3,8 @@
  * speaker uses another Marge server (import gate), instead of the success notice.
  *
  * Runs against the mock backend (OCT_MOCK_MODE=true). The mock never gates, so the sync answer
- * is stubbed: kept_stored_presets true for the gate, false for a normal sync.
+ * is stubbed: kept_stored_presets true for the gate, false for a normal sync. One preset is stored, so
+ * the page asks before it replaces anything.
  */
 const DEVICE = "112233445566";
 const KEPT = "Gespeicherte Presets bleiben unverändert";
@@ -21,12 +22,34 @@ describe("Preset sync from a speaker of another server", () => {
       .as("sync");
 
   const syncFromDevice = () => {
+    // With a stored preset the page does not load the empty list from the speaker by itself
+    cy.intercept("GET", `/api/presets/${DEVICE}`, {
+      statusCode: 200,
+      body: [
+        {
+          id: 1,
+          device_id: DEVICE,
+          preset_number: 1,
+          station_uuid: "u1",
+          station_name: "SWR3",
+          station_url: "http://s1.example/stream",
+          created_at: "2026-01-01T00:00:00Z",
+          updated_at: "2026-01-01T00:00:00Z",
+        },
+      ],
+    });
     cy.visit(`/?device=${DEVICE}`, {
       onBeforeLoad(win) {
         win.localStorage.setItem("oct-lang", "de");
       },
     });
     cy.get(".rp-sync", { timeout: 10000 }).should("be.enabled").click();
+    // Stored presets are replaced only after a yes: until then nothing was sent
+    cy.get('[role="alertdialog"]')
+      .should("be.visible")
+      .and("contain.text", "Das lässt sich nicht rückgängig machen.");
+    cy.get("@sync.all").should("have.length", 0);
+    cy.get('[data-testid="confirm-dialog-confirm"]').click();
     cy.wait("@sync");
   };
 

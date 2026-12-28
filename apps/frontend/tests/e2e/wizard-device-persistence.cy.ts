@@ -254,13 +254,22 @@ describe("Wizard Device Persistence", () => {
     cy.get('[data-test="device-swiper"]', { timeout: 10000 }).should("contain", "Küche");
   });
 
-  it("should handle invalid deviceId gracefully", () => {
+  it("never goes on with another speaker when the deviceId is unknown", () => {
     // Visit wizard with non-existent device
     visitDe("/setup-wizard?deviceId=INVALID_DEVICE");
     cy.wait("@getDevices");
     cy.get(".setup-wizard-page", { timeout: 8000 }).should("exist");
 
-    // Should fall back to first device (TV)
-    cy.get(".device-info-header").should("contain", "TV");
+    // The wizard changes the speaker it is opened for: it says so instead of taking the first one (TV)
+    cy.contains(".setup-wizard-page", "Dieser Lautsprecher ist nicht mehr bekannt.").should(
+      "be.visible"
+    );
+    cy.get(".setup-wizard-page").should("not.contain.text", "TV");
+    cy.get(".device-info-header, .progress-tracker, .wizard-step").should("not.exist");
+
+    // The way out leads to the speakers
+    cy.contains(".setup-wizard-page a", "Zu den Lautsprechern").click();
+    cy.location("pathname").should("eq", "/");
+    cy.get('[data-test="device-swiper"]', { timeout: 10000 }).should("contain", "TV");
   });
 });

@@ -458,7 +458,7 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
       // Gerät wechseln — use body.then() to avoid cy.get() timeout
       cy.get("body").then(($body) => {
         const $btn = $body.find("[data-test='device-next']");
-        if ($btn.length > 0 && !$btn.prop("disabled")) {
+        if ($btn.length > 0 && $btn.attr("aria-disabled") !== "true") {
           cy.get("[data-test='device-next']").click();
           screenshotBoth("02c_presets_device-card__device-2");
         } else {

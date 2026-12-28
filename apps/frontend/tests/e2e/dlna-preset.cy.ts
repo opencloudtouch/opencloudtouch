@@ -357,8 +357,8 @@ describe("DLNA in the preset dialog", () => {
       openFolder("Photos");
       current().should("have.text", "Photos");
       cy.contains("button", "Go to all albums")
-        .should("not.have.attr", "aria-disabled")
-        .and("not.have.attr", "aria-busy")
+        .should("not.have.attr", "aria-disabled", "true")
+        .and("not.have.attr", "aria-busy", "true")
         .find(".spinner-small")
         .should("not.exist");
       cy.wait("@albumRoot"); // the delayed answer arrived

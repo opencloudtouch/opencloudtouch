@@ -8,6 +8,8 @@
  *  - text-clipped:     an element hides overflowing content (overflow hidden/clip) without ellipsis
  */
 
+import { endsSoon } from "./animations";
+
 export interface LayoutIssue {
   kind: "page-overflow" | "edge-overflow" | "overlap" | "text-clipped" | "unwanted-scroll";
   selector: string;
@@ -61,15 +63,14 @@ function isVisible(el: Element, win: Window): DOMRect | null {
 
 /**
  * Resolves once the positions of headings/buttons/links have not changed for ~10 frames, i.e. route
- * and slide-in animations (framer-motion) are finished. Looping animations (spinners, the pulsing
- * logo, progress rings) are excluded. Gives up after `timeoutMs` so a never-settling page still
+ * and slide-in animations (framer-motion) are finished. Spinners are excluded. Gives up after `timeoutMs` so a never-settling page still
  * gets audited instead of hanging the test.
  */
 export function waitForStableLayout(win: Window, timeoutMs = 4000): Promise<void> {
   const doc = win.document;
   const signature = (): string =>
     Array.from(doc.querySelectorAll("h1, h2, h3, button, a, input, select"))
-      .filter((el) => !el.closest(".empty-state-icon, .spinner, .spinner-small, .spinner-large"))
+      .filter((el) => !el.closest(".spinner, .spinner-small"))
       .map((el) => {
         const r = el.getBoundingClientRect();
         return `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}`;
@@ -235,7 +236,7 @@ export function collectLayoutIssues(win: Window): LayoutIssue[] {
 }
 
 /**
- * Retries until no finite CSS/JS animation has been running and no font has been loading for a quiet period, so axe measures
+ * Retries until no CSS/JS animation that ends soon has been running and no font has been loading for a quiet period, so axe measures
  * contrast on settled colours. The quiet period covers animations that start right after render.
  */
 export function waitForSettledAnimations(quietMs = 500) {
@@ -243,9 +244,7 @@ export function waitForSettledAnimations(quietMs = 500) {
   cy.window().should((win) => {
     const busy = win.document
       .getAnimations()
-      .some(
-        (a) => a.playState !== "finished" && a.effect?.getComputedTiming().iterations !== Infinity
-      );
+      .some((a) => a.playState !== "finished" && endsSoon(a));
     if (busy || win.document.fonts?.status === "loading") lastBusy = Date.now();
     expect(Date.now() - lastBusy, "ms since the last running animation").to.be.at.least(quietMs);
   });

@@ -41,7 +41,8 @@ test("the backup list explains keep-five and no download, and restore asks first
 
   await rows.first().getByTestId("backup-restore").click();
   const dialog = page.getByRole("alertdialog");
-  await expect(dialog).toContainText("startet neu (etwa 2 Minuten)");
+  await expect(dialog).toContainText("startet neu");
+  await expect(dialog).toContainText("Das dauert etwa ein bis zwei Minuten.");
   await expect(dialog.getByTestId("confirm-dialog-cancel")).toBeFocused();
   await dialog.getByTestId("confirm-dialog-cancel").click();
   await expect(dialog).toHaveCount(0);
