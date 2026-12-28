@@ -935,7 +935,7 @@
       "stereo_pair_operation_not_found": "The outcome of this action is unknown. Check the list of stereo pairs.",
       "speaker_not_set_up": "This speaker is not set up for OpenCloudTouch yet. Set it up with the setup wizard first.",
       "restore_already_running": "This speaker is being restored right now. Nothing was changed. Wait about 15 minutes, then try again.",
-      "speaker_change_running": "Another change to this speaker is running right now. The restore was not started. Wait until the change is finished, then try again.",
+      "speaker_change_running": "This speaker is being changed or restarted right now. The restore was not started. Wait until that is finished, then try again.",
       "speaker_setting_unsupported": "This speaker cannot do that.",
       "speaker_setting_not_applied": "The speaker did not take the value. The old value stays."
     },

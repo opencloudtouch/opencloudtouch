@@ -46,6 +46,12 @@ class Speaker:
                 await asyncio.sleep(0.005)
 
 
+@pytest.fixture(autouse=True)
+def no_restart_grace(monkeypatch):
+    """The time after a restart has its own tests (test_speaker_lock*.py)."""
+    monkeypatch.setattr("opencloudtouch.core.speaker_lock.RESTART_GRACE_SECONDS", 0)
+
+
 @pytest.fixture
 def speaker():
     fake = Speaker()

@@ -686,8 +686,10 @@ async def wizard_reboot_device(
     """Reboot the speaker with the firmware's ``sys reboot`` after a sync (Wizard Step 8)."""
     logger.info("Sending reboot command to %s", request.ip)
 
-    async with speaker_lock.shared(device_ip=request.ip):
+    async with speaker_lock.shared(device_ip=request.ip) as hold:
         result = await wizard.reboot_device(request.ip)
+        if result["success"]:
+            hold.restarting()
 
     if not result["success"]:
         error_msg = result["error"]

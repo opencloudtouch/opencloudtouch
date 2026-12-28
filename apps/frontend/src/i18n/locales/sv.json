@@ -935,7 +935,7 @@
       "stereo_pair_operation_not_found": "Resultatet av åtgärden är okänt. Kontrollera listan med stereopar.",
       "speaker_not_set_up": "Den här högtalaren är inte konfigurerad för OpenCloudTouch ännu. Konfigurera den först med installationsguiden.",
       "restore_already_running": "Den här högtalaren återställs just nu. Inget har ändrats. Vänta ungefär 15 minuter och försök sedan igen.",
-      "speaker_change_running": "En annan ändring pågår på den här högtalaren. Återställningen har inte startats. Vänta tills ändringen är klar och försök sedan igen.",
+      "speaker_change_running": "Den här högtalaren ändras eller startas om just nu. Återställningen har inte startats. Vänta tills det är klart och försök sedan igen.",
       "speaker_setting_unsupported": "Den här högtalaren kan inte det.",
       "speaker_setting_not_applied": "Högtalaren tog inte emot värdet. Det gamla värdet ligger kvar."
     },

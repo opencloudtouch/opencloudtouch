@@ -11,7 +11,7 @@ from opencloudtouch.core.error_codes import (
     SPEAKER_CHANGE_RUNNING,
 )
 from opencloudtouch.core.exceptions import CodedApiError
-from opencloudtouch.core.speaker_lock import SpeakerLock
+from opencloudtouch.core.speaker_lock import RESTART_GRACE_SECONDS, SpeakerLock
 
 IP = "192.0.2.10"
 OTHER_IP = "192.0.2.20"
@@ -169,3 +169,42 @@ async def test_only_one_of_many_simultaneous_requests_gets_the_speaker(lock):
     results = await asyncio.gather(*tasks, return_exceptions=True)
     assert [r for r in results if r is None] == [None]
     assert sum(isinstance(r, CodedApiError) for r in results) == 4
+
+
+async def test_a_restart_keeps_restores_away_until_the_time_is_over(repo):
+    now = 0.0
+    lock = SpeakerLock(repo, clock=lambda: now)
+    async with lock.shared(device_ip=IP) as hold:
+        hold.restarting()
+
+    for wanted in ({"device_id": "aa:bb:cc:11:22:33"}, {"device_ip": IP}, BOTH):
+        await assert_refused(lock.exclusive(**wanted), SPEAKER_CHANGE_RUNNING)
+        async with lock.shared(**wanted):
+            pass
+    async with lock.exclusive(**OTHER):
+        pass
+    now = RESTART_GRACE_SECONDS - 0.1
+    await assert_refused(lock.exclusive(**BOTH), SPEAKER_CHANGE_RUNNING)
+    now = RESTART_GRACE_SECONDS
+    async with lock.exclusive(**BOTH):
+        pass
+    assert lock._restarts == []
+
+
+async def test_a_second_restart_starts_the_time_again(repo):
+    now = 0.0
+    lock = SpeakerLock(repo, clock=lambda: now)
+    for now in (0.0, 100.0):
+        async with lock.shared(**BOTH) as hold:
+            hold.restarting()
+    now = 100.0 + RESTART_GRACE_SECONDS - 1
+    await assert_refused(lock.exclusive(**BOTH), SPEAKER_CHANGE_RUNNING)
+
+
+async def test_there_is_no_gap_between_a_restore_and_its_restart(lock):
+    async with lock.exclusive(**BOTH) as hold:
+        hold.restarting()
+        await assert_refused(lock.shared(**BOTH), RESTORE_ALREADY_RUNNING)
+    await assert_refused(lock.exclusive(**BOTH), SPEAKER_CHANGE_RUNNING)
+    async with lock.shared(**BOTH):
+        pass

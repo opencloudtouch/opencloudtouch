@@ -14,7 +14,7 @@ from typing import Optional
 import httpx
 from defusedxml import ElementTree as ET
 
-from opencloudtouch.core.speaker_lock import SpeakerLock
+from opencloudtouch.core.speaker_lock import Hold, SpeakerLock
 from opencloudtouch.oct_core.cli import sys_reboot
 from opencloudtouch.setup.config_service import validate_override_config
 from opencloudtouch.setup.hosts_service import require_localhost_entry
@@ -323,13 +323,14 @@ class RestoreService:
         """
         async with self._speaker_lock.exclusive(
             device_id=device_id, device_ip=device_ip
-        ):
+        ) as hold:
             return await self._run_restore(
-                device_ip, device_id, restore_type, backup_set, skip_snapshot
+                hold, device_ip, device_id, restore_type, backup_set, skip_snapshot
             )
 
     async def _run_restore(
         self,
+        hold: Hold,
         device_ip: str,
         device_id: str,
         restore_type: str,
@@ -380,6 +381,8 @@ class RestoreService:
             # rebooted, so the speaker is not restarted into a half-restored state.
             async with ssh_operation(device_ip, "restore-reboot") as ssh:
                 step = await self._reboot_device(ssh)
+                if step.status == StepStatus.COMPLETED:
+                    hold.restarting()
             steps.append(step)
             await self._record(
                 device_id, f"{step.name.value}:{step.status.value}", error=step.error

@@ -125,8 +125,8 @@ describe("RestoreExecution", () => {
     expect(box).toHaveTextContent(/Restore not started/);
     expect(screen.getByRole("heading", { name: "Restore result" })).toBeInTheDocument();
     expect(screen.queryByText("Restoring device")).toBeNull();
-    expect(box).toHaveTextContent(/Another change to this speaker is running/);
-    expect(box).toHaveTextContent(/Wait until the change is finished/);
+    expect(box).toHaveTextContent(/being changed or restarted right now/);
+    expect(box).toHaveTextContent(/Wait until that is finished/);
     expect(box).toHaveClass("wz-status--warning");
     expect(
       screen.queryByText(/Restore failed|Outcome unknown|already running|restarts by/)

@@ -935,7 +935,7 @@
       "stereo_pair_operation_not_found": "Het resultaat van deze actie is onbekend. Controleer de lijst met stereoparen.",
       "speaker_not_set_up": "Deze speaker is nog niet ingesteld voor OpenCloudTouch. Stel hem eerst in met de installatiewizard.",
       "restore_already_running": "Deze speaker wordt op dit moment hersteld. Er is niets gewijzigd. Wacht ongeveer 15 minuten en probeer het dan opnieuw.",
-      "speaker_change_running": "Op deze speaker is een andere wijziging bezig. Het herstel is niet gestart. Wacht tot de wijziging klaar is en probeer het dan opnieuw.",
+      "speaker_change_running": "Deze speaker wordt op dit moment gewijzigd of opnieuw gestart. Het herstel is niet gestart. Wacht tot dit klaar is en probeer het dan opnieuw.",
       "speaker_setting_unsupported": "Deze speaker kan dat niet.",
       "speaker_setting_not_applied": "De speaker heeft de waarde niet overgenomen. De oude waarde blijft."
     },

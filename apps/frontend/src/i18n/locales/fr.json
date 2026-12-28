@@ -935,7 +935,7 @@
       "stereo_pair_operation_not_found": "Le résultat de cette action est inconnu. Vérifiez la liste des paires stéréo.",
       "speaker_not_set_up": "Cette enceinte n'est pas encore configurée pour OpenCloudTouch. Configurez-la d'abord avec l'assistant de configuration.",
       "restore_already_running": "Cette enceinte est en cours de restauration. Rien n'a été modifié. Attendez environ 15 minutes, puis réessayez.",
-      "speaker_change_running": "Une autre modification est en cours sur cette enceinte. La restauration n'a pas été lancée. Attendez que la modification soit terminée, puis réessayez.",
+      "speaker_change_running": "Cette enceinte est en cours de modification ou de redémarrage. La restauration n'a pas été lancée. Attendez que ce soit terminé, puis réessayez.",
       "speaker_setting_unsupported": "Cette enceinte ne sait pas faire cela.",
       "speaker_setting_not_applied": "L’enceinte n’a pas pris la valeur. L’ancienne valeur reste."
     },

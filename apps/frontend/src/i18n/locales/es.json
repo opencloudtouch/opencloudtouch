@@ -935,7 +935,7 @@
       "stereo_pair_operation_not_found": "Se desconoce el resultado de esta acción. Comprueba la lista de pares estéreo.",
       "speaker_not_set_up": "Este altavoz aún no está configurado para OpenCloudTouch. Configúralo primero con el asistente de configuración.",
       "restore_already_running": "Este altavoz se está restaurando en este momento. No se ha cambiado nada. Espera unos 15 minutos y vuelve a intentarlo.",
-      "speaker_change_running": "En este altavoz hay otro cambio en curso. La restauración no se ha iniciado. Espera a que termine el cambio y vuelve a intentarlo.",
+      "speaker_change_running": "Este altavoz se está modificando o reiniciando en este momento. La restauración no se ha iniciado. Espera a que termine y vuelve a intentarlo.",
       "speaker_setting_unsupported": "Este altavoz no puede hacer esto.",
       "speaker_setting_not_applied": "El altavoz no aceptó el valor. Se mantiene el valor anterior."
     },

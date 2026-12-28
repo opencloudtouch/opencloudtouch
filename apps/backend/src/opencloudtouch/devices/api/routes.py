@@ -834,13 +834,14 @@ async def reboot_device(
     speaker_lock: SpeakerLockDep,
 ):
     """Reboot a device."""
-    async with speaker_lock.shared(device_id=device_id):
+    async with speaker_lock.shared(device_id=device_id) as hold:
         await _device_op(
             device_id,
             "reboot device",
             device_service.reboot_device(device_id),
             state_manager=state_manager,
         )
+        hold.restarting()
     return {"message": "Reboot command sent", "device_id": device_id}
 
 

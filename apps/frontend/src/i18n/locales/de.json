@@ -935,7 +935,7 @@
       "stereo_pair_operation_not_found": "Das Ergebnis dieser Aktion ist unbekannt. Prüfe die Liste der Stereopaare.",
       "speaker_not_set_up": "Dieser Lautsprecher ist noch nicht für OpenCloudTouch eingerichtet. Richte ihn zuerst mit dem Einrichtungsassistenten ein.",
       "restore_already_running": "Auf diesem Lautsprecher läuft gerade eine Wiederherstellung. Es wurde nichts geändert. Warte etwa 15 Minuten und versuche es dann erneut.",
-      "speaker_change_running": "Auf diesem Lautsprecher läuft gerade eine andere Änderung. Die Wiederherstellung wurde nicht gestartet. Warte, bis die Änderung fertig ist, und versuche es dann erneut.",
+      "speaker_change_running": "Dieser Lautsprecher wird gerade geändert oder neu gestartet. Die Wiederherstellung wurde nicht gestartet. Warte, bis das fertig ist, und versuche es dann erneut.",
       "speaker_setting_unsupported": "Dieser Lautsprecher kann das nicht.",
       "speaker_setting_not_applied": "Der Lautsprecher hat den Wert nicht übernommen. Der alte Wert bleibt."
     },

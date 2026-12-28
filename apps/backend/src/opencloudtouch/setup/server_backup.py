@@ -24,7 +24,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
-from opencloudtouch.core.speaker_lock import SpeakerLock
+from opencloudtouch.core.speaker_lock import Hold, SpeakerLock
 from opencloudtouch.setup.config_service import validate_override_config
 from opencloudtouch.setup.persistence_service import _write_file_atomic
 from opencloudtouch.setup.restore_models import (
@@ -198,10 +198,12 @@ class ServerBackupService:
             CodedApiError: 409 ``restore_already_running`` while a restore of the speaker runs,
                 409 ``speaker_change_running`` while another change of the speaker runs
         """
-        async with self._speaker_lock.exclusive(device_id=device_id):
-            return await self._restore(device_id, backup_id)
+        async with self._speaker_lock.exclusive(device_id=device_id) as hold:
+            return await self._restore(hold, device_id, backup_id)
 
-    async def _restore(self, device_id: str, backup_id: str) -> RestoreResult:
+    async def _restore(
+        self, hold: Hold, device_id: str, backup_id: str
+    ) -> RestoreResult:
         start = time.time()
         path = self._path(device_id, backup_id)
         if not path.is_file():
@@ -249,9 +251,12 @@ class ServerBackupService:
         step.status = StepStatus.COMPLETED
         async with self._ssh(ip, "server-backup-reboot") as ssh:
             reboot = await self._reboot(ssh)
-        rebooted = (
-            getattr(reboot.status, "value", reboot.status) == StepStatus.COMPLETED.value
-        )
+            rebooted = (
+                getattr(reboot.status, "value", reboot.status)
+                == StepStatus.COMPLETED.value
+            )
+            if rebooted:
+                hold.restarting()
         logger.info(
             "Server backup %s restored to %s (rebooted=%s)",
             backup_id,

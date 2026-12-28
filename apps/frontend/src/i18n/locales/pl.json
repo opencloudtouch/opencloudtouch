@@ -943,7 +943,7 @@
       "stereo_pair_operation_not_found": "Wynik tego działania jest nieznany. Sprawdź listę par stereo.",
       "speaker_not_set_up": "Ten głośnik nie jest jeszcze skonfigurowany dla OpenCloudTouch. Najpierw skonfiguruj go za pomocą kreatora konfiguracji.",
       "restore_already_running": "Ten głośnik jest właśnie przywracany. Nic nie zmieniono. Odczekaj około 15 minut i spróbuj ponownie.",
-      "speaker_change_running": "Na tym głośniku trwa inna zmiana. Przywracanie nie zostało rozpoczęte. Poczekaj, aż zmiana się zakończy, i spróbuj ponownie.",
+      "speaker_change_running": "Ten głośnik jest właśnie zmieniany lub uruchamiany ponownie. Przywracanie nie zostało rozpoczęte. Poczekaj, aż to się zakończy, i spróbuj ponownie.",
       "speaker_setting_unsupported": "Ten głośnik tego nie potrafi.",
       "speaker_setting_not_applied": "Głośnik nie przyjął wartości. Zostaje poprzednia wartość."
     },

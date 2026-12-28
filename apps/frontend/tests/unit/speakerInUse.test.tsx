@@ -31,7 +31,7 @@ const ID = "AABBCC112233";
 const IP = "192.0.2.10";
 const DEVICE = { device_id: ID, name: "Kitchen", model: "SoundTouch 10", ip: IP } as Device;
 const RESTORE_RUNS = /being restored right now\. Nothing was changed\. Wait about 15 minutes/;
-const CHANGE_RUNS = /Another change to this speaker is running.*The restore was not started/;
+const CHANGE_RUNS = /being changed or restarted right now.*The restore was not started/;
 
 const BACKUP = {
   id: "20261207T120000Z",

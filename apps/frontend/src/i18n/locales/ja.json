@@ -935,7 +935,7 @@
       "stereo_pair_operation_not_found": "この操作の結果は不明です。ステレオペアの一覧を確認してください。",
       "speaker_not_set_up": "このスピーカーはまだOpenCloudTouch用に設定されていません。まずセットアップウィザードで設定してください。",
       "restore_already_running": "このスピーカーは現在復元中です。何も変更されていません。15 分ほど待ってから、もう一度お試しください。",
-      "speaker_change_running": "このスピーカーでは現在、別の変更を実行中です。復元は開始されていません。変更が終わるまで待ってから、もう一度お試しください。",
+      "speaker_change_running": "このスピーカーは現在、変更中または再起動中です。復元は開始されていません。終わるまで待ってから、もう一度お試しください。",
       "speaker_setting_unsupported": "このスピーカーではできません。",
       "speaker_setting_not_applied": "スピーカーが値を反映しませんでした。元の値のままです。"
     },
