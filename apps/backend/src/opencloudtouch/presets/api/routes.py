@@ -7,9 +7,18 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from fastapi import Path as FastAPIPath
 from pydantic import BaseModel, Field
 
-from opencloudtouch.core.dependencies import RecentsServiceDep, get_preset_service
-from opencloudtouch.core.exceptions import DeviceConnectionError, DeviceNotFoundError
+from opencloudtouch.core.dependencies import (
+    RecentsServiceDep,
+    SpeakerLockDep,
+    get_preset_service,
+)
+from opencloudtouch.core.exceptions import (
+    CodedApiError,
+    DeviceConnectionError,
+    DeviceNotFoundError,
+)
 from opencloudtouch.core.logging import clip_for_log
+from opencloudtouch.core.speaker_lock import SHARED_RESPONSES
 from opencloudtouch.presets.models import SourceTab
 from opencloudtouch.presets.service import PresetService
 
@@ -108,6 +117,7 @@ class PresetSyncResponse(MessageResponse):
     response_model=PresetResponse,
     status_code=201,
     responses={
+        **SHARED_RESPONSES,
         400: {"description": "Invalid preset data"},
         404: {"description": "Device not found"},
         500: {"description": "Failed to set preset"},
@@ -116,6 +126,7 @@ class PresetSyncResponse(MessageResponse):
 async def set_preset(
     request: PresetSetRequest,
     preset_service: Annotated[PresetService, Depends(get_preset_service)],
+    speaker_lock: SpeakerLockDep,
 ):
     """
     Set a preset for a device.
@@ -124,20 +135,21 @@ async def set_preset(
     is pressed on the SoundTouch device, it will load the configured station.
     """
     try:
-        saved_preset = await preset_service.set_preset(
-            device_id=request.device_id,
-            preset_number=request.preset_number,
-            station_uuid=request.station_uuid,
-            station_name=request.station_name,
-            station_url=request.station_url,
-            station_homepage=request.station_homepage,
-            station_favicon=request.station_favicon,
-            source_tab=request.source_tab,
-        )
+        async with speaker_lock.shared(device_id=request.device_id):
+            saved_preset = await preset_service.set_preset(
+                device_id=request.device_id,
+                preset_number=request.preset_number,
+                station_uuid=request.station_uuid,
+                station_name=request.station_name,
+                station_url=request.station_url,
+                station_homepage=request.station_homepage,
+                station_favicon=request.station_favicon,
+                source_tab=request.source_tab,
+            )
 
         return PresetResponse(**saved_preset.to_dict(), dlna=saved_preset.is_dlna)
 
-    except DeviceConnectionError:
+    except (CodedApiError, DeviceConnectionError):
         raise
     except DeviceNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))  # NOSONAR
@@ -148,23 +160,34 @@ async def set_preset(
         raise HTTPException(status_code=500, detail="Failed to set preset")
 
 
-@router.post("/dlna", response_model=PresetResponse, status_code=201)
+@router.post(
+    "/dlna",
+    response_model=PresetResponse,
+    status_code=201,
+    responses={
+        409: {
+            "description": "dlna_folder_no_audio_first (unless confirm) or restore_already_running"
+        }
+    },
+)
 async def set_dlna_preset(
     request: PresetDlnaRequest,
     preset_service: Annotated[PresetService, Depends(get_preset_service)],
+    speaker_lock: SpeakerLockDep,
 ):
     """Save a DLNA folder/track as a native preset (409 unless confirmed)."""
-    preset = await preset_service.set_dlna_preset(
-        request.device_id,
-        request.preset_number,
-        request.server_id,
-        request.parent_id,
-        request.object_id,
-        request.confirm,
-        index=request.index,
-        artwork_url=request.artwork_url,
-        artist=request.artist,
-    )
+    async with speaker_lock.shared(device_id=request.device_id):
+        preset = await preset_service.set_dlna_preset(
+            request.device_id,
+            request.preset_number,
+            request.server_id,
+            request.parent_id,
+            request.object_id,
+            request.confirm,
+            index=request.index,
+            artwork_url=request.artwork_url,
+            artist=request.artist,
+        )
     return PresetResponse(**preset.to_dict(), dlna=preset.is_dlna)
 
 
@@ -177,7 +200,10 @@ async def set_dlna_preset(
             "description": "Device not found, recent_not_saveable, "
             "dlna_server_not_found or dlna_object_not_found"
         },
-        409: {"description": "dlna_folder_no_audio_first (unless confirm)"},
+        409: {
+            "description": "dlna_folder_no_audio_first (unless confirm) or "
+            "restore_already_running"
+        },
         502: {"description": "Speaker or media server error"},
         504: {"description": "Media server or speaker browse timed out"},
     },
@@ -186,6 +212,7 @@ async def set_dlna_preset_from_recent(
     request: PresetDlnaFromRecentRequest,
     preset_service: Annotated[PresetService, Depends(get_preset_service)],
     recents: RecentsServiceDep,
+    speaker_lock: SpeakerLockDep,
 ):
     """Save a media library entry of the device's recents as a native preset."""
     recent = next(
@@ -196,9 +223,10 @@ async def set_dlna_preset_from_recent(
         ),
         None,
     )
-    preset = await preset_service.set_dlna_preset_from_recent(
-        request.device_id, request.preset_number, recent, request.confirm
-    )
+    async with speaker_lock.shared(device_id=request.device_id):
+        preset = await preset_service.set_dlna_preset_from_recent(
+            request.device_id, request.preset_number, recent, request.confirm
+        )
     return PresetResponse(**preset.to_dict(), dlna=preset.is_dlna)
 
 
@@ -287,6 +315,7 @@ async def get_preset(
     "/{device_id}/{preset_number}",
     response_model=MessageResponse,
     responses={
+        **SHARED_RESPONSES,
         404: {"description": "Preset not found"},
         500: {"description": "Failed to clear preset"},
     },
@@ -297,6 +326,7 @@ async def clear_preset(
         int, FastAPIPath(ge=1, le=6, description=_PRESET_NUMBER_DESC)
     ],
     preset_service: Annotated[PresetService, Depends(get_preset_service)],
+    speaker_lock: SpeakerLockDep,
 ):
     """
     Clear a specific preset.
@@ -305,7 +335,8 @@ async def clear_preset(
     longer trigger playback until a new station is assigned.
     """
     try:
-        deleted = await preset_service.clear_preset(device_id, preset_number)
+        async with speaker_lock.shared(device_id=device_id):
+            deleted = await preset_service.clear_preset(device_id, preset_number)
 
         if not deleted:
             raise HTTPException(
@@ -317,7 +348,7 @@ async def clear_preset(
             message=f"Preset {preset_number} cleared for device {device_id}"
         )
 
-    except (HTTPException, DeviceConnectionError):
+    except (HTTPException, CodedApiError, DeviceConnectionError):
         raise
     except Exception:
         logger.exception(
@@ -331,11 +362,12 @@ async def clear_preset(
 @router.delete(
     "/{device_id}",
     response_model=MessageResponse,
-    responses={500: {"description": "Failed to clear presets"}},
+    responses={**SHARED_RESPONSES, 500: {"description": "Failed to clear presets"}},
 )
 async def clear_all_presets(
     device_id: Annotated[str, FastAPIPath(description=_DEVICE_ID_DESC)],
     preset_service: Annotated[PresetService, Depends(get_preset_service)],
+    speaker_lock: SpeakerLockDep,
 ):
     """
     Clear all presets for a device.
@@ -343,13 +375,14 @@ async def clear_all_presets(
     Removes all preset configurations for the specified device.
     """
     try:
-        count = await preset_service.clear_all_presets(device_id)
+        async with speaker_lock.shared(device_id=device_id):
+            count = await preset_service.clear_all_presets(device_id)
 
         return MessageResponse(
             message=f"Cleared {count} presets for device {device_id}"
         )
 
-    except DeviceConnectionError:
+    except (CodedApiError, DeviceConnectionError):
         raise
     except Exception:
         logger.exception("Error clearing all presets for device %s", device_id)
@@ -360,6 +393,7 @@ async def clear_all_presets(
     "/{device_id}/sync",
     response_model=PresetSyncResponse,
     responses={
+        **SHARED_RESPONSES,
         404: {"description": "Device not found"},
         502: {"description": "Failed to sync presets from device"},
     },
@@ -367,6 +401,7 @@ async def clear_all_presets(
 async def sync_presets_from_device(
     device_id: Annotated[str, FastAPIPath(description=_DEVICE_ID_DESC)],
     preset_service: Annotated[PresetService, Depends(get_preset_service)],
+    speaker_lock: SpeakerLockDep,
 ):
     """
     Sync presets from device to OCT database.
@@ -385,14 +420,15 @@ async def sync_presets_from_device(
         500: Internal error
     """
     try:
-        count = await preset_service.sync_presets_from_device(device_id)
+        async with speaker_lock.shared(device_id=device_id):
+            count = await preset_service.sync_presets_from_device(device_id)
 
         return PresetSyncResponse(
             message=f"Synced {count or 0} presets from device {device_id}",
             kept_stored_presets=count is None,
         )
 
-    except DeviceConnectionError:
+    except (CodedApiError, DeviceConnectionError):
         raise
     except ValueError as e:
         logger.exception("Device %s not found", device_id)

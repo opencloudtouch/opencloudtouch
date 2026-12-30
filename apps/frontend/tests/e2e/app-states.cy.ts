@@ -150,7 +150,7 @@ describe("Zones and device card states", { retries: 0 }, () => {
 
       it("devices: playing with a zone badge", () => {
         visitDe(`/?device=${DEVICES[0]!.device_id}`);
-        cy.get(".lc-zone", { timeout: 10000 }).should("exist");
+        cy.get('[data-test="device-zone"]', { timeout: 10000 }).should("exist");
         cy.get(".lc-key--primary").should("exist");
         assertNoLayoutIssues(`devices playing @${width}`);
         assertNoAxeViolations(`devices playing @${width}`);

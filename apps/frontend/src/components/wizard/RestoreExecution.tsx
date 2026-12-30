@@ -1,50 +1,43 @@
 /**
  * RestoreExecution - Step-by-step restore progress view
- * The result is kept in the wizard memory: coming back from the check shows it and does not start the restore again.
+ * Only shows the restore: the wizard page sends it when the user confirms, so nothing that happens to this step
+ * (a new address, a remount, coming back from the check) can start another one.
  * The speaker's restart often happens before "Continue": what is seen here goes to the check step (plan W7).
- * New keys (English defaults inline): restore.execution.running_hint, restore.execution.error_hint,
- * restore.execution.failed_title.
  */
 import { useTranslation } from "react-i18next";
 import WizardStep from "./WizardStep";
 import "./RestoreSteps.css";
 import { translateStepLabel, translateStepMessage } from "../../utils/restoreMessages";
-import { useExecuteRestore } from "../../hooks/useRestore";
+import { useFocusOnPhaseChange } from "../../hooks/useFocusOnPhaseChange";
 import type {
-  RestoreWizardRequest,
   RestoreWizardResponse,
   RestoreStepResponse,
   BackupSetResponse,
 } from "../../api/restore";
-import { useEffect, type ReactElement } from "react";
+import { useEffect, useRef, type ReactElement, type ReactNode } from "react";
 import { Icon } from "./Icon";
-import { userErrorMessage } from "../../utils/errorMessages";
+import { isApiErrorInstance } from "../../api/types";
+import { isUnanswered, userErrorMessage } from "../../utils/errorMessages";
 import { useWizardState } from "../../hooks/useWizardState";
 import { useDeviceEventContext } from "../../contexts/DeviceEventContext";
 import { isOfflineConnection } from "../../hooks/useDeviceEvents";
 import { formatBackupDate } from "../../utils/backupDate";
 
 interface RestoreExecutionProps {
-  readonly deviceIp: string;
   readonly deviceId: string;
+  /** The restore the user confirmed: its answer, or the error of the request. */
+  readonly run: Readonly<{
+    data?: RestoreWizardResponse;
+    isPending: boolean;
+    error: Error | null;
+  }>;
   readonly restoreType: "backup" | "clean";
   readonly backupSet: BackupSetResponse | null;
   readonly onComplete: (steps: RestoreStepResponse[]) => void;
   readonly onPrevious: () => void;
-  /** Reports whether the restore request is running (the wizard locks the device reboot button). */
-  readonly onRunningChange?: (running: boolean) => void;
+  /** Starts the restore again (the wizard asks for confirmation first). */
+  readonly onRetry?: () => void;
 }
-
-// English fallback labels; the UI translates them via restore.step_labels.<name>
-const STEP_LABELS: Record<string, string> = {
-  pre_snapshot: "Pre-Restore Snapshot",
-  config: "Config Files",
-  presets: "Presets",
-  hosts: "/etc/hosts",
-  ntp: "/etc/ntpservers.txt",
-  remote_services: "SSH Persistence",
-  reboot: "Reboot",
-};
 
 const STATUS_ICONS: Record<string, ReactElement> = {
   pending: Icon.Clock(20),
@@ -54,22 +47,133 @@ const STATUS_ICONS: Record<string, ReactElement> = {
   failed: Icon.CircleX(20),
 };
 
+type Run = RestoreExecutionProps["run"];
+type Phase = "running" | "done" | "failed" | "lost" | "already" | "busy" | "refused";
+
+function phaseOf({ data, isPending, error }: Run): Phase {
+  if (data) return data.success ? "done" : "failed";
+  if (isPending || !error) return "running";
+  // No answer of OCT: it may still be restoring
+  if (isUnanswered(error)) return "lost";
+  const code = isApiErrorInstance(error) ? error.code : null;
+  if (code === "restore_already_running") return "already";
+  if (code === "speaker_change_running") return "busy";
+  return "refused";
+}
+
+/** The title of a restore that is no failure: it may run, another one runs, or it was not started. */
+const NOT_FAILED_TITLES: Partial<Record<Phase, string>> = {
+  lost: "restore.execution.unknownTitle",
+  already: "restore.execution.alreadyRunningTitle",
+  busy: "restore.execution.notStartedTitle",
+};
+
+/** What the error of the request means for the speaker, and the button that starts the restore again. */
+function RequestError({
+  phase,
+  error,
+  children,
+}: Readonly<{ phase: Phase; error: Error | null; children?: ReactNode }>) {
+  const { t } = useTranslation();
+  const title = NOT_FAILED_TITLES[phase];
+  if (!title) {
+    return (
+      <div
+        className="restore-execution__error restore-execution__result wz-status wz-status--error"
+        role="alert"
+      >
+        <span className="wz-icon" aria-hidden="true">
+          {Icon.CircleX()}
+        </span>
+        <div className="wz-status-body">
+          <p>{t("restore.execution.error", { message: userErrorMessage(error) })}</p>
+          {children}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div
+      className={`restore-execution__${phase} restore-execution__result wz-status wz-status--warning`}
+      role="alert"
+    >
+      <span className="wz-icon" aria-hidden="true">
+        {Icon.Alert()}
+      </span>
+      <div className="wz-status-body">
+        <strong className="wz-status-title">{t(title)}</strong>
+        <p>{phase === "lost" ? t("restore.execution.lost") : userErrorMessage(error)}</p>
+        {phase !== "busy" && (
+          <>
+            <p>
+              {phase === "lost" && `${t("restore.execution.lostWait")} `}
+              {t("restore.execution.running_warning")}
+            </p>
+            <p>{t("restore.execution.lostCheck")}</p>
+          </>
+        )}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** The log of the steps: open after a restore, its facts in the technical voice */
+function RestoreLog({ steps }: Readonly<{ steps: RestoreStepResponse[] }>) {
+  const { t, i18n } = useTranslation();
+  const numbers = new Intl.NumberFormat(i18n.language, {
+    style: "unit",
+    unit: "second",
+    unitDisplay: "narrow",
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+
+  return (
+    <details className="restore-execution__log" open>
+      <summary>
+        <span aria-hidden="true">{Icon.FileText(18)}</span>
+        {t("restore.execution.logSummary", { count: steps.length })}
+      </summary>
+      <ul className="restore-execution__steps">
+        {steps.map((step) => (
+          <li
+            key={step.name}
+            className={`restore-execution__step restore-execution__step--${step.status}`}
+          >
+            <span
+              className="restore-execution__icon"
+              role="img"
+              aria-label={t(`restore.status.${step.status}`, { defaultValue: step.status })}
+            >
+              {STATUS_ICONS[step.status] ?? Icon.Info(20)}
+            </span>
+            <span className="restore-execution__label">{translateStepLabel(t, step.name)}</span>
+            <span className="restore-execution__message">{translateStepMessage(t, step)}</span>
+            {step.duration_seconds > 0 && (
+              <span className="restore-execution__duration">
+                {numbers.format(step.duration_seconds)}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 export default function RestoreExecution({
-  deviceIp,
   deviceId,
+  run,
   restoreType,
   backupSet,
   onComplete,
   onPrevious,
-  onRunningChange,
+  onRetry,
 }: Readonly<RestoreExecutionProps>) {
+  const { data, isPending, error } = run;
   const { t, i18n } = useTranslation();
-  const { mutate: restore, data: runData, isPending, error } = useExecuteRestore();
-  const [savedData, setSavedData] = useWizardState<RestoreWizardResponse | null>(
-    "restore:result",
-    null
-  );
-  const data = runData ?? savedData;
+  const boxRef = useRef<HTMLDivElement>(null);
   const { subscribe } = useDeviceEventContext();
   const [, setRestart] = useWizardState<"none" | "gone" | "back">("restore:restart", "none");
 
@@ -83,163 +187,95 @@ export default function RestoreExecution({
     [deviceId, subscribe, setRestart]
   );
 
-  useEffect(() => {
-    if (savedData) return; // finished before: the user came back from the check
-    const request: RestoreWizardRequest = {
-      device_ip: deviceIp,
-      device_id: deviceId,
-      restore_type: restoreType,
-      backup_set: backupSet
-        ? {
-            device_id: backupSet.device_id,
-            backup_date: backupSet.backup_date,
-            files: backupSet.files.map((f) => ({
-              file_path: f.file_path,
-              volume_type: f.volume_type,
-            })),
-          }
-        : null,
-      skip_snapshot: false,
-    };
-    restore(request, { onSuccess: setSavedData });
-  }, [deviceIp, deviceId, restoreType, backupSet, restore, savedData, setSavedData]);
+  const phase = phaseOf(run);
+  // A finished restore shows its result, one that was not started says so: neither "is being restored"
+  const over = (phase === "done" && !isPending) || phase === "busy";
+  // A restore works on the speaker, or may do so: its restart stays locked, and nothing is sent again by itself
+  const speakerBusy = phase === "lost" || phase === "already";
+  useFocusOnPhaseChange(
+    boxRef,
+    phase,
+    // The box is an alert and reads itself: the focus goes to its button
+    phase === "done" ? ".wizard-btn-next" : ".restore-execution__result .btn"
+  );
 
-  useEffect(() => {
-    onRunningChange?.(isPending);
-  }, [isPending, onRunningChange]);
-
-  useEffect(() => () => onRunningChange?.(false), [onRunningChange]);
-
-  // A finished restore shows its result; going back to it does not run anything again
-  const finished = Boolean(data?.success) && !isPending;
-
+  const retryButton = onRetry && (
+    <button className="btn btn-outline" onClick={onRetry}>
+      {/* without the icon the long German word fits on one line of a small phone */}
+      {speakerBusy ? (
+        t("restore.execution.again")
+      ) : (
+        <>
+          {Icon.Rotate(16)} {t("common.retry")}
+        </>
+      )}
+    </button>
+  );
   return (
     <WizardStep
-      title={
-        finished
-          ? t("restore.execution.doneTitle")
-          : t("restore.execution.title", "Restoring Device")
-      }
-      description={
-        finished
-          ? undefined
-          : t("restore.execution.description", "Undoing all OCT modifications...")
-      }
+      title={over ? t("restore.execution.doneTitle") : t("restore.execution.title")}
       onPrevious={isPending ? undefined : onPrevious}
       onNext={data?.success ? () => onComplete(data.steps) : undefined}
       isNextDisabled={!data?.success}
-      isLoading={isPending}
-      nextLabel={t("restore.execution.continue", "Continue")}
+      busy={isPending}
+      speakerBusy={speakerBusy}
+      nextLabel={t("restore.execution.continue")}
     >
       {isPending && (
-        <div className="restore-execution__progress wz-status" role="status" aria-live="polite">
-          <div className="restore-execution__progress-head">
-            <span className="wz-spinner" aria-hidden="true" />
-            <p>{t("restore.execution.running", "Restore in progress...")}</p>
-          </div>
-          <p className="restore-execution__hint">
-            {t(
-              "restore.execution.running_hint",
-              "This can take several minutes (usually 8 to 9). Keep this page open and do not disconnect the device."
-            )}
-          </p>
-          <p className="restore-execution__hint restore-execution__warning">
-            {t(
-              "restore.execution.running_warning",
-              "Do not restart the device and do not remove its power while the restore is running."
-            )}
-          </p>
-          <span className="wz-progress wz-progress--indeterminate" aria-hidden="true">
-            <span className="wz-progress-bar" />
-          </span>
-        </div>
-      )}
-
-      {error && (
-        <div className="restore-execution__error wz-status wz-status--error" role="alert">
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.CircleX()}
-          </span>
+        <output className="restore-execution__progress wz-status">
           <div className="wz-status-body">
-            <p>
-              {t("restore.execution.error", "Restore failed: {{message}}", {
-                message: userErrorMessage(error),
-              })}
-            </p>
-            <p className="restore-execution__hint">
-              {t("restore.execution.error_hint", "Go back and try again.")}
-            </p>
+            <strong className="wz-status-title">{t("restore.execution.running")}</strong>
+            <p className="restore-execution__hint">{t("restore.execution.running_hint")}</p>
+            <p className="restore-execution__hint">{t("restore.execution.running_warning")}</p>
+            <span className="wz-progress wz-progress--indeterminate" aria-hidden="true">
+              <span className="wz-progress-bar" />
+            </span>
           </div>
-        </div>
+        </output>
       )}
 
-      {data && (
-        <>
-          {data.success ? (
-            <output className="restore-execution__success wz-status wz-status--success">
-              <span className="wz-icon" aria-hidden="true">
-                {Icon.CircleCheck(24)}
-              </span>
-              <div className="wz-status-body">
-                <strong className="wz-status-title">{t("restore.completion.title")}</strong>
-                <p>
-                  {restoreType === "backup" && backupSet?.backup_date
-                    ? t("restore.execution.doneFromBackup", {
-                        when: formatBackupDate(backupSet.backup_date, i18n.language),
-                      })
-                    : t("restore.execution.doneClean")}
-                </p>
-              </div>
-            </output>
-          ) : (
-            <div className="restore-execution__failed wz-status wz-status--error" role="alert">
-              <span className="wz-icon" aria-hidden="true">
-                {Icon.CircleX(24)}
-              </span>
-              <div className="wz-status-body">
-                <strong className="wz-status-title">
-                  {t("restore.execution.failed_title", "Restore incomplete")}
-                </strong>
-                <p>{t("restore.execution.error_hint", "Go back and try again.")}</p>
-              </div>
+      <div ref={boxRef} hidden={isPending}>
+        {error && !data && (
+          <RequestError phase={phase} error={error}>
+            {retryButton}
+          </RequestError>
+        )}
+
+        {data && !data.success && (
+          <div
+            className="restore-execution__failed restore-execution__result wz-status wz-status--error"
+            role="alert"
+          >
+            <span className="wz-icon" aria-hidden="true">
+              {Icon.CircleX(24)}
+            </span>
+            <div className="wz-status-body">
+              <strong className="wz-status-title">{t("restore.execution.failed_title")}</strong>
+              <p>{t("restore.execution.failed_hint")}</p>
+              {retryButton}
             </div>
-          )}
-          {/* The log of the steps: open after a restore, its facts in the technical voice */}
-          <details className="restore-execution__log" open>
-            <summary>
-              <span aria-hidden="true">{Icon.FileText(18)}</span>
-              {t("restore.execution.logSummary", { count: data.steps.length })}
-            </summary>
-            <div className="restore-execution__steps">
-              {data.steps.map((step) => (
-                <div
-                  key={step.name}
-                  className={`restore-execution__step restore-execution__step--${step.status}`}
-                >
-                  <span
-                    className="restore-execution__icon"
-                    role="img"
-                    aria-label={t(`restore.status.${step.status}`, { defaultValue: step.status })}
-                  >
-                    {STATUS_ICONS[step.status] ?? Icon.Info(20)}
-                  </span>
-                  <span className="restore-execution__label">
-                    {translateStepLabel(t, step.name, STEP_LABELS[step.name])}
-                  </span>
-                  <span className="restore-execution__message">
-                    {translateStepMessage(t, step)}
-                  </span>
-                  {step.duration_seconds > 0 && (
-                    <span className="restore-execution__duration">
-                      {step.duration_seconds.toFixed(1)}s
-                    </span>
-                  )}
-                </div>
-              ))}
+          </div>
+        )}
+        {data?.success && (
+          <output className="restore-execution__success restore-execution__result wz-status wz-status--success">
+            <span className="wz-icon" aria-hidden="true">
+              {Icon.CircleCheck(24)}
+            </span>
+            <div className="wz-status-body">
+              <strong className="wz-status-title">{t("restore.completion.title")}</strong>
+              <p>
+                {restoreType === "backup" && backupSet?.backup_date
+                  ? t("restore.execution.doneFromBackup", {
+                      when: formatBackupDate(backupSet.backup_date, i18n.language),
+                    })
+                  : t("restore.execution.doneClean")}
+              </p>
             </div>
-          </details>
-        </>
-      )}
+          </output>
+        )}
+      </div>
+
+      {data && <RestoreLog steps={data.steps} />}
     </WizardStep>
   );
 }

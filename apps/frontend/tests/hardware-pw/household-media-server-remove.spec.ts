@@ -83,7 +83,7 @@ test("removing a ready server on one speaker removes it on every speaker", async
   if ((await sourceStatus(ipA, udn)) !== "READY") {
     const row = await serverRow(page, deviceA);
     await row.getByRole("button", { name: `${server} einrichten` }).click();
-    await expect(page.getByText(`${server} ist eingerichtet.`)).toBeVisible({ timeout: 60000 });
+    await expect(page.locator(".dlb-crumb--current")).toHaveText(server, { timeout: 60000 });
     expect(await waitStatus(ipA, udn, "READY", SYNC_MS), "READY on A").toBeGreaterThanOrEqual(0);
   }
   const presetsBefore = [await speakerText(ipA, "/presets"), await speakerText(ipB, "/presets")];

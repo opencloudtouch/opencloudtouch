@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import Modal from "./Modal";
 import { Icon } from "./Icon";
+import { busyProps } from "../utils/busy";
 
 /**
  * ConfirmDialog — accessible modal replacement for window.confirm().
@@ -39,6 +40,12 @@ interface ConfirmDialogProps {
   destructive?: boolean;
   /** Shows the message as a bordered notice with a warning icon (a risk the user must read) */
   notice?: boolean;
+  /** The confirmed action runs: spinner in the confirm button, further clicks are ignored. Cancel (and Escape) only close the dialog then, so the button says "Close" */
+  busy?: boolean;
+  /** Text of the confirm button while busy (default: the confirm label) */
+  busyLabel?: string;
+  /** What went wrong, in one translated sentence; read out at once */
+  error?: string | null;
   /** Called when the user cancels (Escape, overlay click, cancel button) */
   onCancel: () => void;
   /** Optional content above the message (e.g. who is affected) */
@@ -56,12 +63,15 @@ export default function ConfirmDialog({
   showCancelButton = true,
   destructive = false,
   notice = false,
+  busy = false,
+  busyLabel,
+  error,
   children,
 }: Readonly<ConfirmDialogProps>) {
   const { t } = useTranslation();
   const resolvedTitle = title ?? t("common.confirm");
   const resolvedConfirmLabel = confirmLabel ?? t("common.confirm");
-  const resolvedCancelLabel = cancelLabel ?? t("common.cancel");
+  const resolvedCancelLabel = busy ? t("common.close") : (cancelLabel ?? t("common.cancel"));
   const cancelRef = useRef<HTMLButtonElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
 
@@ -72,20 +82,6 @@ export default function ConfirmDialog({
     }
   }, [open, showCancelButton]);
 
-  // Close on Escape key
-  useEffect(() => {
-    if (!open) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onCancel();
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [open, onCancel]);
-
   return (
     <Modal
       open={open}
@@ -94,7 +90,6 @@ export default function ConfirmDialog({
       role="alertdialog"
       labelledBy="confirm-dialog-title"
       describedBy="confirm-dialog-message"
-      closeOnEscape={false}
       overlayData={{ "data-testid": "confirm-dialog-overlay" }}
     >
       <div className="dlg-head">
@@ -116,6 +111,12 @@ export default function ConfirmDialog({
             {message}
           </p>
         )}
+        {error && (
+          <p className="ui-field-error" role="alert" data-testid="confirm-dialog-error">
+            {Icon.CircleX(16)}
+            <span>{error}</span>
+          </p>
+        )}
       </div>
       <div className="dlg-actions">
         {showCancelButton && (
@@ -131,10 +132,14 @@ export default function ConfirmDialog({
         <button
           ref={confirmRef}
           className={`btn ${destructive ? "btn-danger" : "btn-primary"}`}
-          onClick={onConfirm}
+          {...busyProps(busy)}
+          onClick={() => {
+            if (!busy) onConfirm();
+          }}
           data-testid="confirm-dialog-confirm"
         >
-          {resolvedConfirmLabel}
+          {busy && <span className="spinner-small" aria-hidden="true" />}
+          {busy ? (busyLabel ?? resolvedConfirmLabel) : resolvedConfirmLabel}
         </button>
       </div>
     </Modal>

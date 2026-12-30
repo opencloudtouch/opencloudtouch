@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { MemoryRouter } from "react-router";
 import { QueryWrapper } from "../utils/reactQueryTestUtils";
@@ -205,6 +205,73 @@ describe("About page", () => {
       return new URL(url, "http://localhost").hostname === "api.github.com";
     });
     expect(githubCalls).toHaveLength(0);
+  });
+
+  describe("update check (UA-116)", () => {
+    const release = (tag: string) =>
+      Promise.resolve({
+        ok: true,
+        json: async () => ({ tag_name: tag, html_url: "https://github.com/x" }),
+      } as Response);
+    let github: () => Promise<Response>;
+    const show = async () => {
+      vi.useFakeTimers();
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.spyOn(globalThis, "fetch").mockImplementation((input) =>
+        String(input).startsWith("/supporters.csv")
+          ? Promise.resolve({ ok: false } as Response)
+          : github()
+      );
+      render(
+        <MemoryRouter>
+          <About />
+        </MemoryRouter>
+      );
+      await act(() => vi.advanceTimersByTimeAsync(3100));
+    };
+
+    it.each([
+      ["GitHub refuses", () => Promise.resolve({ ok: false, status: 403 } as Response)],
+      ["there is no network", () => Promise.reject(new TypeError("Failed to fetch"))],
+    ])("says that it failed when %s, and Retry repeats it", async (_name, answer) => {
+      setupHealthMock("3.1.0");
+      github = answer;
+      await show();
+      expect(screen.queryByText("OpenCloudTouch is up to date")).toBeNull();
+      expect(screen.getByText(/^Could not check for updates/)).toBeInTheDocument();
+
+      github = () => release("v3.1.0");
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+      expect(document.activeElement).toHaveClass("ab-update");
+      expect(screen.getByText("Checking for updates...")).toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(3100));
+      expect(screen.getByText("OpenCloudTouch is up to date")).toBeInTheDocument();
+    });
+
+    it("does not spin forever when the version of the server is unknown", async () => {
+      const refetch = vi.fn(async () => undefined);
+      vi.mocked(useHealth).mockReturnValue({
+        data: undefined,
+        isLoading: false,
+        isError: true,
+        refetch,
+      } as unknown as ReturnType<typeof useHealth>);
+      github = () => release("v3.0.0");
+      await show();
+      expect(document.querySelector(".ab-update .spinner-small")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+      expect(refetch).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["3.1.0", "v3.0.0", "OpenCloudTouch is up to date"],
+      ["3.9.0", "v3.10.0", "Update available: 3.10.0"],
+    ])("compares version %s with release %s by order", async (local, tag, text) => {
+      setupHealthMock(local);
+      github = () => release(tag);
+      await show();
+      expect(screen.getByText(text)).toBeInTheDocument();
+    });
   });
 
   it("renders GitHub and support links", () => {

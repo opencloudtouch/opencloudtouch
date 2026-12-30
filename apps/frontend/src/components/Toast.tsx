@@ -1,6 +1,15 @@
-import { useState, useEffect, type ReactElement } from "react";
+import {
+  useState,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  type ReactElement,
+} from "react";
 import { useTranslation } from "react-i18next";
 import type { ToastAction, ToastType } from "../contexts/ToastContext";
+import { useAnnounce } from "../contexts/AnnouncerContext";
 import { Icon } from "./Icon";
 import "./Toast.css";
 
@@ -8,7 +17,10 @@ import "./Toast.css";
  * Toast Notification Component
  *
  * Displays temporary notifications below the header (top-right; full width on phones).
- * Auto-hides after specified duration (default 5s).
+ * Auto-hides after specified duration (default 5s); pointing at it or focusing it stops the countdown.
+ * A persistent one (ToastContext: every toast with an action) stays until its action or Close is used.
+ * Read out through the announcer, so it carries no live region of its own; a landmark named by its
+ * message makes it reachable.
  *
  * Types: success, error, info, warning
  */
@@ -33,25 +45,49 @@ export default function Toast({
   onClose,
 }: Readonly<ToastProps>) {
   const { t } = useTranslation();
+  const announce = useAnnounce();
   const [isVisible, setIsVisible] = useState(true);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const toastRef = useRef<HTMLElement>(null);
+  const messageId = useId();
+  const cameFromRef = useRef<Element | null>(null);
+
+  // Errors and warnings interrupt, success and info wait
+  const tone = type === "error" || type === "warning" ? "assertive" : "polite";
+  useEffect(() => announce(message, tone), [announce, message, tone]);
+
+  // The countdown stops while the user points at the toast or has the focus in it, then starts anew
+  const held = persistent || hovered || focused;
+  useEffect(() => {
+    if (held || !isVisible) return;
+    const timer = setTimeout(() => setIsVisible(false), duration);
+    return () => clearTimeout(timer);
+  }, [duration, held, isVisible]);
 
   useEffect(() => {
-    if (persistent) return;
-    let fadeTimer: ReturnType<typeof setTimeout>;
-    const timer = setTimeout(() => {
-      setIsVisible(false);
-      if (onClose) {
-        fadeTimer = setTimeout(onClose, 300); // Wait for fade-out animation
-      }
-    }, duration);
+    if (isVisible || !onClose) return;
+    const timer = setTimeout(onClose, 300); // Wait for fade-out animation
+    return () => clearTimeout(timer);
+  }, [isVisible, onClose]);
 
-    return () => {
-      clearTimeout(timer);
-      clearTimeout(fadeTimer);
-    };
-  }, [duration, persistent, onClose]);
+  // A toast that goes away with the focus inside hands it back to where the user came from
+  const handFocusBack = useCallback(() => {
+    if (!toastRef.current?.contains(document.activeElement)) return;
+    const target = cameFromRef.current;
+    if (target instanceof HTMLElement && target.isConnected) target.focus();
+    else document.getElementById("main-content")?.focus();
+  }, []);
+  useLayoutEffect(() => handFocusBack, [handFocusBack]); // replaced or hidden from outside
 
   if (!isVisible) return null;
+
+  /** The user answered: the focus leaves the toast before its buttons go away. */
+  const answer = (then?: () => void) => {
+    handFocusBack();
+    setIsVisible(false);
+    then?.();
+  };
 
   const icons: Record<ToastType, ReactElement> = {
     success: Icon.CircleCheck(22),
@@ -60,41 +96,44 @@ export default function Toast({
     info: Icon.Info(22),
   };
 
-  // Announced to screen readers: errors/warnings interrupt (alert), success/info wait (<output> = status)
-  const isAlert = type === "error" || type === "warning";
-  const Container = isAlert ? "div" : "output";
-
   return (
-    <Container
+    <section
+      ref={toastRef}
+      aria-labelledby={messageId}
       className={`toast toast-${type} toast-visible${action ? " toast--act" : ""}`}
       data-test="toast-notification"
-      role={isAlert ? "alert" : undefined}
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+      onFocus={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) cameFromRef.current = e.relatedTarget;
+        setFocused(true);
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
+      }}
     >
       <div className="toast-icon" aria-hidden="true">
         {icons[type]}
       </div>
       <div className="toast-content">
-        <p className="toast-message" data-test="toast-message">
+        <p id={messageId} className="toast-message" data-test="toast-message">
           {message}
         </p>
       </div>
       {action && (
-        <button type="button" className="toast-action" onClick={action.onClick}>
+        <button type="button" className="toast-action" onClick={() => answer(action.onClick)}>
           {action.label}
         </button>
       )}
       <button
         className="toast-close"
-        onClick={() => {
-          setIsVisible(false);
-          onDismiss?.();
-          if (onClose) setTimeout(onClose, 300);
-        }}
+        onClick={() => answer(onDismiss)}
         aria-label={t("common.close")}
+        title={t("common.close")}
         data-test="toast-close-button"
       >
         {Icon.X(18)}
       </button>
-    </Container>
+    </section>
   );
 }

@@ -12,6 +12,10 @@
   margin: 0;
   padding: 0;
 }
+/* only focused by script, when a button that searches again goes away */
+.dsl:focus {
+  outline: none;
+}
 /* One card per server: name, address and tag on top, the actions below. */
 .dsl-row {
   display: flex;
@@ -57,8 +61,8 @@
   gap: var(--space-xs) var(--space-sm);
   margin-top: 2px;
 }
-.dsl-state {
-  flex: none;
+.dsl-meta .dsl-state {
+  white-space: normal; /* two words may take two lines when the text is large */
 }
 .dsl-host {
   font-family: var(--font-mono);
@@ -68,29 +72,23 @@
   margin: 0;
   color: var(--color-text-secondary);
 }
+/* side by side, each at least as wide as its label; below each other when they do not fit */
 .dsl-acts {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-sm);
 }
 .dsl-acts .btn {
-  flex: 1;
+  flex: 1 1 auto;
+}
+.dsl-setup {
+  align-self: flex-start;
 }
 .dsl-acts:empty {
   display: none;
 }
 .dsl-rescan {
   align-self: stretch;
-}
-.dsl-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-sm);
-}
-.dsl-loading {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
 }
 .dsl-hidden {
   margin: 0;

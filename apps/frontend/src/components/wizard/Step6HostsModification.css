@@ -1,10 +1,5 @@
 /* Step 5 (DNS): step-specific rules only. Shared pieces (status boxes, result card, fields, diff) live in wizard-base.css. */
-.hosts-modification {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-lg);
-  min-width: 0;
-}
+.hosts-modification,
 .hosts-config-section {
   display: flex;
   flex-direction: column;
@@ -12,11 +7,12 @@
   min-width: 0;
 }
 
-/* domain selection (a .wz-card) */
-.hosts-domains-section {
+/* the redirected addresses: a section of the step, no card in the card */
+.hosts-domains {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--space-sm);
+  min-width: 0;
 }
 .hosts-title {
   margin: 0;
@@ -24,106 +20,70 @@
   line-height: 1.3;
   color: var(--color-text-primary);
 }
-.hosts-domains-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
 .hosts-domains-subtitle {
-  margin: 0 0 2px;
-  font-size: var(--fs-small);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-text-secondary);
+  margin: var(--space-sm) 0 0;
+  font-size: var(--fs-body);
+  color: var(--color-text-primary);
 }
-
-/* phone: checkbox | domain, badge on its own row under the domain. 601px+: one row. */
-.hosts-domain-item {
-  display: grid;
-  grid-template-columns: 22px minmax(0, 1fr);
-  align-items: center;
-  gap: 4px 12px;
-  min-height: var(--touch-target-min);
-  padding: 10px 12px;
+.hosts-domains .wz-hint {
+  margin: 0;
+}
+.hosts-domains code {
   min-width: 0;
-  background: var(--color-bg-darker);
-  border: 1px solid var(--border-color);
-  border-radius: var(--border-radius-sm);
-  cursor: pointer;
-}
-.hosts-domain-item:hover:not(.required) {
-  border-color: var(--primary-color);
-  background: rgba(var(--primary-rgb), 0.08);
-}
-.hosts-domain-item:has(input:checked:not(:disabled)) {
-  border-color: var(--primary-color);
-}
-.hosts-domain-item:has(input:focus-visible) {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-}
-.hosts-domain-item.required {
-  cursor: default;
-  background: var(--bg-tertiary);
-}
-.hosts-domain-name {
-  min-width: 0;
-  font:
-    14px/1.4 ui-monospace,
-    Menlo,
-    Consolas,
-    monospace;
+  font: var(--fs-md)/1.5 var(--font-mono);
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
-.hosts-domain-badge {
-  grid-column: 2;
-  justify-self: start;
-  padding: 3px 8px;
-  border-radius: 4px;
-  background: var(--warning-color);
-  color: var(--color-bg-dark);
-  font-size: var(--fs-xs);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-@media (min-width: 601px) {
-  .hosts-domain-item {
-    grid-template-columns: 22px minmax(0, 1fr) auto;
-    gap: 12px;
-  }
-  .hosts-domain-item:not(.required) {
-    grid-template-columns: 22px minmax(0, 1fr);
-  }
-  .hosts-domain-badge {
-    grid-column: auto;
-    justify-self: end;
-  }
-}
-
-.hosts-modify-btn {
-  width: 100%;
-  min-height: 52px;
-  font-size: var(--fs-h3);
-}
-
-/* result details: values scroll or wrap inside, never widen the card */
-.hosts-details {
+.hosts-domain-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: var(--space-md);
-  background: var(--color-bg-darker);
-  border: 1px solid var(--border-color);
-  border-radius: var(--border-radius-md);
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
+.hosts-domain-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+.hosts-domain-list span {
+  flex: none;
+  display: flex;
+  padding-top: 2px;
+  color: var(--color-success);
+}
+.hosts-optional {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-xs) 12px;
+  min-height: var(--touch-target-min);
+  padding: var(--space-sm) 12px;
+  background: var(--surface-color);
+  border: 1px solid var(--ui-control-border);
+  border-radius: var(--border-radius-sm);
+  font-size: var(--fs-body);
+  line-height: 1.4;
+  cursor: pointer;
+}
+.hosts-optional code {
+  grid-column: 2;
+  font-size: var(--fs-small);
+  color: var(--color-text-secondary);
+}
+.hosts-optional:hover {
+  border-color: var(--primary-color);
+}
+.hosts-optional:has(input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 .hosts-detail-item {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-xs);
   min-width: 0;
 }
 .hosts-detail-item strong {
@@ -131,28 +91,14 @@
   font-weight: var(--font-weight-medium);
   color: var(--color-text-secondary);
 }
-.hosts-detail-value,
 .hosts-detail-item code {
   display: block;
   min-width: 0;
-  padding: 8px 10px;
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
-  border-radius: 4px;
-  font:
-    13px/1.6 ui-monospace,
-    Menlo,
-    Consolas,
-    monospace;
+  padding: var(--space-xs) var(--space-sm);
+  background: var(--color-bg-darker);
+  border-radius: var(--border-radius-sm);
+  font: var(--fs-small)/1.5 var(--font-mono);
   color: var(--text-primary);
-}
-.hosts-detail-value {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  max-height: 200px;
-  overflow: auto;
-}
-.hosts-detail-item code {
   overflow-x: auto;
   white-space: nowrap;
 }
@@ -164,9 +110,7 @@
   min-width: 0;
 }
 .hosts-diff-toggle {
-  width: 100%;
-  justify-content: flex-start;
-  text-align: left;
+  align-self: flex-start;
 }
 .hosts-diff {
   max-height: 360px;

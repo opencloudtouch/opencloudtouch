@@ -118,7 +118,7 @@ import * as devicesApi from "../../src/api/devices";
 import * as dlnaApi from "../../src/api/dlna";
 import { ApiError } from "../../src/api/types";
 import type { PresetResponse } from "../../src/api/presets";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 // Mock child components
 vi.mock("../../src/components/DeviceSwiper", () => ({
@@ -233,7 +233,7 @@ vi.mock("../../src/components/RadioSearch", async (importOriginal) => ({
   // the real SlotPicker: the recents list saves through it
   SlotPicker: (await importOriginal<typeof import("../../src/components/RadioSearch")>())
     .SlotPicker,
-  default: ({
+  default: function RadioSearchMock({
     isOpen,
     onClose,
     onStationSelect,
@@ -264,10 +264,12 @@ vi.mock("../../src/components/RadioSearch", async (importOriginal) => ({
     }) => void;
     onDelete?: () => void;
     hasExistingPreset?: boolean;
-  }) => {
+  }) {
+    const [saveError, setSaveError] = useState("");
     if (!isOpen) return null;
     return (
       <div data-testid="radio-search-modal">
+        <p data-testid="search-save-error">{saveError}</p>
         <span data-testid="search-mode">{playOn ? `play:${playOn}` : "assign"}</span>
         <button onClick={onClose} data-testid="search-close">
           Close
@@ -283,8 +285,9 @@ vi.mock("../../src/components/RadioSearch", async (importOriginal) => ({
                 homepage: "http://test-homepage.com",
                 favicon: "http://test-favicon.com/icon.png",
               });
-            } catch {
-              // RadioSearch handles assignment errors in its own error dialog.
+            } catch (err) {
+              // the page hands the failure to the dialog, which shows its own text for it
+              setSaveError((err as Error).message);
             }
           }}
           data-testid="select-station"
@@ -1188,7 +1191,7 @@ describe("Devices Page", () => {
       });
     });
 
-    it("should display error when setting preset fails", async () => {
+    it("keeps the dialog open when setting a preset fails; the dialog says it (UA-081)", async () => {
       vi.mocked(presetsApi.setPreset).mockRejectedValue(new Error("Failed to save preset"));
 
       await act(async () => {
@@ -1204,15 +1207,14 @@ describe("Devices Page", () => {
       fireEvent.click(screen.getByTestId("preset-1-assign"));
       fireEvent.click(screen.getByTestId("select-station"));
 
-      // Should display error
-      await waitFor(() => {
-        expect(screen.getByTestId("error-message")).toHaveTextContent(
-          "Preset could not be saved. Please try again."
-        );
-      });
+      await waitFor(() => expect(presetsApi.setPreset).toHaveBeenCalled());
+      await act(async () => {});
+      expect(screen.getByTestId("search-save-error")).toHaveTextContent("Failed to save preset");
+      expect(screen.queryByTestId("error-message")).not.toBeInTheDocument();
+      expect(mockShowToast).not.toHaveBeenCalled();
     });
 
-    it("should display error when saving preset fails during overwrite", async () => {
+    it("keeps the dialog open when overwriting a preset fails (UA-081)", async () => {
       vi.mocked(presetsApi.getDevicePresets).mockResolvedValue([
         {
           id: 1,
@@ -1244,12 +1246,11 @@ describe("Devices Page", () => {
       fireEvent.click(screen.getByTestId("preset-1-change"));
       fireEvent.click(screen.getByTestId("select-station"));
 
-      // Should display user-friendly error
-      await waitFor(() => {
-        expect(screen.getByTestId("error-message")).toHaveTextContent(
-          "Preset could not be saved. Please try again."
-        );
-      });
+      await waitFor(() => expect(presetsApi.setPreset).toHaveBeenCalled());
+      await act(async () => {});
+      expect(screen.getByTestId("search-save-error")).toHaveTextContent("Failed to save preset");
+      expect(screen.queryByTestId("error-message")).not.toBeInTheDocument();
+      expect(mockShowToast).not.toHaveBeenCalled();
     });
   });
 
@@ -1513,7 +1514,7 @@ describe("Devices Page", () => {
       expect(screen.getByTestId("np-label")).toHaveTextContent("");
     });
 
-    it("marks the key and shows a persistent toast with retry when the switch fails", async () => {
+    it("marks the key and shows a toast with retry when the switch fails", async () => {
       mockNowPlayingState = playing("INTERNET_RADIO", { station_name: "SWR3" });
       vi.mocked(devicesApi.selectSource).mockRejectedValueOnce(new Error("offline"));
       await renderDevices();
@@ -1531,7 +1532,9 @@ describe("Devices Page", () => {
       expect(mockShowToast).toHaveBeenCalledWith(
         "AUX not reachable",
         "error",
-        expect.objectContaining({ persistent: true })
+        expect.objectContaining({
+          action: { label: "Try again", onClick: expect.any(Function) },
+        })
       );
 
       // tapping the marked key tries again; success clears the marker and the toast
@@ -1965,7 +1968,7 @@ describe("Devices Page", () => {
     });
 
     it.each([
-      [502, "play_failed", i18next.t("errors.unknown")],
+      [502, "play_failed", i18next.t("errors.api.play_failed")],
       [503, "device_unreachable", i18next.t("errors.api.device_unreachable")],
     ])("a failed play-recent (%s %s) shows the error toast", async (status, code, message) => {
       vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
@@ -2008,6 +2011,53 @@ describe("Devices Page", () => {
         options.action.onClick();
       });
       expect(devicesApi.playRecent).toHaveBeenCalledTimes(2);
+    });
+
+    describe("a Retry that is pressed late (UA-036)", () => {
+      const retry = () =>
+        (mockShowToast.mock.calls.at(-1)?.[2] as { action: { onClick: () => void } }).action;
+      const page = () => (
+        <MemoryRouter>
+          <Devices devices={mockDevices} />
+        </MemoryRouter>
+      );
+
+      it("sends nothing when the speaker already does what was wanted", async () => {
+        mockNowPlayingState = { ...playing("INTERNET_RADIO"), state: "PAUSE_STATE" };
+        vi.mocked(devicesApi.togglePlayPause).mockRejectedValueOnce(new Error("offline"));
+        const { rerender } = render(page());
+        await act(async () => fireEvent.click(playKey()));
+        expect(devicesApi.togglePlayPause).toHaveBeenCalledTimes(1);
+
+        mockNowPlayingState = playing("INTERNET_RADIO"); // started on the speaker meanwhile
+        rerender(page());
+        await act(async () => retry().onClick());
+        expect(devicesApi.togglePlayPause).toHaveBeenCalledTimes(1);
+
+        mockNowPlayingState = { ...playing("INTERNET_RADIO"), state: "PAUSE_STATE" };
+        rerender(page());
+        await act(async () => retry().onClick());
+        expect(devicesApi.togglePlayPause).toHaveBeenCalledTimes(2);
+      });
+
+      it("goes away with its speaker; a later failure of that speaker has no Retry", async () => {
+        mockShowToast.mockReturnValue(7);
+        mockNowPlayingState = { ...playing("INTERNET_RADIO"), state: "PAUSE_STATE" };
+        let fail: (error: Error) => void = () => {};
+        vi.mocked(devicesApi.togglePlayPause)
+          .mockRejectedValueOnce(new Error("offline"))
+          .mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
+        await renderDevices();
+        await act(async () => fireEvent.click(playKey()));
+        expect(retry()).toBeDefined();
+        await act(async () => fireEvent.click(playKey()));
+        expect(mockHideToast).toHaveBeenCalledWith(7); // a new attempt replaces the old message
+
+        mockHideToast.mockClear();
+        await act(async () => fireEvent.click(screen.getByRole("button", { name: "Device 2" })));
+        await act(async () => fail(new Error("offline")));
+        expect(mockShowToast.mock.calls.at(-1)).toEqual([expect.any(String), "error"]);
+      });
     });
 
     describe("shuffle and repeat", () => {
@@ -2130,7 +2180,208 @@ describe("Devices Page", () => {
       }
       expect(screen.getByRole("button", { name: /Repeat/ })).toBeDisabled();
       expect(screen.getByRole("button", { name: "AUX" })).toHaveAttribute("aria-disabled", "true");
-      expect(document.querySelector("[inert]")).not.toBeNull();
+      // the volume is inert; the standby text is not and explains the locked keys (UA-061)
+      expect(screen.getByTestId("volume-slider").closest("[inert]")).not.toBeNull();
+      const hint = "Device on standby. Switch it on to listen.";
+      expect(screen.getByText(hint).closest("[inert]")).toBeNull();
+      for (const name of ["AUX", "Previous track", "Next track", "Shuffle"])
+        expect(screen.getByRole("button", { name })).toHaveAccessibleDescription(hint);
+      fireEvent.click(screen.getByRole("button", { name: "AUX" }));
+      expect(devicesApi.selectSource).not.toHaveBeenCalled();
+    });
+
+    it("announces a preset as starting, and as playing only when the speaker plays it (UA-063)", async () => {
+      vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
+      const page = () => (
+        <MemoryRouter>
+          <Devices devices={mockDevices} />
+        </MemoryRouter>
+      );
+      const { rerender } = render(page());
+      const play = await screen.findByTestId("preset-1-play");
+      await act(async () => {
+        fireEvent.click(play);
+      });
+      expect(screen.getByText("Preset 1 is starting: SWR3")).toBeInTheDocument();
+      expect(screen.queryByText("SWR3 is playing (preset 1)")).not.toBeInTheDocument();
+
+      for (const state of ["BUFFERING_STATE", "PLAY_STATE"]) {
+        mockNowPlayingState = playing("LOCAL_INTERNET_RADIO", { state, preset_number: 1 });
+        rerender(page());
+      }
+      expect(await screen.findByText("SWR3 is playing (preset 1)")).toBeInTheDocument();
+    });
+
+    describe("a preset that did not start within 20 s", () => {
+      const page = () => (
+        <MemoryRouter>
+          <Devices devices={mockDevices} />
+        </MemoryRouter>
+      );
+      const row = () => screen.getByTestId("preset-1-play");
+      /** Starts preset 1 while NDR 2 plays, does `next`, and lets the time run out. */
+      const start = async (
+        next: (rerender: (ui: ReactNode) => void) => void,
+        before: Record<string, unknown> = playing("INTERNET_RADIO", { station_name: "NDR 2" })
+      ) => {
+        vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
+        mockNowPlayingState = before;
+        const { rerender } = render(page());
+        await screen.findByTestId("preset-1-play");
+        vi.useFakeTimers();
+        await act(async () => void fireEvent.click(row()));
+        await act(async () => next(rerender));
+        await act(async () => void vi.advanceTimersByTime(20_000));
+      };
+      const reports = (state: Record<string, unknown>) => (rerender: (ui: ReactNode) => void) => {
+        mockNowPlayingState = state;
+        rerender(page());
+      };
+      afterEach(() => vi.useRealTimers());
+
+      it("failed when the speaker still plays what it played before", async () => {
+        await start(() => {});
+        expect(row()).toHaveAttribute("data-state", "failed");
+      });
+
+      it("failed when the speaker never left standby", async () => {
+        await start(() => {}, { source: "STANDBY", state: "STOP_STATE" });
+        expect(row()).toHaveAttribute("data-state", "failed");
+      });
+
+      it("failed when the speaker plays nothing", async () => {
+        await start(reports({ source: "INVALID_SOURCE", state: "STOP_STATE" }));
+        expect(row()).toHaveAttribute("data-state", "failed");
+      });
+
+      it.each([
+        ["another source", playing("AUX")],
+        ["another station", playing("INTERNET_RADIO", { station_name: "Radio Eins" })],
+        ["standby", { source: "STANDBY", state: "STOP_STATE" }],
+      ])("is no failure when the speaker was switched to %s meanwhile", async (_name, state) => {
+        await start(reports(state));
+        expect(row()).toHaveAttribute("data-state", "idle");
+      });
+
+      it.each(["AUX", "Power on/off"])("is no failure after the user pressed %s", async (name) => {
+        await start(() => void fireEvent.click(screen.getByRole("button", { name })));
+        expect(row()).toHaveAttribute("data-state", "idle");
+      });
+    });
+
+    it("the power key keeps the focus while its command runs (UA-009)", async () => {
+      vi.spyOn(devicesApi, "power").mockReturnValue(new Promise(() => {}));
+      await renderDevices();
+      const key = screen.getByRole("button", { name: "Power on/off" });
+      key.focus();
+      fireEvent.click(key);
+      expect(key).toHaveAttribute("aria-busy", "true");
+      expect(key).toBeEnabled();
+      expect(key).toHaveFocus();
+      fireEvent.click(key);
+      expect(devicesApi.power).toHaveBeenCalledTimes(1);
+    });
+
+    it("a failed deletion shows the error and no success message (UA-013, UA-070)", async () => {
+      vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
+      vi.mocked(presetsApi.clearPreset).mockRejectedValue(new Error("down"));
+      await renderDevices();
+      fireEvent.click(await screen.findByTestId("preset-1-change"));
+      fireEvent.click(screen.getByTestId("search-delete-preset"));
+      const dialog = screen.getByRole("alertdialog", { name: "Delete preset 1?" });
+      expect(dialog).toHaveTextContent("“SWR3” is removed from button 1 of Living Room.");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+      const box = await screen.findByTestId("error-message");
+      expect(mockShowToast).not.toHaveBeenCalled();
+      // closing it takes the button away: the focus stays with the presets
+      fireEvent.click(within(box).getByRole("button", { name: "Close" }));
+      expect(screen.queryByTestId("error-message")).toBeNull();
+      expect(document.activeElement).toHaveAttribute("data-test", "dv-presets");
+    });
+
+    describe("while a restore works on the speaker, presets stay as they are (UA-039)", () => {
+      const TEXT = /being restored right now\. Nothing was changed/;
+      const refusal = new ApiError("raw", { status: 409, code: "restore_already_running" });
+      beforeEach(() => {
+        vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
+        mockShowToast.mockClear();
+      });
+      const expectUnchanged = () => {
+        expect(screen.getByTestId("preset-1-name")).toHaveTextContent("SWR3");
+        expect(mockShowToast).not.toHaveBeenCalled();
+        expect(screen.queryByText("raw")).toBeNull();
+      };
+
+      it("deleting", async () => {
+        vi.mocked(presetsApi.clearPreset).mockRejectedValue(refusal);
+        await renderDevices();
+        fireEvent.click(await screen.findByTestId("preset-1-change"));
+        fireEvent.click(screen.getByTestId("search-delete-preset"));
+        fireEvent.click(screen.getByTestId("confirm-dialog-confirm"));
+        expect(await screen.findByTestId("error-message")).toHaveTextContent(TEXT);
+        expectUnchanged();
+      });
+
+      it("saving a station: the dialog stays open", async () => {
+        vi.mocked(presetsApi.setPreset).mockRejectedValue(refusal);
+        await renderDevices();
+        fireEvent.click(await screen.findByTestId("preset-1-change"));
+        await act(async () => {
+          fireEvent.click(screen.getByTestId("select-station"));
+        });
+        expect(screen.getByTestId("radio-search-modal")).toBeInTheDocument();
+        expect(screen.getByTestId("search-save-error")).toHaveTextContent("raw"); // handed over
+        expect(mockShowToast).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByTestId("search-close"));
+        expectUnchanged();
+      });
+
+      it("saving a media library entry", async () => {
+        vi.mocked(dlnaApi.saveDlnaPreset).mockRejectedValue(refusal);
+        await renderDevices();
+        fireEvent.click(await screen.findByTestId("preset-1-change"));
+        fireEvent.click(screen.getByTestId("dlna-save"));
+        expect(await screen.findByTestId("error-message")).toHaveTextContent(TEXT);
+        expectUnchanged();
+      });
+
+      it("loading from the speaker: the reason stands under the button, Retry works", async () => {
+        vi.mocked(presetsApi.syncPresetsFromDevice).mockRejectedValue(refusal);
+        await renderDevices();
+        await screen.findByTestId("preset-1-play");
+        fireEvent.click(screen.getByRole("button", { name: "Load presets from speaker" }));
+        fireEvent.click(screen.getByRole("button", { name: "Replace" }));
+        const result = await screen.findByTestId("sync-result");
+        expect(result).toHaveTextContent(TEXT);
+        expect(result).not.toHaveTextContent(/did not answer/);
+        expect(screen.queryByTestId("error-message")).toBeNull();
+        expectUnchanged();
+        expect(presetsApi.syncPresetsFromDevice).toHaveBeenCalledTimes(1);
+        expect(within(result).getByRole("button", { name: "Retry" })).toBeEnabled();
+      });
+    });
+
+    it("asks before loading presets from the speaker replaces stored ones (UA-069)", async () => {
+      vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
+      await renderDevices();
+      await screen.findByTestId("preset-1-play");
+      fireEvent.click(screen.getByRole("button", { name: "Load presets from speaker" }));
+      const dialog = screen.getByRole("alertdialog", { name: "Load the buttons of Living Room?" });
+      expect(presetsApi.syncPresetsFromDevice).not.toHaveBeenCalled();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Replace" }));
+      await waitFor(() => expect(presetsApi.syncPresetsFromDevice).toHaveBeenCalledTimes(1));
+    });
+
+    it("presets that could not be read show Retry instead of empty slots (UA-014, UA-066)", async () => {
+      vi.mocked(presetsApi.getDevicePresets).mockRejectedValueOnce(new Error("down"));
+      await renderDevices();
+      expect(await screen.findByTestId("error-message")).toBeInTheDocument();
+      expect(screen.queryByTestId("preset-1-assign")).not.toBeInTheDocument();
+      vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
+      fireEvent.click(within(screen.getByTestId("error-message")).getByRole("button"));
+      expect(await screen.findByTestId("preset-1-play")).toBeInTheDocument();
+      expect(screen.queryByTestId("error-message")).not.toBeInTheDocument();
+      expect(document.activeElement).toHaveAttribute("data-test", "dv-presets");
     });
 
     it("keeps both timer pills usable in standby", async () => {
@@ -2264,7 +2515,7 @@ describe("Devices Page", () => {
         expect(q("device-name")).toHaveTextContent("Office Stereo");
         expect(q("device-model")).toHaveTextContent("2× SoundTouch 10");
         expect(q("device-ip")).toHaveTextContent("10.0.0.5");
-        expect(q("device-stereo")).toHaveTextContent("L/R Stereo");
+        expect(q("device-stereo")).toHaveTextContent("L/R stereo");
       });
 
       it("lists both speakers instead of a partner line", async () => {

@@ -8,9 +8,22 @@
   padding: var(--space-sm) var(--space-md);
   border: 1px solid var(--warning-color);
   border-radius: var(--border-radius-md);
-  background: rgba(255, 193, 7, 0.1);
+  background: rgba(var(--warning-rgb), 0.1);
   color: var(--color-text-primary);
   font-size: var(--fs-md);
+}
+/* low screens: one paragraph and less frame, so the page below keeps its room */
+@media (max-height: 500px) {
+  .conn-banner {
+    margin-top: var(--space-xs);
+    padding-block: var(--space-xs);
+  }
+  .conn-banner > .conn-banner-text {
+    display: block;
+  }
+  .conn-banner-text > span {
+    margin-inline-start: var(--space-xs);
+  }
 }
 .conn-banner-icon {
   display: flex;

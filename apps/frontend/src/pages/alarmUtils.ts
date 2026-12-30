@@ -5,16 +5,43 @@
 import type { TFunction } from "i18next";
 import { useQueries } from "@tanstack/react-query";
 import { getDevicePresets } from "../api/presets";
-import { getNowPlaying } from "../api/devices";
+import { getNowPlaying, type Device as ApiDevice } from "../api/devices";
 import { isDeviceOffline } from "../api/offlineDeviceStore";
 import type { Alarm, AlarmIn } from "../api/alarms";
+import { visibleDevices } from "../utils/visibleDevices";
 
 export const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 export const PRESETS = [1, 2, 3, 4, 5, 6];
 export const DURATIONS = [15, 30, 60, 90] as const;
 export const pad = (n: number) => String(n).padStart(2, "0");
 export const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-export type Device = { device_id: string; name: string };
+export type Device = Pick<ApiDevice, "device_id" | "name"> &
+  Partial<Pick<ApiDevice, "stereo_role" | "stereo_master" | "stereo_pair_name">>;
+
+/** A stereo pair is one device: the speaker that stands for it carries the name of the pair. */
+export const displayName = (device: Device) =>
+  (device.stereo_master && device.stereo_pair_name) || device.name;
+
+/**
+ * The speakers to choose from: the ones the user sees, plus those the alarm already has (the other
+ * half of a pair, or one that OCT no longer knows), so that they can be unticked.
+ */
+export function alarmSpeakers(devices: readonly Device[], stored: readonly string[]): Device[] {
+  const visible = visibleDevices(devices);
+  const others = stored
+    .filter((id) => !visible.some((d) => d.device_id === id))
+    .map((id) => devices.find((d) => d.device_id === id) ?? { device_id: id, name: id });
+  return [...visible, ...others].map((d) => ({ ...d, name: displayName(d) }));
+}
+
+/** The first slot with a station on every speaker whose presets are known, else slot 1. */
+export function firstFilledSlot(
+  deviceIds: readonly string[],
+  names: Record<string, Record<number, string> | undefined>
+): number {
+  const known = deviceIds.map((id) => names[id]).filter((slots) => slots !== undefined);
+  return PRESETS.find((n) => known.length > 0 && known.every((slots) => slots[n])) ?? 1;
+}
 
 /** Short weekday name, 0 = Monday (1 Jan 2024 was a Monday). */
 export const weekday = (day: number, language: string, style: "short" | "long" = "short") =>

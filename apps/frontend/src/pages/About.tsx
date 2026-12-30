@@ -1,17 +1,18 @@
 import { useTranslation, Trans } from "react-i18next";
-import { useState, useEffect, useMemo, type CSSProperties } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useHealth } from "../hooks/useHealth";
 import { Skeleton } from "../components/LoadingSkeleton";
 import { Icon } from "../components/Icon";
 import {
   type Supporter,
-  type UpdateInfo,
+  type UpdateState,
   parseCSVLine,
   getRandomThankYou,
   getFontSize,
   generateGradientColor,
   cleanName,
+  isNewerVersion,
 } from "./aboutUtils";
 import "./About.css";
 
@@ -42,7 +43,7 @@ export function _resetSupportersCache() {
 
 export default function About() {
   const { t, i18n } = useTranslation();
-  const { data: health, isLoading: healthLoading } = useHealth();
+  const { data: health, isLoading: healthLoading, isError, refetch } = useHealth();
   const [searchParams] = useSearchParams();
   const deviceParam = searchParams.get("device");
   const licensesPath = deviceParam
@@ -54,14 +55,20 @@ export default function About() {
       ? health.uptime
       : undefined;
   const startTime = useMemo(
-    () => (uptime === undefined ? "" : new Date(Date.now() - uptime * 1000).toLocaleString()),
-    [uptime]
+    () =>
+      uptime === undefined
+        ? ""
+        : new Date(Date.now() - uptime * 1000).toLocaleString(i18n.language),
+    [uptime, i18n.language]
   );
 
   const [supporters, setSupporters] = useState<Supporter[]>(() => supportersCache ?? []);
   const [supportersLoading, setSupportersLoading] = useState(supportersCache === null);
-  const [updateInfo, setUpdateInfo] = useState<UpdateInfo>({ available: false });
-  const [updateLoading, setUpdateLoading] = useState(true);
+  const [update, setUpdate] = useState<UpdateState>({ kind: "checking" });
+  const [attempt, setAttempt] = useState(0);
+  const updateRef = useRef<HTMLDivElement>(null);
+  const version = health?.version;
+  const official = health?.build === "official";
   // one thank-you sentence per visit instead of a tooltip on every name
   const thanks = useMemo(() => getRandomThankYou(false, i18n.language), [i18n.language]);
 
@@ -135,50 +142,40 @@ export default function About() {
     void loadSupporters();
   }, []);
 
-  // Check for updates
+  // Check for updates: only official builds are compared with the releases on GitHub
   useEffect(() => {
+    if (!version || !official) return;
     const checkUpdate = async () => {
-      if (!health?.version) {
-        setUpdateLoading(false);
-        return;
-      }
-
-      if (health.build !== "official") {
-        setUpdateInfo({ available: false });
-        setUpdateLoading(false);
-        return;
-      }
-
       try {
         const response = await fetch(GITHUB_API);
-        if (!response.ok) {
-          setUpdateLoading(false);
-          return;
-        }
-
+        if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
         const release = await response.json();
-        const latestTag = release.tag_name?.replace(/^v/, "");
-        const currentVersion = health.version;
-        const isNewer = latestTag && latestTag !== currentVersion;
-
-        setUpdateInfo({
-          available: isNewer,
-          latestVersion: latestTag,
-          releaseUrl: release.html_url,
-        });
-        setUpdateLoading(false);
+        const latest = String(release.tag_name ?? "").replace(/^v/, "");
+        if (!latest) throw new Error("The release has no version");
+        setUpdate(
+          isNewerVersion(latest, version)
+            ? { kind: "available", version: latest, url: release.html_url }
+            : { kind: "current" }
+        );
       } catch (error) {
         console.error("Failed to check for updates:", error);
-        setUpdateLoading(false);
+        setUpdate({ kind: "failed" });
       }
     };
+    const timer = setTimeout(checkUpdate, 3000);
+    return () => clearTimeout(timer);
+  }, [version, official, attempt]);
 
-    if (health?.version) {
-      const timer = setTimeout(checkUpdate, 3000);
-      return () => clearTimeout(timer);
-    }
-    return undefined;
-  }, [health?.version, health?.build]);
+  // Without the version of this server there is nothing to compare
+  const versionUnknown = !version && isError;
+  const failed = versionUnknown || update.kind === "failed";
+  const checking = !failed && (!health || (official && update.kind === "checking"));
+  const retryUpdate = () => {
+    updateRef.current?.focus(); // the button goes away with the message
+    if (versionUnknown) void refetch();
+    setUpdate({ kind: "checking" });
+    setAttempt((n) => n + 1);
+  };
 
   const maxAmount = Math.max(...supporters.map((s) => s.amount + s.monthlyAmount), 1);
 
@@ -207,8 +204,8 @@ export default function About() {
       </header>
 
       {/* Update Check: the slot is always there, so the result is announced and the page does not jump */}
-      <div className="ab-update" aria-live="polite">
-        {updateLoading && (
+      <div className="ab-update" aria-live="polite" ref={updateRef} tabIndex={-1}>
+        {checking && (
           <div className="wz-status ab-status">
             <span className="wz-icon">
               <span className="spinner-small" aria-hidden="true" />
@@ -218,15 +215,15 @@ export default function About() {
             </div>
           </div>
         )}
-        {!updateLoading && updateInfo.available && (
+        {!failed && update.kind === "available" && (
           <div className="wz-status ab-status">
             <span className="wz-icon" aria-hidden="true">
               {Icon.Sparkles(22)}
             </span>
             <div className="wz-status-body ab-update-body">
-              <p>{t("about.updateAvailable", { version: updateInfo.latestVersion })}</p>
+              <p>{t("about.updateAvailable", { version: update.version })}</p>
               <a
-                href={updateInfo.releaseUrl}
+                href={update.url}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn-primary btn-sm"
@@ -237,7 +234,20 @@ export default function About() {
             </div>
           </div>
         )}
-        {!updateLoading && !updateInfo.available && health && health.build !== "official" && (
+        {failed && (
+          <div className="wz-status ab-status">
+            <span className="wz-icon" aria-hidden="true">
+              {Icon.Info(22)}
+            </span>
+            <div className="wz-status-body ab-update-body">
+              <p>{t("about.updateCheckFailed")}</p>
+              <button type="button" className="btn btn-outline btn-sm" onClick={retryUpdate}>
+                {t("common.retry")}
+              </button>
+            </div>
+          </div>
+        )}
+        {!failed && health && !official && (
           <div className="wz-status ab-status">
             <span className="wz-icon" aria-hidden="true">
               {Icon.Wrench(22)}
@@ -247,7 +257,7 @@ export default function About() {
             </div>
           </div>
         )}
-        {!updateLoading && !updateInfo.available && health?.build === "official" && (
+        {!failed && official && update.kind === "current" && (
           <div className="wz-status wz-status--success ab-status">
             <span className="wz-icon" aria-hidden="true">
               {Icon.CircleCheck(22)}
@@ -295,13 +305,8 @@ export default function About() {
                 <li
                   key={supporterKey}
                   className={isMonthly ? "ab-name ab-name--monthly" : "ab-name"}
-                  style={
-                    {
-                      fontSize: `${fontSize}px`,
-                      color: isMonthly ? undefined : color,
-                      "--i": Math.min(index, 40),
-                    } as CSSProperties
-                  }
+                  // rem: the names grow with the font size chosen in the browser
+                  style={{ fontSize: `${fontSize / 16}rem`, color: isMonthly ? undefined : color }}
                 >
                   {cleanName(supporter.name)}
                   {isMonthly && (

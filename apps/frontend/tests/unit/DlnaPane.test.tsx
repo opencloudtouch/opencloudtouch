@@ -283,7 +283,7 @@ describe("DlnaPane", () => {
       vi.mocked(api.getDlnaObjectPath).mockImplementation(never);
       vi.mocked(api.browseDlna).mockImplementation(never);
       setup(saved, client);
-      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+      expect(screen.queryByText("Looking up the saved item")).not.toBeInTheDocument();
       expect(screen.getByText("Parent", { selector: "[aria-current]" })).toBeInTheDocument();
       expect(
         screen.getByRole("button", { name: "Save \u201cSong\u201d to preset 2" })
@@ -316,7 +316,7 @@ describe("DlnaPane", () => {
       cleanup();
       vi.mocked(api.getDlnaObjectPath).mockImplementation(never);
       setup(saved, client);
-      expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
+      expect(screen.getByRole("status")).toHaveTextContent("Looking up the saved item");
       expect(api.getDlnaObjectPath).toHaveBeenCalledTimes(2);
     });
   });
@@ -341,7 +341,7 @@ describe("DlnaPane", () => {
       expect(api.getNativeServers).toHaveBeenCalledWith("dev1", expect.anything())
     );
     // The pane waits for the full search instead of declaring the server gone.
-    expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("status")).toHaveTextContent("Looking up the saved item");
     expect(screen.queryByText(/no longer available/)).not.toBeInTheDocument();
 
     finish({ servers: [nas], migration_failed: false, migration_reason: null });
@@ -385,9 +385,13 @@ describe("DlnaPane", () => {
     expect(
       screen.getByRole("button", { name: "Save \u201cSong\u201d to preset 2" })
     ).toBeDisabled();
-    expect(
-      screen.getByRole("button", { name: "Save \u201cAlbum\u201d to preset 2" })
-    ).toBeDisabled();
+    // The pressed button is locked too, but keeps the focus and shows the spinner
+    const pressed = screen.getByRole("button", { name: "Save \u201cAlbum\u201d to preset 2" });
+    expect(pressed).toHaveAttribute("aria-disabled", "true");
+    expect(pressed).toHaveFocus();
+    expect(document.querySelectorAll(".spinner-small, .wz-spinner")).toHaveLength(1);
+    await userEvent.click(pressed);
+    expect(api.getFirstChildAudio).toHaveBeenCalledTimes(1);
     resolve(AUDIO_FIRST);
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     expect(screen.queryByText("Saving to preset 2 …")).not.toBeInTheDocument();

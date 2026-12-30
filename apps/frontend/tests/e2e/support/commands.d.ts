@@ -13,7 +13,7 @@ declare namespace Cypress {
     waitForDevices(): Chainable<void>;
 
     /**
-     * Wait until all finite animations/transitions have finished and fonts are loaded
+     * Wait until all animations/transitions that end soon have finished and fonts are loaded
      * @example cy.waitForUiSettled()
      */
     waitForUiSettled(): Chainable<void>;

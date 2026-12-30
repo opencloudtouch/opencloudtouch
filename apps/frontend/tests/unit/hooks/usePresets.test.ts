@@ -129,7 +129,7 @@ describe("usePresets", () => {
     expect(result.current.presets[1]!.station_name).toBe("Radio X");
   });
 
-  it("sets an error and clears loading when the initial fetch fails", async () => {
+  it("sets the load error and clears loading when the initial fetch fails; reload reads again", async () => {
     mockGetDevicePresets.mockRejectedValue(new Error("boom"));
 
     const { result } = renderHook(() => usePresets("ST10-001"));
@@ -139,15 +139,26 @@ describe("usePresets", () => {
     });
 
     expect(result.current.loading).toBe(false);
-    expect(result.current.error).not.toBeNull();
+    expect(result.current.loadError).not.toBeNull();
+    expect(result.current.error).toBeNull();
+
+    mockGetDevicePresets.mockResolvedValue([MOCK_PRESET]);
+    await act(async () => {
+      result.current.reload();
+      await vi.runAllTimersAsync();
+    });
+    expect(result.current.loadError).toBeNull();
+    expect(result.current.presets[1]?.station_name).toBe(MOCK_PRESET.station_name);
   });
 
   it("clearError resets the error to null", async () => {
-    mockGetDevicePresets.mockRejectedValue(new Error("boom"));
+    mockClearPresetAPI.mockRejectedValue(new Error("boom"));
+    mockGetDevicePresets.mockResolvedValue([MOCK_PRESET]);
     const { result } = renderHook(() => usePresets("ST10-001"));
     await act(async () => {
       vi.advanceTimersByTime(500);
       await vi.runAllTimersAsync();
+      expect(await result.current.removePreset(1, "ST10-001")).toBe(false);
     });
 
     expect(result.current.error).not.toBeNull();
@@ -155,6 +166,19 @@ describe("usePresets", () => {
     act(() => result.current.clearError());
 
     expect(result.current.error).toBeNull();
+  });
+
+  it("a failed save before the first answer keeps its error when the presets arrive", async () => {
+    mockGetDevicePresets.mockResolvedValue([MOCK_PRESET]);
+    mockClearPresetAPI.mockRejectedValue(new Error("boom"));
+    const { result } = renderHook(() => usePresets("ST10-001"));
+    await act(async () => {
+      await result.current.removePreset(1, "ST10-001");
+      vi.advanceTimersByTime(500);
+      await vi.runAllTimersAsync();
+    });
+    expect(result.current.presets[1]?.station_name).toBe("Radio X");
+    expect(result.current.error).not.toBeNull();
   });
 
   it("syncPresets re-fetches presets manually", async () => {

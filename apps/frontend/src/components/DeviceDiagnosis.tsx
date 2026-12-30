@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   deviceDiagnosisExportUrl,
@@ -7,6 +7,7 @@ import {
   type DeviceDiagnosticReport,
   type DiagnosticFinding,
 } from "../api/diagnostics";
+import { busyProps } from "../utils/busy";
 import ConfirmDialog from "./ConfirmDialog";
 import { Icon } from "./Icon";
 
@@ -97,9 +98,30 @@ function FindingItem({
   );
 }
 
+function ErrorNote({ text }: Readonly<{ text: string }>) {
+  return (
+    <div className="wz-status wz-status--error" role="alert">
+      <span className="wz-icon" aria-hidden="true">
+        {Icon.CircleX(22)}
+      </span>
+      <span className="wz-status-text">{text}</span>
+    </div>
+  );
+}
+
 /** On-demand, read-only check of one speaker with a redacted export. */
-export default function DeviceDiagnosis({ deviceId }: Readonly<{ deviceId: string }>) {
+export default function DeviceDiagnosis({
+  deviceId,
+  nameId,
+}: Readonly<{
+  deviceId: string;
+  /** id of the element with the speaker's name: the buttons are read out with it */
+  nameId: string;
+}>) {
   const { t, i18n } = useTranslation();
+  const id = useId();
+  const runRef = useRef<HTMLButtonElement>(null);
+  const languageRef = useRef<HTMLButtonElement>(null);
   const [report, setReport] = useState<DeviceDiagnosticReport | null>(null);
   const [running, setRunning] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -109,11 +131,14 @@ export default function DeviceDiagnosis({ deviceId }: Readonly<{ deviceId: strin
   const [languageNote, setLanguageNote] = useState<"done" | "failed" | null>(null);
 
   const run = async () => {
-    if (running) return; // aria-disabled keeps the button focusable
     setRunning(true);
     setFailed(false);
     try {
-      setReport(await getDeviceDiagnosis(deviceId));
+      const next = await getDeviceDiagnosis(deviceId);
+      // The finding with "Set language" goes away once it is solved: the focus must not go with it
+      const solved = !next.findings.some((f) => f.code === "language.not_set");
+      if (solved && document.activeElement === languageRef.current) runRef.current?.focus();
+      setReport(next);
     } catch {
       setFailed(true);
     } finally {
@@ -137,14 +162,15 @@ export default function DeviceDiagnosis({ deviceId }: Readonly<{ deviceId: strin
 
   const languageAction = (
     <button
+      ref={languageRef}
       type="button"
       className="btn btn-secondary"
       data-test="device-diagnosis-set-language"
       onClick={() => !settingLanguage && setConfirmLanguage(true)}
-      aria-disabled={settingLanguage}
-      aria-busy={settingLanguage}
+      {...busyProps(settingLanguage)}
     >
-      {t("diagnostics.check.setLanguage")}
+      {settingLanguage && <span className="spinner-small" aria-hidden="true" />}
+      {t(settingLanguage ? "diagnostics.check.settingLanguage" : "diagnostics.check.setLanguage")}
     </button>
   );
 
@@ -156,15 +182,18 @@ export default function DeviceDiagnosis({ deviceId }: Readonly<{ deviceId: strin
     <div className="dg-check" data-test="device-diagnosis" data-device-id={deviceId}>
       <div className="dg-check-actions">
         <button
+          ref={runRef}
+          id={`${id}-run`}
           type="button"
-          className="btn btn-primary"
+          className="btn btn-outline"
+          aria-labelledby={`${id}-run ${nameId}`}
           data-test="device-diagnosis-run"
           onClick={() => {
+            if (running) return;
             setLanguageNote(null);
             void run();
           }}
-          aria-disabled={running}
-          aria-busy={running}
+          {...busyProps(running)}
         >
           {running ? (
             <>
@@ -180,7 +209,9 @@ export default function DeviceDiagnosis({ deviceId }: Readonly<{ deviceId: strin
         </button>
         {report && (
           <a
+            id={`${id}-export`}
             className="btn btn-secondary"
+            aria-labelledby={`${id}-export ${nameId}`}
             data-test="device-diagnosis-export"
             href={deviceDiagnosisExportUrl(deviceId)}
             download
@@ -195,18 +226,15 @@ export default function DeviceDiagnosis({ deviceId }: Readonly<{ deviceId: strin
         {t("diagnostics.check.readOnly")}
       </p>
       {languageNote === "done" && (
-        <output className="ui-state">{t("diagnostics.check.setLanguageDone")}</output>
+        <output className="wz-status wz-status--success">
+          <span className="wz-icon" aria-hidden="true">
+            {Icon.CircleCheck(22)}
+          </span>
+          <span className="wz-status-text">{t("diagnostics.check.setLanguageDone")}</span>
+        </output>
       )}
-      {languageNote === "failed" && (
-        <p className="ui-state ui-state--error" role="alert">
-          {t("diagnostics.check.setLanguageFailed")}
-        </p>
-      )}
-      {failed && (
-        <p className="ui-state ui-state--error" role="alert">
-          {t("diagnostics.check.failed")}
-        </p>
-      )}
+      {languageNote === "failed" && <ErrorNote text={t("diagnostics.check.setLanguageFailed")} />}
+      {failed && <ErrorNote text={t("diagnostics.check.failed")} />}
       {report && (
         <>
           <output className="ui-small" data-testid="diagnosis-checked">

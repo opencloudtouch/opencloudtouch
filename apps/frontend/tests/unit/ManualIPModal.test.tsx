@@ -10,10 +10,13 @@ import { ApiError } from "../../src/api/types";
 import { i18next } from "../../src/i18n";
 
 const mockMutateAsync = vi.hoisted(() => vi.fn());
+const storedIps = vi.hoisted(() => ({
+  current: {} as { data?: string[]; isError?: boolean; refetch?: () => Promise<unknown> },
+}));
 
 // Mock the settings hooks
 vi.mock("../../src/hooks/useSettings", () => ({
-  useManualIPs: () => ({ data: ["192.168.1.100"] }),
+  useManualIPs: () => storedIps.current,
   useSetManualIPs: () => ({ mutateAsync: mockMutateAsync, isPending: false }),
 }));
 
@@ -22,6 +25,7 @@ describe("ManualIPModal", () => {
 
   beforeEach(() => {
     mockOnClose.mockClear();
+    storedIps.current = { data: ["192.168.1.100"] };
     mockMutateAsync.mockReset();
     mockMutateAsync.mockResolvedValue(undefined);
   });
@@ -33,7 +37,7 @@ describe("ManualIPModal", () => {
 
   it("renders modal content when open", () => {
     render(<ManualIPModal isOpen={true} onClose={mockOnClose} />);
-    expect(screen.getByText("Manual IP Configuration")).toBeInTheDocument();
+    expect(screen.getByText("Manual IP configuration")).toBeInTheDocument();
   });
 
   it("calls onClose when the dimmed overlay is clicked", () => {
@@ -80,7 +84,7 @@ describe("ManualIPModal", () => {
     expect(dialog).not.toHaveAttribute("role");
     expect(dialog).not.toHaveAttribute("aria-modal");
     expect(dialog).toHaveAttribute("aria-labelledby", "manual-ip-title");
-    expect(document.getElementById("manual-ip-title")).toHaveTextContent("Manual IP Configuration");
+    expect(document.getElementById("manual-ip-title")).toHaveTextContent("Manual IP configuration");
   });
 
   it("pre-fills with existing IPs on open", () => {
@@ -108,5 +112,67 @@ describe("ManualIPModal", () => {
     await waitFor(() =>
       expect(screen.getByText(i18next.t("manualIpModal.saveError"))).toBeInTheDocument()
     );
+  });
+
+  const field = () => screen.getByLabelText<HTMLTextAreaElement>("IP addresses");
+  const save = () => fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+  it("keeps the visible label of a filled field and names the close button for the mouse too (UA-077, UA-074)", () => {
+    render(<ManualIPModal isOpen={true} onClose={mockOnClose} />);
+    expect(field()).toHaveValue("192.168.1.100");
+    expect(screen.getByText("IP addresses", { selector: "label" })).toBeVisible();
+    const close = screen.getByRole("button", { name: "Close" });
+    expect(close).toHaveAttribute("title", "Close");
+  });
+
+  it("checks the addresses when the field is left, not on every key (UA-121)", () => {
+    render(<ManualIPModal isOpen={true} onClose={mockOnClose} />);
+    fireEvent.change(field(), { target: { value: "19" } });
+    expect(screen.queryByText(/Invalid format/)).toBeNull();
+    fireEvent.blur(field());
+    expect(screen.getByText("Invalid format: 19")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(field()).toHaveAttribute("aria-invalid", "true");
+    fireEvent.change(field(), { target: { value: "192" } });
+    expect(screen.queryByText(/Invalid format/)).toBeNull();
+  });
+
+  it("refuses an impossible address and returns to the field (UA-121)", () => {
+    render(<ManualIPModal isOpen={true} onClose={mockOnClose} />);
+    fireEvent.change(field(), { target: { value: "999.1.1.1\n10.0.0.1" } });
+    save();
+    expect(screen.getByText("Invalid format: 999.1.1.1")).toBeInTheDocument();
+    expect(field()).toHaveFocus();
+    expect(mockMutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("closes at once after saving and tells the page (UA-121)", async () => {
+    const onSaved = vi.fn();
+    render(<ManualIPModal isOpen={true} onClose={mockOnClose} onSaved={onSaved} />);
+    save();
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    expect(mockOnClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("cannot erase a stored list that did not load (UA-122)", () => {
+    const refetch = vi.fn(async () => undefined);
+    storedIps.current = { isError: true, refetch };
+    render(<ManualIPModal isOpen={true} onClose={mockOnClose} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("The saved addresses could not be loaded");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("fills the untouched field when the stored list arrives late (UA-122)", () => {
+    storedIps.current = {};
+    const { rerender } = render(<ManualIPModal isOpen={true} onClose={mockOnClose} />);
+    expect(field()).toHaveAttribute("readonly");
+    expect(screen.getByText("Loading saved addresses …")).toBeInTheDocument();
+    storedIps.current = { data: ["10.0.0.7"] };
+    rerender(<ManualIPModal isOpen={true} onClose={mockOnClose} />);
+    expect(field()).toHaveValue("10.0.0.7");
+    expect(field()).not.toHaveAttribute("readonly");
   });
 });

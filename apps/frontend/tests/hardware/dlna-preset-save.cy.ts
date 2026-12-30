@@ -1,7 +1,7 @@
 /**
  * Real hardware: a DLNA folder and a DLNA track saved through the preset dialog reach the
  * speaker. Every step is a click in the OCT UI; the speaker's own preset list is read back with
- * "Load from device", which replaces OCT's list by the speaker's.
+ * "Load presets from speaker", which replaces OCT's list by the speaker's.
  *
  * Local only (cypress.hardware.config.ts, npm run test:hw); skips without CYPRESS_OCT_URL,
  * CYPRESS_HW_DEVICE_ID, CYPRESS_HW_DLNA_PRESET, CYPRESS_HW_DLNA_SERVER and the folder or track
@@ -96,7 +96,9 @@ const expectOnSpeaker = (title: string) => {
   });
   cy.get(row, { timeout: 30000 }).should("contain.text", title);
   cy.intercept("POST", "**/api/presets/*/sync").as("sync");
-  cy.contains("button", "Load from device").click();
+  cy.get(".rp-sync").click();
+  // stored presets are replaced only after a yes
+  cy.get('[data-testid="confirm-dialog-confirm"]').click();
   cy.wait("@sync", { timeout: 30000 }).its("response.statusCode").should("eq", 200);
   cy.get(row, { timeout: 30000 }).should("contain.text", title);
   otherSlots().then((others) => {

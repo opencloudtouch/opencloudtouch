@@ -3,15 +3,13 @@ import { render, screen, fireEvent, waitFor, within, act } from "@testing-librar
 import { MemoryRouter } from "react-router";
 import ServerBackups from "./ServerBackups";
 import * as api from "../api/backups";
+import { ApiError } from "../api/types";
 import * as diagnostics from "../api/diagnostics";
 import { expectNoRawText } from "../../tests/unit/helpers/translatedError";
 
-vi.mock("../hooks/useDevices", () => ({
-  useDevices: () => ({
-    data: [{ device_id: "689E194F7D2F", name: "Kitchen" }],
-    isLoading: false,
-  }),
-}));
+const KITCHEN = { device_id: "689E194F7D2F", name: "Kitchen" };
+const list = vi.hoisted(() => ({ current: { data: [] as unknown[], isLoading: false } }));
+vi.mock("../hooks/useDevices", () => ({ useDevices: () => list.current }));
 
 const BACKUP = {
   id: "20261207T120000Z",
@@ -31,6 +29,7 @@ const view = () =>
 describe("ServerBackups", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    list.current = { data: [KITCHEN], isLoading: false };
   });
 
   it("creates a backup and lists it", async () => {
@@ -113,7 +112,13 @@ describe("ServerBackups", () => {
       expect(waiting).toHaveTextContent("Backup written back");
       expect(waiting).toHaveTextContent("Waiting for the speaker to restart");
       expect(screen.queryByText(/is back/)).toBeNull();
-      expect(screen.getByTestId("backup-restore")).toBeDisabled();
+      expect(screen.getByTestId("backup-restore")).toHaveAttribute("aria-disabled", "true");
+      fireEvent.click(screen.getByTestId("backup-restore"));
+      expect(screen.queryByRole("alertdialog", { hidden: true })).toBeNull();
+      // one bar and words, no spinner next to it (UA-092)
+      expect(waiting).toHaveTextContent("This takes about one to two minutes.");
+      expect(waiting.querySelectorAll(".wz-spinner, .spinner-small")).toHaveLength(0);
+      expect(waiting.querySelectorAll(".wz-progress")).toHaveLength(1);
 
       await seconds(3);
       expect(screen.getByTestId("backup-restart")).toHaveTextContent("Speaker restarted");
@@ -122,7 +127,7 @@ describe("ServerBackups", () => {
       await seconds(3);
       expect(await screen.findByTestId("backup-status")).toHaveTextContent("Kitchen is back");
       expect(screen.queryByTestId("backup-restart")).toBeNull();
-      expect(screen.getByTestId("backup-restore")).toBeEnabled();
+      expect(screen.getByTestId("backup-restore")).not.toHaveAttribute("aria-disabled");
     });
 
     it("offers to check again after 4 minutes and then reports the speaker if it answers", async () => {
@@ -170,7 +175,10 @@ describe("ServerBackups", () => {
       })
     );
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("unusable");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Restore failed; the speaker was not restarted."
+    );
+    expectNoRawText(document, "Override in the backup is unusable");
   });
 
   it("shows a failed load as an error with a retry, not as an empty list", async () => {
@@ -234,7 +242,7 @@ describe("ServerBackups", () => {
     const dialog = await screen.findByRole("alertdialog", { hidden: true });
     expect(dialog).toHaveTextContent(/2026.* · Kitchen/);
     const risk = within(dialog).getByTestId("dialog-notice");
-    expect(risk).toHaveTextContent("restarts (about 2 minutes)");
+    expect(risk).toHaveTextContent("This takes about one to two minutes.");
     expect(risk.querySelector("svg")).not.toBeNull();
     expect(within(dialog).getByTestId("confirm-dialog-confirm")).toHaveClass("btn-danger");
     expect(within(dialog).getByTestId("confirm-dialog-cancel")).toHaveFocus();
@@ -286,7 +294,9 @@ describe("ServerBackups", () => {
     expect(button).toHaveAttribute("aria-busy", "true");
     expect(button.querySelector(".spinner-small")).not.toBeNull();
     done(BACKUP);
-    expect(await screen.findByRole("button", { name: "Back up now" })).toBeEnabled();
+    expect(await screen.findByRole("button", { name: "Back up now Kitchen" })).not.toHaveAttribute(
+      "aria-disabled"
+    );
   });
 
   it("puts the one backup button into the empty state", async () => {
@@ -321,5 +331,87 @@ describe("ServerBackups", () => {
     vi.spyOn(api, "listBackups").mockResolvedValue([]);
     view();
     expect(await screen.findByTestId("backup-empty")).toHaveTextContent("No backup yet.");
+  });
+
+  it("says in the user's language that a backup failed (UA-106)", async () => {
+    vi.spyOn(api, "listBackups").mockResolvedValue([BACKUP]);
+    vi.spyOn(api, "createBackup").mockRejectedValue(new TypeError("Failed to fetch"));
+    view();
+    fireEvent.click(await screen.findByTestId("backup-create"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The backup could not be created. Saved backups are unchanged."
+    );
+    expectNoRawText(document, "Failed to fetch");
+  });
+
+  it.each([
+    ["a lost connection", new TypeError("Failed to fetch")],
+    ["a proxy that gave up", new ApiError("Gateway Timeout", { status: 504 })],
+  ])("does not claim an outcome when OCT did not answer a restore: %s", async (_name, error) => {
+    vi.spyOn(api, "listBackups").mockResolvedValue([BACKUP]);
+    vi.spyOn(api, "restoreBackup").mockRejectedValue(error);
+    view();
+    fireEvent.click(await screen.findByTestId("backup-restore"));
+    fireEvent.click(await screen.findByTestId("confirm-dialog-confirm"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("it is unknown whether");
+  });
+
+  it("names every button with its backup and leaves the focus on the page (UA-119, UA-066)", async () => {
+    vi.spyOn(api, "listBackups").mockResolvedValueOnce(FIVE).mockResolvedValue(FIVE.slice(1));
+    vi.spyOn(api, "deleteBackup").mockResolvedValue();
+    view();
+    await screen.findByTestId("backup-list");
+    const names = screen.getAllByRole("button").map((b) => b.getAttribute("aria-labelledby") ?? "");
+    const spoken = screen.getAllByTestId("backup-restore");
+    expect(spoken[0]).toHaveAccessibleName(/^Restore 12\D0?5\D2026/);
+    expect(new Set(names.filter(Boolean)).size).toBe(names.filter(Boolean).length);
+    expect(document.querySelectorAll(".btn-primary")).toHaveLength(0);
+
+    fireEvent.click(screen.getAllByTestId("backup-delete")[0]!);
+    fireEvent.click(await screen.findByTestId("confirm-dialog-confirm"));
+    await waitFor(() => expect(screen.getAllByTestId("backup-row")).toHaveLength(4));
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+    expect(screen.getByTestId("device-backups")).toContainElement(
+      document.activeElement as HTMLElement
+    );
+  });
+
+  it("keeps the focus on the button while the backup runs (UA-009)", async () => {
+    vi.spyOn(api, "listBackups").mockResolvedValue([BACKUP]);
+    let done: (b: typeof BACKUP) => void = () => {};
+    const create = vi
+      .spyOn(api, "createBackup")
+      .mockReturnValue(new Promise((resolve) => (done = resolve)));
+    view();
+    const button = await screen.findByTestId("backup-create");
+    button.focus();
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(button).toHaveFocus();
+    done(BACKUP);
+    await screen.findByTestId("backup-status");
+    expect(button).toHaveFocus();
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows how to find a speaker when none is known (UA-126)", () => {
+    list.current = { data: [], isLoading: false };
+    view();
+    const empty = screen.getByText("No speakers known yet.").closest(".ui-state");
+    expect(empty?.querySelector("svg")).not.toBeNull();
+    expect(screen.getByRole("link", { name: "Search for speakers" })).toHaveAttribute(
+      "href",
+      "/settings"
+    );
+  });
+
+  it("loads with the shared loading view and leads back to Diagnostics (UA-152, UA-195)", () => {
+    list.current = { data: [], isLoading: true };
+    view();
+    expect(screen.getByRole("status")).toHaveTextContent("Loading …");
+    expect(screen.getByRole("link", { name: "Diagnostics" })).toHaveAttribute(
+      "href",
+      "/diagnostics"
+    );
   });
 });

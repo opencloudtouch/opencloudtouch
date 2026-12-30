@@ -458,7 +458,7 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
       // Gerät wechseln — use body.then() to avoid cy.get() timeout
       cy.get("body").then(($body) => {
         const $btn = $body.find("[data-test='device-next']");
-        if ($btn.length > 0 && !$btn.prop("disabled")) {
+        if ($btn.length > 0 && $btn.attr("aria-disabled") !== "true") {
           cy.get("[data-test='device-next']").click();
           screenshotBoth("02c_presets_device-card__device-2");
         } else {
@@ -729,7 +729,7 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
       cy.intercept("GET", "/api/devices", { body: [] }).as("getDevicesEmpty");
       cy.visit("/setup-wizard");
       cy.wait("@getDevicesEmpty");
-      cy.get(".wizard-empty-state", { timeout: 4000 }).should("be.visible");
+      cy.get(".setup-wizard-page .ui-state", { timeout: 4000 }).should("be.visible");
       screenshotBoth("04e_wizard_empty-state__no-devices");
     });
 
@@ -754,7 +754,7 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
       }).as("getDevicesDelayed");
 
       cy.visit("/");
-      cy.get('.app-state[role="status"]').should("be.visible");
+      cy.get("output.ui-state").should("be.visible");
       scrFull("05a_app_loading-state__dark");
       injectLightMode();
       scrFull("05a_app_loading-state__light");
@@ -768,7 +768,7 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
       });
       cy.visit("/");
       // The error state only appears after React Query has exhausted its retries
-      cy.get('.app-state[role="alert"]', { timeout: 15000 }).should("be.visible");
+      cy.get('.app-main--center .ui-state[role="alert"]', { timeout: 15000 }).should("be.visible");
       screenshotBoth("05b_app_error-state__device-load-failed");
     });
 

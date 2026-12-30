@@ -1,15 +1,17 @@
-/** Device Info Header: logic unchanged, markup restyled. File: components/wizard/DeviceInfoHeader.tsx */
+/** Speaker the wizard works on: name, model, address, and its restart with the result below. */
 import { useState } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Device, rebootDevice } from "../../api/devices";
 import ConfirmDialog from "../ConfirmDialog";
 import { Icon } from "./Icon";
-import "./wizard-base.css"; // replaces DeviceInfoHeader.css
+import StepNotice from "./StepNotice";
+import { speakerInUseMessage } from "../../utils/errorMessages";
+import "./wizard-base.css";
 
 interface DeviceInfoHeaderProps {
   readonly device: Device;
-  /** Disables the reboot button (e.g. while a restore is running). */
+  /** Locks the restart, with the reason below it (while a step works on the speaker). */
   readonly rebootLocked?: boolean;
 }
 
@@ -18,19 +20,31 @@ export default function DeviceInfoHeader({
   rebootLocked = false,
 }: Readonly<DeviceInfoHeaderProps>) {
   const { t } = useTranslation();
-  const [rebootState, setRebootState] = useState<"idle" | "sent" | "error">("idle");
+  const [rebootState, setRebootState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  // Why OCT refused the restart, when it said so
+  const [refusal, setRefusal] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const name = device.name || device.device_id;
+  const sending = rebootState === "sending";
+
+  // The result stands until the next action, and a step that starts is one
+  if (rebootLocked && (rebootState === "sent" || rebootState === "error")) setRebootState("idle");
 
   const handleReboot = async () => {
+    if (sending) return;
     setConfirmOpen(false);
+    setRebootState("sending");
     try {
       await rebootDevice(device.device_id);
       setRebootState("sent");
-      setTimeout(() => setRebootState("idle"), 5000);
-    } catch {
+    } catch (error) {
+      console.error("reboot failed:", error);
+      setRefusal(speakerInUseMessage(error));
       setRebootState("error");
-      setTimeout(() => setRebootState("idle"), 5000);
     }
+  };
+  const ask = () => {
+    if (!sending && !rebootLocked) setConfirmOpen(true);
   };
 
   return (
@@ -39,13 +53,13 @@ export default function DeviceInfoHeader({
         <Link
           className="device-icon"
           to={`/?device=${device.device_id}`}
-          aria-label={t("deviceHeader.backToDevice", { name: device.name || device.device_id })}
-          title={t("deviceHeader.backToDevice", { name: device.name || device.device_id })}
+          aria-label={t("deviceHeader.backToDevice", { name })}
+          title={t("deviceHeader.backToDevice", { name })}
         >
           {Icon.Speaker()}
         </Link>
         <div className="device-details">
-          <h2 className="device-name">{device.name || device.device_id}</h2>
+          <h2 className="device-name">{name}</h2>
           <div className="device-meta">
             <span className="device-model">{device.model || "SoundTouch"}</span>
             <span className="device-separator">•</span>
@@ -54,34 +68,35 @@ export default function DeviceInfoHeader({
         </div>
       </div>
       <button
-        className={`device-reboot-btn device-reboot-btn--${rebootState}`}
-        onClick={() => setConfirmOpen(true)}
-        disabled={rebootState === "sent" || rebootLocked}
-        title={rebootLocked ? t("deviceHeader.rebootLocked") : t("deviceHeader.reboot")}
+        className="btn btn-secondary btn-sm device-reboot"
+        onClick={ask}
+        // Locked by aria-disabled, not disabled: a step can lock it while it holds the focus
+        aria-disabled={rebootLocked || sending || undefined}
+        aria-busy={sending || undefined}
+        aria-describedby={rebootLocked ? "device-reboot-locked" : undefined}
       >
-        {rebootState === "idle" && (
-          <>
-            {Icon.Rotate()} {t("deviceHeader.reboot")}
-          </>
-        )}
-        {rebootState === "sent" && (
-          <>
-            {Icon.Check()} {t("deviceHeader.sent")}
-          </>
-        )}
-        {rebootState === "error" && (
-          <>
-            {Icon.X()}
-            <span className="visually-hidden">{t("common.error")}</span>
-          </>
-        )}
+        {sending ? <span className="spinner-small" aria-hidden="true" /> : Icon.Rotate()}
+        {sending ? t("deviceHeader.sending") : t("deviceHeader.reboot")}
       </button>
+      {rebootLocked && (
+        <p id="device-reboot-locked" className="wizard-back-locked">
+          {Icon.Lock(16)} <span>{t("deviceHeader.rebootLocked")}</span>
+        </p>
+      )}
+      {rebootState === "sent" && <StepNotice tone="success" text={t("deviceHeader.sent")} />}
+      {rebootState === "error" && (
+        <StepNotice tone="error" text={refusal ?? t("deviceHeader.failed")}>
+          <button className="btn btn-outline" onClick={ask}>
+            {t("common.retry")}
+          </button>
+        </StepNotice>
+      )}
       <ConfirmDialog
         open={confirmOpen}
         title={t("deviceHeader.reboot")}
-        message={t("deviceHeader.confirmMessage", { name: device.name || device.device_id })}
+        message={`${t("deviceHeader.confirmMessage", { name })} ${t("common.restartDuration")}`}
         confirmLabel={t("deviceHeader.reboot")}
-        onConfirm={handleReboot}
+        onConfirm={() => void handleReboot()}
         onCancel={() => setConfirmOpen(false)}
       />
     </div>

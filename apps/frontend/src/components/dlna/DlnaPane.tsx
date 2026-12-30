@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { getFirstChildAudio, type DlnaItem, type DlnaSaveRequest } from "../../api/dlna";
 import { dlnaPrefillKey } from "../../hooks/useDlna";
+import { controlInUse, focusSurroundings } from "../../utils/focus";
 import { Icon } from "../Icon";
+import Loading from "../Loading";
 import type { Preset } from "../PresetRow";
-import DlnaBrowser, { type PlayMark } from "./DlnaBrowser";
+import DlnaBrowser, { type BusyAction, type PlayMark } from "./DlnaBrowser";
 import type { components } from "../../api/generated/schema";
 import DlnaServerList from "./DlnaServerList";
 import { resolveDlnaPrefill, type DlnaPrefill } from "./resolveDlnaPrefill";
@@ -26,6 +28,8 @@ interface Props {
   playMark?: PlayMark;
   /** Dialog head slot for the browser's folder navigation. */
   navTarget?: HTMLElement | null;
+  /** Called when a link leads out of the dialog. */
+  onLeave?: () => void;
 }
 
 interface Selection {
@@ -62,6 +66,7 @@ export default function DlnaPane({
   onSaveAs,
   playMark,
   navTarget,
+  onLeave,
 }: Readonly<Props>) {
   const { t } = useTranslation();
   const editing = !!existingPreset?.dlna;
@@ -80,7 +85,13 @@ export default function DlnaPane({
   );
   const [server, setServer] = useState(cached?.server ?? null);
   const [warn, setWarn] = useState<Warning | null>(null);
-  const [busy, setBusy] = useState(false);
+  // The button whose folder is being checked before it is saved or played.
+  const [busyOn, setBusyOn] = useState<BusyAction | null>(null);
+  // The server the user opened or came back from here (not the one of the saved preset).
+  const [visited, setVisited] = useState<string | undefined>();
+  const rootRef = useRef<HTMLDivElement>(null);
+  /** The button that raised the warning: it takes the focus back when the warning goes. */
+  const triggerRef = useRef<Element | null>(null);
   // A long list scrolled down hides the warning above it; scrolling down would load more pages.
   const revealWarning = useCallback((el: HTMLButtonElement | null) => {
     el?.focus({ preventScroll: true });
@@ -111,9 +122,9 @@ export default function DlnaPane({
 
   if (!prefill) {
     return (
-      <output className="dlp-loading" aria-busy="true">
-        <span className="spinner-small" aria-hidden="true" /> {t("dlna.pane.loading")}
-      </output>
+      <div className="dlp-loading">
+        <Loading label={t("dlna.pane.loading")} />
+      </div>
     );
   }
 
@@ -148,12 +159,14 @@ export default function DlnaPane({
 
   const select = async (item: DlnaItem, parentId: string, index?: number, asPreset?: boolean) => {
     const sel = { item, parentId, index, save: asPreset };
+    if (busyOn) return;
+    triggerRef.current = controlInUse();
     if (item.is_container && server) {
-      setBusy(true);
+      setBusyOn({ id: item.id, save: !onPlay || !!asPreset });
       // A failed check (null) saves without confirm: the backend then checks the folder itself.
       const first = await getFirstChildAudio(server.id, item.id)
         .catch(() => null)
-        .finally(() => setBusy(false));
+        .finally(() => setBusyOn(null));
       if (first && !first.first_child_is_audio) {
         const reason = first.first_child_is_container ? "subfolderFirst" : "noAudioFirst";
         setWarn({ ...sel, reason });
@@ -163,12 +176,19 @@ export default function DlnaPane({
     } else save(sel);
   };
 
+  /** Before the warning goes away with the button that has the focus. */
+  const leaveWarning = () => {
+    const trigger = triggerRef.current;
+    if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+    else focusSurroundings(rootRef.current);
+  };
+
   // A warning in play mode is worded for the action that raised it.
   const playing = !!onPlay && !warn?.save;
   const resumeHere = server !== null && server.id === prefill.server?.id;
 
   return (
-    <div className="dlp">
+    <div className="dlp" ref={rootRef}>
       {prefill.notice && (
         <output className="wz-status">
           <span className="wz-icon" aria-hidden="true">
@@ -180,7 +200,7 @@ export default function DlnaPane({
         </output>
       )}
       {warn && (
-        <div key={warn.item.id} className="wz-status wz-status--warning" role="alert">
+        <div key={warn.item.id} className="wz-status wz-status--warning dlp-warn" role="alert">
           <span className="wz-icon" aria-hidden="true">
             {Icon.Alert(22)}
           </span>
@@ -189,17 +209,29 @@ export default function DlnaPane({
               {t(WARNING_TEXT[playing ? "play" : "save"][warn.reason])}
             </p>
           </div>
-          <button
-            type="button"
-            className="btn btn-primary"
-            ref={revealWarning}
-            onClick={() => save(warn, true)}
-          >
-            {t(playing ? "browse.playAnyway" : "dlna.save.saveAnyway")}
-          </button>
-          <button type="button" className="btn btn-secondary" onClick={() => setWarn(null)}>
-            {t("dlna.save.chooseAnother")}
-          </button>
+          <div className="dlp-warn-acts">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => {
+                leaveWarning();
+                setWarn(null);
+              }}
+            >
+              {t("dlna.save.chooseAnother")}
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              ref={revealWarning}
+              onClick={() => {
+                leaveWarning();
+                save(warn, true);
+              }}
+            >
+              {t(playing ? "browse.playAnyway" : "dlna.save.saveAnyway")}
+            </button>
+          </div>
         </div>
       )}
       {server ? (
@@ -211,24 +243,34 @@ export default function DlnaPane({
           focusObjectId={resumeHere ? prefill.focusId : undefined}
           onSelect={(item, parentId, index) => void select(item, parentId, index)}
           onSaveAs={onPlay && ((item, parentId, index) => void select(item, parentId, index, true))}
-          busy={busy}
+          busy={busyOn !== null}
+          busyOn={busyOn ?? undefined}
           playMode={!!onPlay}
           presetNumber={presetNumber}
           playMark={playMark}
+          focusPath={visited === server.id}
+          onLeave={onLeave}
           onAllServers={() => {
+            setVisited(server.id);
             setServer(null);
             setWarn(null);
           }}
           navTarget={navTarget}
         />
       ) : (
-        <DlnaServerList deviceId={deviceId} onOpenServer={(id, name) => setServer({ id, name })} />
+        <DlnaServerList
+          deviceId={deviceId}
+          focusServerId={visited}
+          onLeave={onLeave}
+          onOpenServer={(id, name) => {
+            setVisited(id);
+            setServer({ id, name });
+          }}
+        />
       )}
-      {busy && presetNumber !== undefined && (
-        <output className="dlp-loading" aria-live="polite">
-          <span className="spinner-small" aria-hidden="true" />{" "}
-          {t("dlna.save.saving", { number: presetNumber })}
-        </output>
+      {/* words only: the spinner is in the pressed button */}
+      {busyOn && presetNumber !== undefined && (
+        <output className="dlp-loading">{t("dlna.save.saving", { number: presetNumber })}</output>
       )}
     </div>
   );

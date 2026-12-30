@@ -81,10 +81,11 @@ ${queue.splice(0).join("")}`,
     // The mock server's setup lives in the backend process: set it up once when needed
     cy.get("body").then(($body) => {
       const setUp = 'button[aria-label="Mock Media Server einrichten"]';
+      // a server that got ready opens by itself
       if ($body.find(setUp).length) cy.get(setUp).click();
+      else cy.get('button[aria-label="Mock Media Server öffnen"]', { timeout: 15000 }).click();
     });
     cy.get("dialog.dlg").within(() => {
-      cy.get('button[aria-label="Mock Media Server öffnen"]', { timeout: 15000 }).click();
       cy.get('button[aria-label="Ordner Albums öffnen"]').click();
       cy.get('button[aria-label="Ordner Album One öffnen"]').click();
     });
@@ -166,6 +167,20 @@ ${queue.splice(0).join("")}`,
     cy.get("dialog.dlg")
       .contains("button", /^Abspielen$/)
       .should("be.enabled");
+
+    // F-01: the content of the retry button stays inside its frame, also on narrow phones
+    for (const width of [320, 360, 402, 600, 768]) {
+      cy.viewport(width, 800);
+      cy.get('dialog.dlg [role="alert"] button').should(($b) => {
+        const box = $b[0]!.getBoundingClientRect();
+        const range = $b[0]!.ownerDocument.createRange();
+        range.selectNodeContents($b[0]!);
+        const text = range.getBoundingClientRect();
+        expect(text.left, `${width}px: left`).to.be.at.least(box.left);
+        expect(text.right, `${width}px: right`).to.be.at.most(box.right);
+        expect(Math.min(box.width, box.height), `${width}px: target`).to.be.at.least(44);
+      });
+    }
   });
 
   describe("A speaker that is not set up for OCT", () => {
@@ -183,6 +198,15 @@ ${queue.splice(0).join("")}`,
       cy.wait("@play");
     };
 
+    /** Retry alone does not help here: the box also leads to the setup of this speaker. */
+    const expectWayToSetup = () => {
+      cy.get('dialog.dlg [role="alert"]').contains("button", "Erneut versuchen");
+      cy.contains("dialog.dlg a", "Einrichtung starten")
+        .should("be.visible")
+        .and("have.attr", "href")
+        .and("match", new RegExp(`^/setup-wizard\\?.*deviceId=${DEVICE}`));
+    };
+
     it("says so when the speaker refuses the stream at once", () => {
       cy.intercept("POST", `**/api/devices/${DEVICE}/play`, {
         statusCode: 502,
@@ -190,9 +214,9 @@ ${queue.splice(0).join("")}`,
       }).as("play");
       startStream();
       cy.get('dialog.dlg [role="alert"]')
-        .should("contain.text", FAILED)
-        .and("contain.text", NOT_SET_UP)
-        .contains("button", "Erneut versuchen");
+        .should("contain.text", "Wiedergabe nicht möglich")
+        .and("contain.text", NOT_SET_UP);
+      expectWayToSetup();
     });
 
     it("says so when the speaker reports a source error after the start", () => {
@@ -202,8 +226,8 @@ ${queue.splice(0).join("")}`,
       cy.then(() => push("source_error", { code: 0, not_set_up: true }));
       cy.get('dialog.dlg [role="alert"]')
         .should("contain.text", FAILED)
-        .and("contain.text", NOT_SET_UP)
-        .contains("button", "Erneut versuchen");
+        .and("contain.text", NOT_SET_UP);
+      expectWayToSetup();
     });
 
     it("keeps the plain failure text for a speaker that is set up", () => {
@@ -214,6 +238,7 @@ ${queue.splice(0).join("")}`,
       cy.get('dialog.dlg [role="alert"]')
         .should("contain.text", FAILED)
         .and("not.contain.text", NOT_SET_UP);
+      cy.contains("dialog.dlg a", "Einrichtung starten").should("not.exist");
     });
   });
 
@@ -346,7 +371,7 @@ ${queue.splice(0).join("")}`,
       .should("have.attr", "data-play", "now")
       .and("contain.text", "Läuft");
 
-    cy.get('button[aria-label="Ganzen Ordner Album One abspielen"]')
+    cy.get('button[aria-label="Ordner abspielen: Album One"]')
       .should("contain.text", "Ordner abspielen")
       .click();
     cy.wait("@play").its("request.body").should("deep.include", {

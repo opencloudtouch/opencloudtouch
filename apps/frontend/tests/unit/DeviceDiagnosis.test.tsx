@@ -45,13 +45,20 @@ const REPORT: DeviceDiagnosticReport = {
   ],
 };
 
+const Check = () => (
+  <>
+    <h3 id="name">Kitchen</h3>
+    <DeviceDiagnosis deviceId="AABBCC" nameId="name" />
+  </>
+);
+
 describe("DeviceDiagnosis", () => {
   it("loads only when asked and lists the findings by severity", async () => {
     mocked.mockResolvedValue(REPORT);
-    render(<DeviceDiagnosis deviceId="AABBCC" />);
+    render(<Check />);
     expect(mocked).not.toHaveBeenCalled();
 
-    await userEvent.click(screen.getByRole("button", { name: "Check device" }));
+    await userEvent.click(screen.getByRole("button", { name: "Check device Kitchen" }));
 
     const items = await screen.findAllByRole("listitem");
     expect(items.map((li) => li.dataset.status)).toEqual(["problem", "warning", "unknown", "ok"]);
@@ -67,8 +74,8 @@ describe("DeviceDiagnosis", () => {
 
   it("names the rating with a word and the topic, and keeps fine findings to one line", async () => {
     mocked.mockResolvedValue(REPORT);
-    render(<DeviceDiagnosis deviceId="AABBCC" />);
-    await userEvent.click(screen.getByRole("button", { name: "Check device" }));
+    render(<Check />);
+    await userEvent.click(screen.getByRole("button", { name: "Check device Kitchen" }));
     const items = await screen.findAllByRole("listitem");
     // problem: topic above the title, tag with the word, effect and next step as labelled lines
     expect(within(items[0]!).getByText("Service address")).toBeVisible();
@@ -92,11 +99,11 @@ describe("DeviceDiagnosis", () => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-03T03:02:00Z") });
     try {
       mocked.mockResolvedValue(REPORT);
-      render(<DeviceDiagnosis deviceId="AABBCC" />);
+      render(<Check />);
       expect(screen.getByTestId("diagnosis-read-only")).toHaveTextContent(
         "The check only reads and changes nothing on the speaker. It repairs nothing by itself."
       );
-      await userEvent.click(screen.getByRole("button", { name: "Check device" }));
+      await userEvent.click(screen.getByRole("button", { name: "Check device Kitchen" }));
       const time = await screen.findByTestId("diagnosis-checked");
       expect(time).toHaveTextContent(
         "Checked 2 minutes ago · The report contains no IP addresses, serial numbers or account IDs."
@@ -106,17 +113,17 @@ describe("DeviceDiagnosis", () => {
     }
   });
 
-  it("makes the check the primary action", () => {
-    render(<DeviceDiagnosis deviceId="AABBCC" />);
-    expect(screen.getByRole("button", { name: "Check device" })).toHaveClass("btn-primary");
+  it("is a row action, so it leaves the primary button to the page (UA-117)", () => {
+    render(<Check />);
+    expect(screen.getByRole("button", { name: "Check device Kitchen" })).toHaveClass("btn-outline");
   });
 
   it("offers the redacted export after a check", async () => {
     mocked.mockResolvedValue(REPORT);
-    render(<DeviceDiagnosis deviceId="AABBCC" />);
-    await userEvent.click(screen.getByRole("button", { name: "Check device" }));
+    render(<Check />);
+    await userEvent.click(screen.getByRole("button", { name: "Check device Kitchen" }));
 
-    const link = await screen.findByRole("link", { name: "Export report" });
+    const link = await screen.findByRole("link", { name: "Export report Kitchen" });
     expect(link).toHaveAttribute("href", "/api/diagnostics/devices/AABBCC/export");
     expect(link).toHaveAttribute("download");
   });
@@ -124,8 +131,8 @@ describe("DeviceDiagnosis", () => {
   it("shows an error state when the check fails", async () => {
     mocked.mockRejectedValue(new Error("boom"));
     const user = userEvent.setup();
-    render(<DeviceDiagnosis deviceId="AABBCC" />);
-    await user.click(screen.getByRole("button", { name: "Check device" }));
+    render(<Check />);
+    await user.click(screen.getByRole("button", { name: "Check device Kitchen" }));
 
     await waitFor(() => expect(screen.getByRole("alert")).toBeVisible());
   });
@@ -140,15 +147,15 @@ describe("DeviceDiagnosis", () => {
     const SET: DeviceDiagnosticReport = { ...REPORT, findings: [finding("language.ok", "ok")] };
 
     async function openCheck() {
-      render(<DeviceDiagnosis deviceId="AABBCC" />);
-      await userEvent.click(screen.getByRole("button", { name: "Check device" }));
+      render(<Check />);
+      await userEvent.click(screen.getByRole("button", { name: "Check device Kitchen" }));
       return screen.findByRole("button", { name: "Set language" });
     }
 
     it("offers the action only on that finding", async () => {
       mocked.mockResolvedValue(SET);
-      render(<DeviceDiagnosis deviceId="AABBCC" />);
-      await userEvent.click(screen.getByRole("button", { name: "Check device" }));
+      render(<Check />);
+      await userEvent.click(screen.getByRole("button", { name: "Check device Kitchen" }));
       await screen.findAllByRole("listitem");
       expect(screen.queryByRole("button", { name: "Set language" })).toBeNull();
     });
@@ -166,6 +173,23 @@ describe("DeviceDiagnosis", () => {
       expect(await screen.findByText(/Language set/)).toBeVisible();
       await waitFor(() => expect(mocked).toHaveBeenCalledTimes(2));
       expect(await screen.findByText("The speaker's language is set")).toBeVisible();
+    });
+
+    it("shows the progress in the button and hands on the focus when it goes away (UA-093, UA-066)", async () => {
+      mocked.mockResolvedValueOnce(NOT_SET).mockResolvedValueOnce(SET);
+      let answer: (value: { language: number; changed: boolean; error: null }) => void = () => {};
+      mockedSetLanguage.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+      await userEvent.click(await openCheck());
+      const dialog = await screen.findByRole("alertdialog");
+      await userEvent.click(within(dialog).getByRole("button", { name: "Set language" }));
+      const button = await screen.findByRole("button", { name: "Setting language …" });
+      expect(button.querySelector(".spinner-small")).not.toBeNull();
+      expect(button).toHaveFocus();
+      answer({ language: 3, changed: true, error: null });
+      const note = await screen.findByText(/Language set/);
+      expect(note.closest(".wz-status--success")).not.toBeNull();
+      await waitFor(() => expect(button).not.toBeInTheDocument());
+      expect(screen.getByRole("button", { name: "Check device Kitchen" })).toHaveFocus();
     });
 
     it("cancelling writes nothing", async () => {

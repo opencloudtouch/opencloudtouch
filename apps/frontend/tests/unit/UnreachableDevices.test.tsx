@@ -23,8 +23,10 @@ describe("UnreachableDevices", () => {
     expect(screen.getByRole("status")).toHaveTextContent("2 speakers not reachable");
     expect(screen.getByText("192.168.1.57")).toBeInTheDocument();
     expect(screen.getByText("Bedroom")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Check 192.168.1.57 again" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Check Bedroom again" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Check again 192.168.1.57" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Check again Bedroom 192.168.1.58" })
+    ).toBeInTheDocument();
   });
 
   it("checks only that speaker through the probe endpoint and confirms it", async () => {
@@ -35,8 +37,11 @@ describe("UnreachableDevices", () => {
     vi.stubGlobal("fetch", fetchMock);
     renderIt([{ ip: "192.168.1.57" }]);
 
-    fireEvent.click(screen.getByRole("button", { name: "Check 192.168.1.57 again" }));
-    expect(screen.getByRole("button", { name: "Checking …" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Check again 192.168.1.57" }));
+    expect(screen.getByRole("button", { name: /^Checking …/ })).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    );
     await screen.findByText(/192\.168\.1\.57 was added/);
 
     const probe = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/api/devices/probe"));
@@ -51,13 +56,13 @@ describe("UnreachableDevices", () => {
       "fetch",
       vi
         .fn()
-        .mockResolvedValue({ ok: false, status: 502, json: async () => ({}), text: async () => "" })
+        .mockResolvedValue({ ok: false, status: 404, json: async () => ({}), text: async () => "" })
     );
     renderIt([{ ip: "192.168.1.57" }]);
-    fireEvent.click(screen.getByRole("button", { name: "Check 192.168.1.57 again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check again 192.168.1.57" }));
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent("192.168.1.57 still does not answer")
     );
-    expect(screen.getByRole("button", { name: "Check 192.168.1.57 again" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Check again 192.168.1.57" })).toBeEnabled();
   });
 });

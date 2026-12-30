@@ -11,6 +11,7 @@
  *   cy.injectLightMode()           — Aktiviert hellen Analyse-Modus
  *   cy.removeLightMode()           — Entfernt hellen Analyse-Modus
  */
+import { endsSoon } from "./animations";
 
 /**
  * Wait for the discovery sync to finish: the app redirects to the dashboard once devices exist.
@@ -22,17 +23,13 @@ Cypress.Commands.add("waitForDevices", () => {
 /**
  * Wait until the UI has settled: every finite CSS/WAAPI animation or transition
  * (framer-motion included) has finished and web fonts are loaded.
- * Endless animations (spinners) are ignored.
+ * Endless animations (spinners) and texts that scroll because they are too long are ignored.
  */
 Cypress.Commands.add("waitForUiSettled", () => {
   cy.document({ log: false }).should((doc) => {
     const pending = doc
       .getAnimations()
-      .filter(
-        (a) =>
-          (a.playState === "running" || a.pending) &&
-          a.effect?.getComputedTiming().iterations !== Infinity
-      );
+      .filter((a) => (a.playState === "running" || a.pending) && endsSoon(a));
     expect(pending, "unfinished animations").to.have.length(0);
   });
   cy.document({ log: false }).its("fonts.status").should("eq", "loaded");

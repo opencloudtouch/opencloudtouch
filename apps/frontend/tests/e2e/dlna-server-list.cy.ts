@@ -43,10 +43,13 @@ describe("DLNA media server list", () => {
     cy.get(".dsl-row", { timeout: 15000 }).should("exist");
     cy.get("body").then(($body) => {
       if ($body.find(`button[aria-label="Set up ${MOCK}"]`).length) {
+        // a server that got ready opens by itself
         cy.get(`button[aria-label="Set up ${MOCK}"]`).click();
+        cy.get(".dlb-list", { timeout: 15000 }).should("exist");
+      } else {
+        cy.get(`button[aria-label="Open ${MOCK}"]`, { timeout: 15000 }).should("exist");
       }
     });
-    cy.get(`button[aria-label="Open ${MOCK}"]`, { timeout: 15000 }).should("exist");
   };
 
   const isQuick = (url: string) => new URL(url).searchParams.get("discover") === "false";
@@ -65,7 +68,7 @@ describe("DLNA media server list", () => {
     setUpMockServer();
     rewriteLists(() => undefined, { delay: 5000 });
     openDialog(2);
-    cy.contains("output.dsl-loading", "Searching for more media servers").should("be.visible");
+    cy.contains(".dsl-loading output", "Searching for more media servers").should("be.visible");
     cy.get(`button[aria-label="Open ${MOCK}"]`).should("be.enabled");
     // The card carries a state tag with an icon next to the word.
     row(MOCK).find(".dsl-state.ui-badge svg").should("exist");
@@ -110,6 +113,8 @@ describe("DLNA media server list", () => {
     row(MOCK).find(`button[aria-label="Remove ${MOCK}"]`).should("not.exist");
     row(MOCK).find(`button[aria-label="Set up ${MOCK}"]`).click();
     cy.wait("@setUp");
+    // the ready server opens by itself; back in the list it is ready
+    cy.get('button[aria-label="All media servers"]', { timeout: 15000 }).click();
     row(MOCK).should("have.attr", "data-state", "ready");
     cy.get(`button[aria-label="Open ${MOCK}"]`, { timeout: 15000 }).should("exist");
   });
@@ -217,17 +222,23 @@ describe("DLNA media server list", () => {
     openDialog(1);
     const setUp = `button[aria-label="Set up ${TITLE}"]`;
     cy.get(setUp, { timeout: 15000 }).click();
-    cy.get(setUp).should("have.attr", "aria-busy", "true").and("be.disabled");
+    cy.contains(".dsl-acts button", "Setting up …")
+      .should("have.attr", "aria-busy", "true")
+      .and("have.attr", "aria-disabled", "true");
     cy.contains('[role="alert"]', `${TITLE} could not be set up. Try again.`, {
       timeout: 15000,
     }).should("be.visible");
-    cy.get(setUp).should("have.attr", "aria-busy", "false").and("be.enabled").click();
+    cy.get(setUp)
+      .should("be.enabled")
+      .and("not.have.attr", "aria-disabled", "true")
+      .and("not.have.attr", "aria-busy", "true")
+      .click();
     cy.contains('[role="alert"]', "the speaker has no OpenCloudTouch account yet").should(
       "be.visible"
     );
   });
 
-  it("shows the migration failure with its reason and blocks set-up", () => {
+  it("says what to do after a failed migration, without the raw reason, and blocks set-up", () => {
     rewriteLists((list) => {
       list.migration_failed = true;
       list.migration_reason = "speaker rejected the source list";
@@ -238,7 +249,9 @@ describe("DLNA media server list", () => {
     openDialog(1);
     cy.contains('[role="alert"]', "Media servers cannot be set up on this speaker", {
       timeout: 15000,
-    }).should("contain.text", "Preparing the speaker failed: speaker rejected the source list");
+    })
+      .should("contain.text", "Unplug it for a moment")
+      .and("not.contain.text", "speaker rejected the source list");
     cy.get(`button[aria-label="Set up ${TITLE}"]`).should("be.disabled");
   });
 });

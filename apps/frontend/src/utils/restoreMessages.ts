@@ -20,8 +20,8 @@ interface TranslatableValidation {
 }
 
 /** Label of a restore step (`pre_snapshot`, `config`, ...). Unknown names are shown as they are. */
-export function translateStepLabel(t: TFunction, name: string, fallback?: string): string {
-  return t(`restore.step_labels.${name}`, { defaultValue: fallback ?? name });
+export function translateStepLabel(t: TFunction, name: string): string {
+  return t(`restore.step_labels.${name}`, { defaultValue: name });
 }
 
 export function translateStepMessage(t: TFunction, step: TranslatableStep): string {

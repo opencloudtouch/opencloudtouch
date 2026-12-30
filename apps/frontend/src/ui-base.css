@@ -1,51 +1,6 @@
-/* OpenCloudTouch app: shared primitives (Stage 5). Import once, after index.css.
-   The .btn family, .spinner, .wz-status family and .wz-progress are COPIED 1:1 from wizard-base.css (wizard stays pixel-identical).
-   Prefixes: ui- (primitives), wz- (shared with the wizard). No !important. Tokens from index.css + the additions below. */
-
-:root {
-  /* text/ring colours that pass on dark surfaces */
-  --primary-text: #8ab8f0; /* blue text and icons on dark/tinted surfaces (>= 4.5:1) */
-  --danger-text: #ff8a80; /* red text on dark/tinted surfaces (>= 4.5:1); --color-danger stays for fills and icons */
-  --warning-color: #ffc107;
-  --focus-ring: #8ab8f0;
-  --ui-control-border: #7a7a7a; /* input/chip/toggle outlines: >= 3:1 on #1a1a1a and #242424 */
-  --font-mono: ui-monospace, Menlo, Consolas, monospace;
-  /* type scale */
-  --fs-h1: 26px;
-  --fs-2xl: 24px;
-  --fs-h2: 20px;
-  --fs-xl: 18px;
-  --fs-h3: 17px;
-  --fs-lg: 16px;
-  --fs-body: 15px;
-  --fs-md: 14px;
-  --fs-small: 13px;
-  --fs-xs: 12px;
-  --fs-2xs: 11px;
-  --fs-hero: 28px;
-  --fs-herolg: 34px;
-  --fs-glyphsm: 56px;
-  --fs-glyphmd: 60px;
-  --fs-glyphlg: 72px;
-  --fs-glyphxl: 80px;
-  /* extra palette (solid danger fill, gold, amber) */
-  --color-danger-solid: #c62828;
-  --color-gold: #f5c542;
-  --color-gold-deep: #e8a92b;
-  --amber-900: #92400e;
-  --amber-300: #fcd34d;
-  --amber-200: #fde68a;
-  /* elevation */
-  --elev-card: none;
-  --elev-modal: var(--shadow-lg);
-  --elev-toast: var(--shadow-md);
-  /* motion */
-  --motion-base: 0.2s;
-  --motion-slow: 0.3s;
-  /* layout */
-  --header-h: 64px;
-  --page-max: 1200px;
-}
+/* OpenCloudTouch app: shared primitives. Import once, after index.css. The only definition of buttons, spinners, status boxes and
+   progress bars, also for the wizard.
+   Prefixes: ui- (primitives), wz- (shared with the wizard). No !important. Tokens: index.css. */
 
 /* focus: 2px ring, offset 2px, visible on every background (replaces the accent-blue ring of index.css) */
 :focus-visible {
@@ -56,7 +11,7 @@
   outline: none;
 }
 
-/* ---------- Buttons (identical to wizard-base.css) ---------- */
+/* ---------- Buttons ---------- */
 .btn {
   box-sizing: border-box;
   min-height: var(--touch-target-min);
@@ -65,32 +20,35 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-sm);
-  padding: 0 20px;
+  max-width: 100%;
+  padding: var(--space-xs) 20px; /* vertical only felt by a label of several lines */
+  text-align: center;
+  overflow-wrap: break-word;
   border-radius: var(--border-radius-sm);
   border: 1px solid transparent;
   font-size: var(--fs-lg);
   font-weight: var(--font-weight-medium);
   cursor: pointer;
   transition:
-    background 0.2s,
-    border-color 0.2s,
-    color 0.2s;
+    background var(--motion-base) var(--ease-out),
+    border-color var(--motion-base) var(--ease-out),
+    color var(--motion-base) var(--ease-out);
 }
 .btn-primary {
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-text-primary);
   border-color: var(--color-accent);
 }
-.btn-primary:hover:not(:disabled) {
+.btn-primary:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--color-accent-hover);
   border-color: var(--color-accent-hover);
 }
 .btn-secondary {
   background: transparent;
   color: var(--text-primary);
-  border-color: var(--color-disabled);
+  border-color: var(--ui-control-border);
 }
-.btn-secondary:hover:not(:disabled) {
+.btn-secondary:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--bg-tertiary);
 }
 .btn-outline {
@@ -98,26 +56,27 @@
   color: var(--primary-text);
   border-color: var(--primary-color);
 }
-.btn-outline:hover:not(:disabled) {
+.btn-outline:hover:not(:disabled, [aria-disabled="true"]) {
   background: rgba(var(--primary-rgb), 0.12);
 }
 .btn-ghost {
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
 }
-.btn-ghost:hover:not(:disabled) {
+.btn-ghost:hover:not(:disabled, [aria-disabled="true"]) {
   color: var(--color-text-primary);
   background: var(--surface-color);
 }
-.btn:disabled {
+.btn:is(:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
   background: transparent;
   color: var(--color-disabled-fg);
 }
-.btn-primary:disabled,
-.btn-secondary:disabled,
-.btn-outline:disabled,
-.btn-danger:disabled,
-.btn-danger-outline:disabled {
+.btn-primary:is(:disabled, [aria-disabled="true"]),
+.btn-secondary:is(:disabled, [aria-disabled="true"]),
+.btn-outline:is(:disabled, [aria-disabled="true"]),
+.btn-danger:is(:disabled, [aria-disabled="true"]),
+.btn-danger-outline:is(:disabled, [aria-disabled="true"]) {
   border-color: var(--color-disabled-fg);
 }
 .btn svg,
@@ -132,8 +91,8 @@
   animation: spin 0.8s linear infinite;
   width: 16px;
   height: 16px;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  border-top-color: #fff;
+  border: 2px solid rgba(var(--white-rgb), 0.35);
+  border-top-color: var(--color-text-primary);
 }
 .spinner {
   width: 40px;
@@ -150,24 +109,24 @@
 
 /* ---------- Buttons: new in stage 5 ---------- */
 .btn-danger {
-  background: #c62828;
-  color: #fff;
-  border-color: #c62828;
+  background: var(--color-danger-solid);
+  color: var(--color-text-primary);
+  border-color: var(--color-danger-solid);
 } /* solid, destructive confirm: white on #c62828 = 5.6:1 */
-.btn-danger:hover:not(:disabled) {
-  background: #b71c1c;
-  border-color: #b71c1c;
+.btn-danger:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--danger-solid-hover);
+  border-color: var(--danger-solid-hover);
 }
 .btn-danger-outline {
   background: transparent;
   color: var(--danger-text);
   border-color: var(--color-danger);
 }
-.btn-danger-outline:hover:not(:disabled) {
-  background: rgba(244, 67, 54, 0.12);
+.btn-danger-outline:hover:not(:disabled, [aria-disabled="true"]) {
+  background: rgba(var(--danger-rgb), 0.12);
 }
 .btn-sm {
-  padding: 0 14px;
+  padding: var(--space-xs) var(--space-md);
   font-size: var(--fs-md);
 } /* height stays >= 44px */
 .btn-icon {
@@ -186,6 +145,19 @@
 .ui-spin {
   display: inline-flex;
   animation: spin 1s linear infinite;
+}
+
+/* Link in text, in a note or under a list: visible as a link without hover, 44px target */
+.ui-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target-min);
+  color: var(--primary-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ui-link:hover {
+  color: var(--color-text-primary);
 }
 
 /* ---------- Surfaces ---------- */
@@ -209,6 +181,11 @@
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
   text-wrap: balance;
+}
+.ui-h1,
+.ui-h2,
+.ui-h3 {
+  overflow-wrap: break-word; /* a word wider than the page breaks instead of leaving it */
 }
 .ui-h2 {
   margin: 0;
@@ -234,7 +211,7 @@
   overflow-wrap: anywhere;
 }
 
-/* ---------- Status boxes: info / success / warning / error (identical to wizard-base.css) ---------- */
+/* ---------- Status boxes: info / success / warning / error ---------- */
 .wz-status {
   --c: var(--primary-color);
   --bg: rgba(var(--primary-rgb), 0.08);
@@ -243,7 +220,7 @@
   align-items: flex-start;
   gap: 12px;
   min-width: 0;
-  padding: 14px var(--space-md);
+  padding: var(--space-md);
   background: var(--bg);
   border: 1px solid var(--bd);
   border-radius: var(--border-radius-md);
@@ -251,18 +228,18 @@
 }
 .wz-status--success {
   --c: var(--color-success);
-  --bg: rgba(76, 175, 80, 0.1);
-  --bd: rgba(76, 175, 80, 0.5);
+  --bg: rgba(var(--success-rgb), 0.1);
+  --bd: rgba(var(--success-rgb), 0.5);
 }
 .wz-status--warning {
   --c: var(--warning-color);
-  --bg: rgba(255, 193, 7, 0.1);
-  --bd: rgba(255, 193, 7, 0.5);
+  --bg: rgba(var(--warning-rgb), 0.1);
+  --bd: rgba(var(--warning-rgb), 0.5);
 }
 .wz-status--error {
   --c: var(--color-danger);
-  --bg: rgba(244, 67, 54, 0.1);
-  --bd: rgba(244, 67, 54, 0.55);
+  --bg: rgba(var(--danger-rgb), 0.1);
+  --bd: rgba(var(--danger-rgb), 0.55);
 }
 .wz-icon {
   flex: none;
@@ -279,11 +256,14 @@
   gap: 2px;
 }
 .wz-status-title {
+  overflow-wrap: anywhere;
   font-size: var(--fs-body);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
 }
 .wz-status-text {
+  max-width: 70ch;
+  text-wrap: pretty;
   font-size: var(--fs-md);
   line-height: 1.5;
   color: var(--text-primary);
@@ -291,6 +271,8 @@
 }
 .wz-status-body > p {
   margin: 0;
+  max-width: 70ch;
+  text-wrap: pretty;
   font-size: var(--fs-body);
   line-height: 1.5;
   color: var(--text-primary);
@@ -347,14 +329,14 @@
 }
 .ui-alert-close:hover {
   color: var(--color-text-primary);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--overlay-hover);
 }
 
 /* ---------- Form controls ---------- */
 .ui-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-sm);
   min-width: 0;
 }
 .ui-label {
@@ -374,11 +356,11 @@
   color: var(--text-primary);
   border: 1px solid var(--ui-control-border);
   border-radius: var(--border-radius-sm);
-  font: 16px var(--font-sans); /* >= 16px: no iOS zoom */
+  font: var(--fs-lg) var(--font-sans); /* >= 16px: no iOS zoom */
 }
 .ui-textarea {
   min-height: 120px;
-  padding: 10px 12px;
+  padding: var(--space-sm) 12px;
   resize: vertical;
   line-height: 1.5;
   font-family: var(--font-mono);
@@ -397,7 +379,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--space-sm);
     cursor: pointer;
   }
   .ui-select:disabled {
@@ -405,15 +387,15 @@
   }
   .ui-select::picker-icon {
     color: var(--color-text-secondary);
-    transition: rotate 0.15s;
+    transition: rotate var(--motion-base) var(--ease-out);
   }
   .ui-select:open::picker-icon {
     rotate: 180deg;
   }
   .ui-select::picker(select) {
     box-sizing: border-box;
-    margin-block: 4px;
-    padding: 4px;
+    margin-block: var(--space-xs);
+    padding: var(--space-xs);
     background: var(--color-bg-card);
     border: 1px solid var(--border-color);
     border-radius: var(--border-radius-md);
@@ -428,21 +410,26 @@
     border-radius: var(--border-radius-sm);
     background: none;
     color: var(--text-primary);
-    font: 16px var(--font-sans);
+    font: var(--fs-lg) var(--font-sans);
     cursor: pointer;
   }
   .ui-select option:hover,
   .ui-select option:focus-visible {
     background: var(--bg-tertiary);
   }
+  /* the chosen option: tint plus a primary edge on the start side (no check mark), like the language menu */
   .ui-select option:checked {
     background: rgba(var(--primary-rgb), 0.15);
+    box-shadow: inset 3px 0 0 var(--primary-color);
     color: var(--color-text-primary);
   }
   .ui-select option::checkmark {
-    order: 1;
-    margin-left: auto;
-    color: var(--primary-text);
+    display: none;
+  }
+  @media (forced-colors: active) {
+    .ui-select option:checked {
+      border: 1px solid Highlight;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .ui-select::picker-icon {
@@ -452,11 +439,11 @@
 }
 .ui-input::placeholder,
 .ui-textarea::placeholder {
-  color: #a0a0a0;
+  color: var(--placeholder);
   opacity: 1;
 }
-.ui-input:hover:not(:disabled),
-.ui-textarea:hover:not(:disabled) {
+.ui-input:hover:not(:disabled, [aria-disabled="true"]),
+.ui-textarea:hover:not(:disabled, [aria-disabled="true"]) {
   border-color: var(--color-text-secondary);
 }
 .ui-input:disabled,
@@ -469,6 +456,8 @@
   border-color: var(--color-danger);
 }
 .ui-field-hint {
+  max-width: 70ch;
+  text-wrap: pretty;
   font-size: var(--fs-small);
   line-height: 1.5;
   color: var(--color-text-secondary);
@@ -477,7 +466,7 @@
 .ui-field-error {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--space-sm);
   font-size: var(--fs-small);
   line-height: 1.5;
   color: var(--danger-text);
@@ -488,11 +477,11 @@
   margin-top: 2px;
 }
 
-/* chips / segmented control: <button aria-pressed>. Active = filled + check mark (not colour alone) */
+/* chips / segmented control: <button aria-pressed>. Active: see below */
 .ui-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-sm);
   min-width: 0;
 }
 fieldset.ui-chips {
@@ -507,10 +496,10 @@ fieldset.ui-chips {
   min-height: var(--touch-target-min);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-sm);
   max-width: 100%;
-  padding: 0 16px;
-  border-radius: 999px;
+  padding: 0 var(--space-md);
+  border-radius: var(--border-radius-pill);
   border: 1px solid var(--ui-control-border);
   background: transparent;
   color: var(--text-primary);
@@ -518,10 +507,10 @@ fieldset.ui-chips {
   font-weight: var(--font-weight-medium);
   cursor: pointer;
   transition:
-    background var(--motion-base),
-    border-color var(--motion-base);
+    background var(--motion-base) var(--ease-out),
+    border-color var(--motion-base) var(--ease-out);
 }
-.ui-chip:hover:not(:disabled) {
+.ui-chip:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--bg-tertiary);
 }
 /* selected: tint plus a 2 px primary edge (no check mark), so it is not marked by hue alone */
@@ -529,23 +518,23 @@ fieldset.ui-chips {
   background: rgba(var(--primary-rgb), 0.2);
   border-color: var(--primary-color);
   box-shadow: inset 0 0 0 1px var(--primary-color);
-  color: #fff;
+  color: var(--color-text-primary);
 }
 
 /* ---------- Badges ---------- */
 .ui-badge {
-  --c: var(--text-secondary);
-  --bg: rgba(255, 255, 255, 0.06);
+  --c: var(--color-text-secondary);
+  --bg: rgba(var(--white-rgb), 0.06);
   --bd: var(--ui-control-border);
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--space-xs);
   min-height: 24px;
   max-width: 100%;
-  padding: 2px 10px;
-  border-radius: 999px;
+  padding: 2px var(--space-sm);
+  border-radius: var(--border-radius-pill);
   border: 1px solid var(--bd);
   background: var(--bg);
   color: var(--c);
@@ -560,18 +549,18 @@ fieldset.ui-chips {
 }
 .ui-badge--success {
   --c: var(--color-success);
-  --bg: rgba(76, 175, 80, 0.12);
-  --bd: rgba(76, 175, 80, 0.5);
+  --bg: rgba(var(--success-rgb), 0.12);
+  --bd: rgba(var(--success-rgb), 0.5);
 }
 .ui-badge--warning {
   --c: var(--warning-color);
-  --bg: rgba(255, 193, 7, 0.1);
-  --bd: rgba(255, 193, 7, 0.5);
+  --bg: rgba(var(--warning-rgb), 0.1);
+  --bd: rgba(var(--warning-rgb), 0.5);
 }
 .ui-badge--danger {
   --c: var(--danger-text);
-  --bg: rgba(244, 67, 54, 0.12);
-  --bd: rgba(244, 67, 54, 0.55);
+  --bg: rgba(var(--danger-rgb), 0.12);
+  --bd: rgba(var(--danger-rgb), 0.55);
 }
 .ui-badge--info {
   --c: var(--primary-text);
@@ -580,12 +569,12 @@ fieldset.ui-chips {
 }
 .ui-badge--small {
   min-height: 20px;
-  padding: 1px 8px;
+  padding: 1px var(--space-sm);
   font-size: var(--fs-xs);
 }
 .ui-badge--large {
   min-height: 32px;
-  padding: 4px 14px;
+  padding: var(--space-xs) var(--space-md);
   font-size: var(--fs-body);
 }
 .ui-badge--icon {
@@ -614,7 +603,12 @@ fieldset.ui-chips {
 /* ---------- Feedback ---------- */
 .ui-skeleton {
   display: block;
-  background: linear-gradient(90deg, #2c2c2c 25%, #383838 50%, #2c2c2c 75%);
+  background: linear-gradient(
+    90deg,
+    var(--skeleton-1) 25%,
+    var(--skeleton-2) 50%,
+    var(--skeleton-1) 75%
+  );
   background-size: 200% 100%;
   animation: ui-shimmer 1.4s ease-in-out infinite;
 }
@@ -641,6 +635,14 @@ fieldset.ui-chips {
   border-radius: var(--border-radius-lg);
   padding: 40px var(--space-lg);
 }
+/* inside a card or a dialog: no second frame */
+.ui-state--plain {
+  max-width: none;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: var(--space-lg) var(--space-md);
+}
 .ui-state-icon {
   width: 64px;
   height: 64px;
@@ -657,7 +659,9 @@ fieldset.ui-chips {
 .ui-state h1,
 .ui-state h2 {
   margin: 0;
-  font-size: 22px;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  font-size: var(--fs-h2);
   line-height: 1.25;
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
@@ -669,6 +673,38 @@ fieldset.ui-chips {
   line-height: 1.5;
   color: var(--color-text-secondary);
   text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.ui-state p.ui-small {
+  font-size: var(--fs-small);
+}
+/* one-line loading state (Loading.tsx) */
+.ui-loading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: var(--touch-target-min);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+.ui-loading > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* flat error box with Retry (LoadError variant="inline"): the button wraps below long texts */
+.ui-error-inline {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.ui-error-inline .wz-status-body {
+  flex: 1 1 10rem;
+}
+.ui-error-inline .btn {
+  flex: 0 1 auto; /* alone in its row it may shrink and break its label */
+  min-width: 0;
+  margin-left: auto;
   overflow-wrap: anywhere;
 }
 .inline-link-button {
@@ -688,9 +724,7 @@ fieldset.ui-chips {
 
 @media (prefers-reduced-motion: reduce) {
   .btn,
-  .ui-chip,
-  .ui-toggle-track,
-  .ui-toggle-track::after {
+  .ui-chip {
     transition: none;
   }
   .ui-skeleton {
@@ -720,8 +754,17 @@ fieldset.ui-chips {
   .ui-textarea,
   .ui-select,
   .wz-status,
-  .ui-state {
+  .ui-state:not(.ui-state--plain) {
     border: 1px solid CanvasText;
+  }
+  .ui-link {
+    color: LinkText;
+  }
+  .wz-progress {
+    outline: 1px solid CanvasText;
+  }
+  .wz-progress-bar {
+    background: Highlight;
   }
   .btn-primary,
   .ui-chip[aria-pressed="true"] {
@@ -756,11 +799,11 @@ fieldset.ui-chips {
   height: 24px;
   box-sizing: border-box;
   border: 1px solid var(--ui-control-border);
-  border-radius: 999px;
+  border-radius: var(--border-radius-pill);
   background: transparent;
   transition:
-    background var(--motion-base),
-    border-color var(--motion-base);
+    background var(--motion-base) var(--ease-out),
+    border-color var(--motion-base) var(--ease-out);
 }
 .ui-switch-track::after {
   content: "";
@@ -772,21 +815,21 @@ fieldset.ui-chips {
   border-radius: 50%;
   background: var(--color-text-secondary);
   transition:
-    transform var(--motion-base),
-    background var(--motion-base);
+    transform var(--motion-base) var(--ease-out),
+    background var(--motion-base) var(--ease-out);
 }
 .ui-switch[aria-checked="true"] .ui-switch-track {
   background: var(--primary-color);
   border-color: var(--primary-color);
 }
 .ui-switch[aria-checked="true"] .ui-switch-track::after {
-  background: #fff;
+  background: var(--color-text-primary);
   transform: translateX(20px);
 }
-.ui-switch:hover:not(:disabled) .ui-switch-track {
+.ui-switch:hover:not(:disabled, [aria-disabled="true"]) .ui-switch-track {
   border-color: var(--color-text-secondary);
 }
-.ui-switch[aria-checked="true"]:hover:not(:disabled) .ui-switch-track {
+.ui-switch[aria-checked="true"]:hover:not(:disabled, [aria-disabled="true"]) .ui-switch-track {
   border-color: var(--primary-color);
   filter: brightness(1.12);
 }
@@ -812,6 +855,74 @@ fieldset.ui-chips {
   }
 }
 
+/* ===== 3. Setting row (SettingRow.tsx): label + consequence left, control right; wraps under the text on narrow screens ===== */
+.ui-setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-md);
+  row-gap: var(--space-sm);
+  padding: 12px 0;
+}
+.ui-setting + .ui-setting {
+  border-top: 1px solid var(--border-color);
+}
+.ui-setting-text {
+  flex: 1 1 14rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ui-setting-label {
+  font-size: var(--fs-md);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.ui-setting-hint {
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.ui-setting-control {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  margin-left: auto;
+}
+/* alone in its row a label may break inside a word before it leaves the button (very large font) */
+.ui-setting-control > .btn,
+.ui-state > .btn,
+.wz-status-body > .btn,
+.wz-status-actions > .btn {
+  overflow-wrap: anywhere;
+}
+.ui-setting-error {
+  flex-basis: 100%;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ui-setting-error > span {
+  flex: 1 1 10rem; /* next to the icon; Retry wraps below when it does not fit */
+  min-width: 0;
+}
+.ui-setting-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-size: var(--fs-small);
+  color: var(--color-success);
+}
+
 /* Checkbox inside a <label> row (the row is the 44px target): custom box instead of the OS widget */
 .ui-check {
   -webkit-appearance: none;
@@ -827,8 +938,8 @@ fieldset.ui-chips {
   background: var(--color-bg-dark);
   cursor: pointer;
   transition:
-    background var(--motion-base),
-    border-color var(--motion-base);
+    background var(--motion-base) var(--ease-out),
+    border-color var(--motion-base) var(--ease-out);
 }
 .ui-check::after {
   content: "";
@@ -855,6 +966,18 @@ fieldset.ui-chips {
 .ui-check:disabled {
   cursor: not-allowed;
   opacity: 0.6;
+}
+@media (forced-colors: active) {
+  .ui-check {
+    border-color: CanvasText;
+  }
+  .ui-check:checked {
+    background: Highlight;
+    border-color: Highlight;
+  }
+  .ui-check::after {
+    background: HighlightText;
+  }
 }
 
 /* <output> (implicit role=status) is inline by default; the status lines were blocks */

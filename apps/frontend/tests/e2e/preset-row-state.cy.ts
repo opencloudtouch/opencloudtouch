@@ -70,15 +70,19 @@ function mockCard(initial: Record<string, unknown>, presets: object[] = PRESETS)
 
 const row = (n: number) => cy.get(`[data-testid="preset-${n}"]`);
 
-function expectRow(n: number, state: "starting" | "buffering" | "playing" | "paused" | "idle") {
+function expectRow(
+  n: number,
+  state: "starting" | "buffering" | "playing" | "paused" | "failed" | "idle"
+) {
   const text = {
     starting: "Startet…",
     buffering: "Puffert…",
     playing: "Läuft",
     paused: "Pausiert",
+    failed: "Start fehlgeschlagen",
     idle: null,
   }[state];
-  for (const other of ["starting", "buffering", "playing", "paused"] as const) {
+  for (const other of ["starting", "buffering", "playing", "paused", "failed"] as const) {
     row(n).should(other === state ? "have.class" : "not.have.class", `pr--${other}`);
   }
   if (text) row(n).find(".pr-state").should("contain.text", text);
@@ -193,7 +197,7 @@ describe("Preset row state", () => {
     expectRow(2, "paused");
   });
 
-  it('ends "Startet…" after 20 s without PLAY', () => {
+  it('ends "Startet…" after 20 s without PLAY and says that the start failed', () => {
     mockCard({ source: "AUX", state: "PLAY_STATE" });
     visitDe(`/?device=${DEVICE.device_id}`);
     expectRow(2, "idle");
@@ -205,7 +209,14 @@ describe("Preset row state", () => {
     tick(19900);
     expectRow(2, "starting");
     tick(100);
-    expectRow(2, "idle");
+    expectRow(2, "failed");
+    // The reason stands under the row and is part of its description
+    cy.get(".pr-reason")
+      .should("be.visible")
+      .and(
+        "contain.text",
+        "Der Lautsprecher hat die Wiedergabe nicht gestartet. Versuche es erneut oder wähle etwas anderes."
+      );
     cy.get('[data-testid="preset-play-2"]').should("not.have.attr", "aria-busy");
   });
 

@@ -3,14 +3,15 @@
  *
  * Feature requirements:
  * - Scan button always visible in the Automatic Search card
- * - Button disabled while discovery is running
- * - On completion: toast with count of NEW devices (not pre-existing ones)
- * - Singular vs. plural phrasing in toast message
+ * - Button ignores clicks while discovery is running
+ * - On completion: a result under the button with count of NEW devices (not pre-existing ones)
+ * - Singular vs. plural phrasing in the result
  */
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { MemoryRouter } from "react-router";
 import Settings from "../../src/pages/Settings";
 import { ToastProvider } from "../../src/contexts/ToastContext";
 import type { DiscoveryState } from "../../src/hooks/useDiscoveryStream";
@@ -51,7 +52,9 @@ function buildQueryClient(initialDevices: { device_id: string; ip: string }[] = 
 function Wrapper({ qc, children }: { qc: QueryClient; children: ReactNode }) {
   return (
     <QueryClientProvider client={qc}>
-      <ToastProvider>{children}</ToastProvider>
+      <MemoryRouter>
+        <ToastProvider>{children}</ToastProvider>
+      </MemoryRouter>
     </QueryClientProvider>
   );
 }
@@ -75,7 +78,7 @@ let mockFetch: Mock;
 let mockStartDiscovery: Mock;
 
 beforeEach(async () => {
-  mockFetch = vi.fn();
+  mockFetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ level: "INFO" }) });
   // The media server section loads its own list; it is not what these tests count.
   vi.stubGlobal("fetch", (url: string, ...rest: unknown[]) =>
     url.startsWith("/api/dlna/search-settings")
@@ -151,7 +154,7 @@ describe("Settings — Scan Button trigger", () => {
     expect(mockStartDiscovery).toHaveBeenCalledTimes(1);
   });
 
-  it("button is disabled while discovery is running", async () => {
+  it("button is aria-disabled (it keeps the focus) while discovery is running", async () => {
     const { useDiscoveryStream } = await import("../../src/hooks/useDiscoveryStream");
     (useDiscoveryStream as Mock).mockReturnValue({
       ...makeDiscoveryState({ isDiscovering: true }),
@@ -164,7 +167,10 @@ describe("Settings — Scan Button trigger", () => {
 
     await waitFor(() => {
       // while scanning the button name is its busy label
-      expect(screen.getByRole("button", { name: /scanning/i })).toBeDisabled();
+      expect(screen.getByRole("button", { name: /scanning/i })).toHaveAttribute(
+        "aria-disabled",
+        "true"
+      );
     });
   });
 });
@@ -192,7 +198,10 @@ describe("Settings — Scan Button on page reload", () => {
 
     await waitFor(() => {
       // while scanning the button name is its busy label
-      expect(screen.getByRole("button", { name: /scanning/i })).toBeDisabled();
+      expect(screen.getByRole("button", { name: /scanning/i })).toHaveAttribute(
+        "aria-disabled",
+        "true"
+      );
     });
 
     // Discovery finishes — update mock and force re-render with same QueryClient
@@ -207,15 +216,17 @@ describe("Settings — Scan Button on page reload", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /scan now/i })).not.toBeDisabled();
+      expect(screen.getByRole("button", { name: /scan now/i })).not.toHaveAttribute(
+        "aria-disabled"
+      );
     });
   });
 });
 
 // ---------------------------------------------------------------------------
-// Completion toast — new device counting
+// Result under the button — new device counting
 // ---------------------------------------------------------------------------
-describe("Settings — Discover Button completion toast", () => {
+describe("Settings — scan result under the button", () => {
   it("shows '0 new devices found' when all discovered devices were already known", async () => {
     const { useDiscoveryStream } = await import("../../src/hooks/useDiscoveryStream");
     (useDiscoveryStream as Mock).mockReturnValue({
@@ -318,7 +329,7 @@ describe("Settings — Discover Button completion toast", () => {
     });
   });
 
-  it("shows exactly the toast of the manual search by IP for a single new device", async () => {
+  it("shows exactly the words of the manual search by IP for a single new device", async () => {
     const { useDiscoveryStream } = await import("../../src/hooks/useDiscoveryStream");
     (useDiscoveryStream as Mock).mockReturnValue({
       ...makeDiscoveryState({
@@ -339,7 +350,7 @@ describe("Settings — Discover Button completion toast", () => {
     });
   });
 
-  it("lists the names of several new devices in the summary toast", async () => {
+  it("lists the names of several new devices in the summary", async () => {
     const { useDiscoveryStream } = await import("../../src/hooks/useDiscoveryStream");
     (useDiscoveryStream as Mock).mockReturnValue({
       ...makeDiscoveryState({
@@ -366,7 +377,7 @@ describe("Settings — Discover Button completion toast", () => {
     });
   });
 
-  it("shows the result toast again for every further scan, not only the first", async () => {
+  it("shows the result again for every further scan, not only the first", async () => {
     const { useDiscoveryStream } = await import("../../src/hooks/useDiscoveryStream");
     const useStream = useDiscoveryStream as Mock;
     useStream.mockReturnValue({
@@ -435,7 +446,7 @@ describe("Settings — Discover Button completion toast", () => {
         });
       },
     },
-  ])("does NOT show completion toast when $scenario", async ({ setup }) => {
+  ])("does NOT show a result when $scenario", async ({ setup }) => {
     await setup();
     mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ ips: [] }) });
 
@@ -469,7 +480,7 @@ describe("Settings — failed scan feedback", () => {
       message: "Device search already running. Please wait...",
     },
   ] as const)(
-    "shows a translated toast for the scan error '$error'",
+    "shows a translated sentence for the scan error '$error'",
     async ({ error, errorKind, message }) => {
       mockFetch.mockResolvedValue({ ok: true, json: async () => ({ ips: [] }) });
       const { useDiscoveryStream } = await import("../../src/hooks/useDiscoveryStream");
@@ -498,6 +509,6 @@ describe("Settings — speaker the search could not read", () => {
     mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ ips: [] }) });
     renderSettings();
     expect(await screen.findByText("192.168.1.57")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Check 192.168.1.57 again" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Check again 192.168.1.57" })).toBeInTheDocument();
   });
 });

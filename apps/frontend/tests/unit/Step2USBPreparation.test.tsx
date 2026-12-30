@@ -117,6 +117,53 @@ describe("Step2USBPreparation - BUG-20: remote_services must be empty", () => {
   });
 });
 
+describe("Step2USBPreparation - texts follow the language and the computer", () => {
+  it("names the port in the page language, not with the German text of the server (UA-026)", async () => {
+    render(<Step2USBPreparation deviceModel="SoundTouch 10" {...defaultProps} />);
+    expect(await screen.findByText(/next to the AUX input, labelled SETUP/)).toBeInTheDocument();
+    expect(getPageText()).not.toContain("Rückseite");
+  });
+
+  it("falls back to the labels to look for when the model is not known", async () => {
+    render(<Step2USBPreparation deviceModel="Something new" {...defaultProps} />);
+    expect(await screen.findByText(/look for the SERVICE or SETUP label/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ["Android", "Mozilla/5.0 (Linux; Android 15; Pixel 9)", "Linux armv8l", 5],
+    ["iPhone", "Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X)", "iPhone", 5],
+    ["iPad", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", "MacIntel", 5],
+  ])("asks for the computer on a phone or tablet: %s (UA-102)", (_name, ua, platform, touch) => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(ua);
+    vi.spyOn(navigator, "platform", "get").mockReturnValue(platform);
+    Object.defineProperty(navigator, "maxTouchPoints", { value: touch, configurable: true });
+    render(<Step2USBPreparation deviceModel="SoundTouch 10" {...defaultProps} />);
+    const select = screen.getByLabelText("Computer used for the stick:");
+    expect(select).toHaveValue("unknown");
+    expect(select).toHaveDisplayValue("Other or not sure");
+    vi.restoreAllMocks();
+    Object.defineProperty(navigator, "maxTouchPoints", { value: 0, configurable: true });
+  });
+
+  it("gives each system its own help for the file (UA-101)", () => {
+    render(<Step2USBPreparation deviceModel="SoundTouch 10" {...defaultProps} />);
+    const choose = (value: string) =>
+      fireEvent.change(screen.getByLabelText("Computer used for the stick:"), {
+        target: { value },
+      });
+    choose("windows");
+    expect(getPageText()).toMatch(/file name extensions/);
+    expect(getPageText()).toMatch(/no FAT32 above 32 GB/);
+    choose("macos");
+    expect(getPageText()).not.toMatch(/file name extensions/);
+    expect(screen.getByText("touch /Volumes/SOUNDTOUCH/remote_services")).toBeInTheDocument();
+    choose("linux");
+    expect(screen.getByText(/^touch .*findmnt/)).toBeInTheDocument();
+    choose("unknown");
+    expect(screen.queryByRole("button", { name: "Copy command" })).toBeNull();
+  });
+});
+
 describe("Step2USBPreparation - General functionality", () => {
   it("renders the step title", async () => {
     const { unmount } = render(
@@ -161,15 +208,19 @@ describe("Step2USBPreparation - going back keeps the step as it was left (plan W
       </WizardMemoryContext>
     );
     const first = render(ui);
-    fireEvent.change(screen.getByLabelText("Select operating system"), {
+    fireEvent.change(screen.getByLabelText("Computer used for the stick:"), {
       target: { value: "linux" },
     });
     fireEvent.click(screen.getByLabelText("USB drive is formatted with FAT32"));
     fireEvent.click(screen.getByLabelText("USB drive is ready to insert into the device"));
+    // two of three: the reason says "all steps", and Next means it (UA-097)
+    expect(screen.getByRole("button", { name: /next/i })).toBeDisabled();
+    expect(screen.getByText(/check all steps above/)).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText(/File 'remote_services' is in the root directory/));
     first.unmount();
 
     render(ui);
-    expect(screen.getByLabelText("Select operating system")).toHaveValue("linux");
+    expect(screen.getByLabelText("Computer used for the stick:")).toHaveValue("linux");
     expect(screen.getByLabelText("USB drive is formatted with FAT32")).toBeChecked();
     expect(screen.getByLabelText("USB drive is ready to insert into the device")).toBeChecked();
     expect(screen.getByRole("button", { name: /next/i })).toBeEnabled();

@@ -9,8 +9,19 @@
   list-style: none;
 }
 .rc-row {
-  height: auto;
   min-height: 60px;
+}
+/* source and time may take a second line, the icon stays beside them: the rows of this list have no fixed height */
+.rc-row .pr-state {
+  flex-wrap: wrap;
+}
+.rc-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.rc-fact > span:last-child {
+  min-width: 0; /* enlarged text breaks inside the row */
 }
 .rc-cov {
   width: 44px;
@@ -22,6 +33,7 @@
 }
 .rc-src {
   display: inline-flex;
+  flex: none;
   color: var(--primary-text);
 }
 .rc-playing {
@@ -45,7 +57,11 @@
 }
 .rc-empty p {
   margin: 0;
+  font-size: var(--fs-body);
   text-wrap: pretty;
+}
+.rc-empty p.ui-small {
+  font-size: var(--fs-small);
 }
 .rc-btn {
   align-self: flex-start;

@@ -59,6 +59,12 @@ export default function LanguageSelector() {
 
   // A11y: arrow-key navigation inside the listbox
   const moveFocus = (e: KeyboardEvent<HTMLLIElement>) => {
+    if (e.key === "Tab") {
+      // The list is one stop: Tab goes on from the button. Closed after the browser moved the focus.
+      buttonRef.current?.focus();
+      requestAnimationFrame(close);
+      return;
+    }
     const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
     if (!keys.includes(e.key)) return;
     e.preventDefault();
@@ -77,7 +83,13 @@ export default function LanguageSelector() {
   };
 
   return (
-    <div className="lang-selector-wrapper" ref={wrapperRef}>
+    <div
+      className="lang-selector-wrapper"
+      ref={wrapperRef}
+      onBlur={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) close();
+      }}
+    >
       {/* Loads every flag image up front (ES and BR are separate files): no blank flags when the list opens */}
       <span className="lang-flag-preload" aria-hidden="true">
         {UI_LOCALES.map((locale) => (
@@ -87,10 +99,16 @@ export default function LanguageSelector() {
       <button
         ref={buttonRef}
         className="lang-selector"
-        aria-label={t("a11y.selectLanguage")}
+        // starts with the visible code and tells the current language
+        aria-label={`${currentConfig.shortCode}, ${currentConfig.nativeName}, ${t("a11y.selectLanguage")}`}
         aria-expanded={open}
         aria-haspopup="listbox"
         onClick={() => setOpen((prev) => !prev)}
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+          e.preventDefault();
+          setOpen(true);
+        }}
       >
         <span className={`fi fi-${currentConfig.flag} lang-flag`} aria-hidden="true" />
         <span className="lang-code">{currentConfig.shortCode}</span>
@@ -107,7 +125,7 @@ export default function LanguageSelector() {
                 role="option"
                 aria-selected={isActive}
                 className={`lang-option${isActive ? " lang-option--active" : ""}`}
-                tabIndex={0}
+                tabIndex={-1}
                 onClick={() => handleSelect(locale)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -119,8 +137,12 @@ export default function LanguageSelector() {
                 }}
               >
                 <span className={`fi fi-${config.flag} lang-option-flag`} aria-hidden="true" />
-                <span className="lang-option-name">{config.nativeName}</span>
-                <span className="lang-option-code">{config.shortCode}</span>
+                <span className="lang-option-name" lang={config.code}>
+                  {config.nativeName}
+                </span>
+                <span className="lang-option-code" aria-hidden="true">
+                  {config.shortCode}
+                </span>
               </li>
             );
           })}

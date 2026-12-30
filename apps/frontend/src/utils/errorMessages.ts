@@ -14,7 +14,10 @@ import { getApiErrorMessage } from "./apiErrors";
 /** Known error patterns mapped to i18n key resolver functions */
 const ERROR_PATTERNS: Array<[RegExp, () => string]> = [
   // Network / connectivity
-  [/failed to fetch|network\s*error|net::err/i, () => i18next.t("errors.networkFailed")],
+  [
+    /failed to fetch|load failed|network\s*error|net::err/i,
+    () => i18next.t("errors.networkFailed"),
+  ],
   [/timeout|timed?\s*out|ETIMEDOUT/i, () => i18next.t("errors.timeout")],
   [/ECONNREFUSED/i, () => i18next.t("errors.connectionRefused")],
 
@@ -53,6 +56,18 @@ const ERROR_PATTERNS: Array<[RegExp, () => string]> = [
 ];
 
 /**
+ * What fetch says when no answer came, always as a TypeError. The text differs per browser: Chrome "Failed to fetch"
+ * and "network error", Firefox "NetworkError when attempting to fetch resource.", Safari "Load failed" (before 17 the
+ * sentences of the system), Node "fetch failed".
+ */
+const FETCH_FAILURE =
+  /failed to fetch|load failed|fetch failed|network\s*error|connection was lost|appears to be offline|could not connect to the server|specified hostname could not be found|secure connection to the server cannot be made/i;
+
+/** A request without an answer; a TypeError of our own code ("x is undefined") is none. */
+export const isNetworkError = (error: unknown): boolean =>
+  error instanceof TypeError && FETCH_FAILURE.test(error.message);
+
+/**
  * Convert any error into a user-friendly German message.
  *
  * @param error — The caught error (Error, string, or unknown)
@@ -65,6 +80,8 @@ export function toUserMessage(error: unknown): string {
   if (import.meta.env.DEV) {
     console.debug("[toUserMessage] raw:", raw);
   }
+
+  if (isNetworkError(error)) return i18next.t("errors.networkFailed");
 
   for (const [pattern, getMessage] of ERROR_PATTERNS) {
     if (pattern.test(raw)) {
@@ -85,6 +102,27 @@ function extractRawMessage(error: unknown): string {
     return String((error as { message: unknown }).message);
   }
   return String(error);
+}
+
+/**
+ * No answer of OCT itself: the request broke off, or a proxy in front of OCT gave up. The action may still be running,
+ * so its outcome is unknown, not failed. Every error that is no answer counts, whatever it is: only an answer can say
+ * that the action did not work.
+ */
+export const isUnanswered = (error: unknown): boolean =>
+  Boolean(error) &&
+  (!isApiErrorInstance(error) || (!error.code && [502, 504].includes(error.status)));
+
+/** Codes of a refused change: a restore or another change works on the speaker (backend: core/speaker_lock.py). */
+const SPEAKER_IN_USE = new Set(["restore_already_running", "speaker_change_running"]);
+
+/**
+ * What to say when OCT refused an action because the speaker is being worked on, else null. Nothing was started then:
+ * the sentence of the view about its failed action would be wrong or say too little.
+ */
+export function speakerInUseMessage(error: unknown): string | null {
+  const refused = isApiErrorInstance(error) && SPEAKER_IN_USE.has(error.code ?? "");
+  return refused ? userErrorMessage(error) : null;
 }
 
 /**

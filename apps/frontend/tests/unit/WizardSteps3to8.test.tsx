@@ -10,6 +10,7 @@ import React from "react";
 import { expectNoRawText } from "./helpers/translatedError";
 import { i18next } from "../../src/i18n";
 import { WizardMemoryContext } from "../../src/hooks/useWizardState";
+import { ApiError } from "../../src/api/types";
 
 // Mock the wizard API to prevent async state updates during render
 const mockNavigate = vi.hoisted(() => vi.fn());
@@ -70,8 +71,8 @@ describe("Step3PowerCycle — render", () => {
     render(
       <Step3
         deviceIp="192.168.1.1"
-        deviceName="SoundTouch 10"
         onSSHDecision={vi.fn()}
+        onContinueWithoutSsh={vi.fn()}
         onPrevious={vi.fn()}
       />
     );
@@ -97,8 +98,8 @@ describe("Step3PowerCycle — render", () => {
     render(
       <Step3
         deviceIp="192.168.1.1"
-        deviceName="My Speaker"
         onSSHDecision={vi.fn()}
+        onContinueWithoutSsh={vi.fn()}
         onPrevious={vi.fn()}
       />
     );
@@ -110,8 +111,8 @@ describe("Step3PowerCycle — render", () => {
 
     // Not "at least one button exists" — the exact SSH-decision buttons must
     // expose their real, translated accessible names.
-    expect(screen.getByRole("button", { name: /Enable SSH permanently/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Do not keep permanently/i })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Enable SSH permanently/i })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Do not keep permanently/i })).toBeInTheDocument();
   });
 });
 
@@ -131,8 +132,8 @@ describe("Step3PowerCycle — handleCheckPorts", () => {
     render(
       <Step3
         deviceIp="192.168.1.1"
-        deviceName="SoundTouch 10"
         onSSHDecision={vi.fn()}
+        onContinueWithoutSsh={vi.fn()}
         onPrevious={vi.fn()}
       />
     );
@@ -158,8 +159,8 @@ describe("Step3PowerCycle — handleCheckPorts", () => {
     render(
       <Step3
         deviceIp="192.168.1.1"
-        deviceName="SoundTouch 10"
         onSSHDecision={vi.fn()}
+        onContinueWithoutSsh={vi.fn()}
         onPrevious={vi.fn()}
       />
     );
@@ -180,8 +181,8 @@ describe("Step3PowerCycle — handleCheckPorts", () => {
     render(
       <Step3
         deviceIp="192.168.1.1"
-        deviceName="SoundTouch 10"
         onSSHDecision={vi.fn()}
+        onContinueWithoutSsh={vi.fn()}
         onPrevious={vi.fn()}
       />
     );
@@ -211,8 +212,8 @@ describe("Step3PowerCycle — SSH decision", () => {
     render(
       <Step3
         deviceIp="192.168.1.1"
-        deviceName="SoundTouch 10"
         onSSHDecision={onSSHDecision}
+        onContinueWithoutSsh={vi.fn()}
         onPrevious={vi.fn()}
       />
     );
@@ -227,10 +228,36 @@ describe("Step3PowerCycle — SSH decision", () => {
   it("shows only the two decision buttons once SSH is reachable", async () => {
     await renderWithSSHAvailable();
 
-    expect(screen.getByRole("button", { name: /Enable SSH permanently/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Do not keep permanently/i })).toBeInTheDocument();
-    expect(document.querySelector(".risk-question")).toBeNull();
-    expect(document.querySelector(".risk-level")).toBeNull();
+    expect(screen.getByRole("radio", { name: /Enable SSH permanently/i })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Do not keep permanently/i })).toBeInTheDocument();
+    // each option says what it means for the speaker (UA-100)
+    expect(screen.getByText(/root access without a password/)).toBeInTheDocument();
+    expect(screen.getByText(/ends with the next restart without the stick/)).toBeInTheDocument();
+  });
+
+  it("says when permanent SSH could not be enabled, and goes on only on request (UA-022)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const onSSHDecision = await renderWithSSHAvailable(
+      vi
+        .fn()
+        .mockRejectedValueOnce(new ApiError("RAW", { status: 503 }))
+        .mockResolvedValue(undefined)
+    );
+    await act(async () => screen.getByRole("radio", { name: /Enable SSH permanently/i }).click());
+    const next = screen.getByRole("button", { name: "Next" });
+    next.focus();
+    await act(async () => next.click());
+    expect(next).toHaveFocus();
+    expect(screen.getByRole("alert")).toHaveTextContent(/Permanent SSH was not enabled/);
+    expect(document.body).not.toHaveTextContent("RAW");
+    expect(
+      screen.getByRole("button", { name: "Continue without permanent SSH" })
+    ).toBeInTheDocument();
+    await act(async () => screen.getByRole("button", { name: "Retry" }).click());
+    expect(onSSHDecision).toHaveBeenCalledTimes(2);
+    // Retry goes away with its box: the focus waits on the SSH choice, not on the page body
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(document.activeElement).toHaveClass("ssh-decision");
   });
 
   it("keeps Next disabled until a decision is made", async () => {
@@ -239,7 +266,7 @@ describe("Step3PowerCycle — SSH decision", () => {
     const next = screen.getByRole("button", { name: /next/i });
     expect(next).toBeDisabled();
     await act(async () => {
-      screen.getByRole("button", { name: /Do not keep permanently/i }).click();
+      screen.getByRole("radio", { name: /Do not keep permanently/i }).click();
     });
     expect(next).not.toBeDisabled();
   });
@@ -251,7 +278,7 @@ describe("Step3PowerCycle — SSH decision", () => {
     const onSSHDecision = await renderWithSSHAvailable();
 
     await act(async () => {
-      screen.getByRole("button", { name: label }).click();
+      screen.getByRole("radio", { name: label }).click();
     });
     await act(async () => {
       screen.getByRole("button", { name: /next/i }).click();
@@ -282,8 +309,12 @@ describe("Step4Backup — render", () => {
       />
     );
 
-    const nextBtn = screen.getByRole("button", { name: /next/i });
-    expect(nextBtn).not.toBeDisabled();
+    // Without a backup Next is the second choice, says what it does and what that means (UA-098)
+    const nextBtn = screen.getByRole("button", { name: "Continue without backup" });
+    expect(nextBtn).toBeEnabled();
+    expect(nextBtn).toHaveClass("btn-secondary");
+    expect(screen.getByText(/Without a backup/)).toBeInTheDocument();
+    expect(document.querySelectorAll(".btn-primary")).toHaveLength(1);
 
     // Click "create backup"
     const backupBtn = screen.getByRole("button", { name: /create backup/i });
@@ -291,7 +322,7 @@ describe("Step4Backup — render", () => {
       backupBtn.click();
     });
 
-    expect(nextBtn).toBeDisabled();
+    expect(nextBtn).toHaveAttribute("aria-disabled", "true");
   });
 
   it("re-enables next button after backup completes", async () => {
@@ -348,7 +379,7 @@ describe("Step6HostsModification — render", () => {
     expect(screen.getByLabelText(/OpenCloudTouch server IP/i)).toHaveValue("192.168.1.100");
     // A required (non-deselectable) domain from the real domain list must be shown.
     expect(screen.getByText("bose.vtuner.com")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Modify hosts file now/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Modify hosts file/i })).toBeInTheDocument();
   });
 
   it("says which speaker functions OCT does not replace", async () => {
@@ -431,7 +462,9 @@ describe("Step7NtpPatch — render", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText("NTP server set to pool.ntp.org")).toBeInTheDocument();
+      expect(
+        screen.getByText("The speaker now gets the time from pool.ntp.org.")
+      ).toBeInTheDocument();
     });
 
     const nextBtn = screen.getByRole("button", { name: /next/i });
@@ -504,7 +537,8 @@ describe("Step9Completion — one screen", () => {
   const renderStep = async (
     props: { backupPath?: string | null; ntpServer?: string | null } = {},
     memory = new Map<string, unknown>(),
-    onFinish: () => void = vi.fn()
+    onFinish: () => Promise<void> = vi.fn().mockResolvedValue(undefined),
+    onLeave: () => void = vi.fn()
   ) => {
     const { default: Step9 } = await import("../../src/components/wizard/Step9Completion");
     render(
@@ -514,6 +548,7 @@ describe("Step9Completion — one screen", () => {
           backupPath={props.backupPath ?? null}
           ntpServer={props.ntpServer ?? null}
           onFinish={onFinish}
+          onLeave={onLeave}
         />
       </WizardMemoryContext>
     );
@@ -526,7 +561,7 @@ describe("Step9Completion — one screen", () => {
     await renderStep({}, new Map(), onFinish);
 
     expect(screen.getByRole("heading", { name: "SoundTouch 10 is set up" })).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent(/Alexa/);
+    expect(screen.getByText(/voice assistant Alexa/)).toBeInTheDocument();
     expect(screen.getByText("If you do not want that")).toBeInTheDocument();
     // "OCT left the file alone" is no information: only a created file gets a row
     expect(screen.queryByText(/never changes an existing one|Sources file/)).toBeNull();
@@ -540,7 +575,7 @@ describe("Step9Completion — one screen", () => {
     await renderStep(
       { backupPath: "/backup/remote_services.bak", ntpServer: "pool.ntp.org" },
       new Map<string, unknown>([
-        ["power:sshDecision", true],
+        ["power:sshResult", "permanent"],
         ["backup:data", { success: true }],
         ["verify:finalize", { language_changed: true, sources_created: true }],
       ])
@@ -559,7 +594,7 @@ describe("Step9Completion — one screen", () => {
     await renderStep(
       {},
       new Map<string, unknown>([
-        ["power:sshDecision", false],
+        ["power:sshResult", "temporary"],
         ["backup:data", { success: false }],
         ["verify:finalize", { language_error: "x" }],
       ])
@@ -578,14 +613,49 @@ describe("Step9Completion — one screen", () => {
     expect(rows()).toEqual(["Skipped · No backup created.", "Skipped · Time server not set."]);
   });
 
-  it("the button sends the completion once; the wizard navigates afterwards", async () => {
-    const onFinish = vi.fn();
+  it("does not claim permanent SSH when it could not be enabled (UA-022)", async () => {
+    await renderStep(
+      {},
+      new Map<string, unknown>([
+        ["power:sshDecision", true],
+        ["power:sshResult", "failed"],
+      ])
+    );
+    expect(rows()[0]).toBe("Not set · SSH could not be enabled permanently.");
+  });
+
+  it("says when nobody knows whether SSH is permanent (UA-022)", async () => {
+    await renderStep({}, new Map<string, unknown>([["power:sshResult", "unknown"]]));
+    expect(rows()[0]).toBe(
+      "Unknown · The connection to OCT was lost. SSH may stay on permanently."
+    );
+  });
+
+  it("the button sends the completion once and shows that it runs (UA-087)", async () => {
+    const onFinish = vi.fn().mockReturnValue(new Promise(() => undefined));
     await renderStep({}, new Map(), onFinish);
-    await act(async () => {
-      screen.getByRole("button", { name: "To the speakers" }).click();
-    });
+    const button = screen.getByRole("button", { name: "To the speakers" });
+    await act(async () => button.click());
+    expect(button).toHaveTextContent("Saving …");
+    await act(async () => button.click());
     expect(onFinish).toHaveBeenCalledTimes(1);
     expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it("stays and says so when the result could not be saved (UA-087)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const onFinish = vi.fn().mockRejectedValue(new Error("RAW"));
+    const onLeave = vi.fn();
+    await renderStep({}, new Map(), onFinish, onLeave);
+    await act(async () => screen.getByRole("button", { name: "To the speakers" }).click());
+    expect(screen.getByRole("alert")).toHaveTextContent(/The result was not saved/);
+    expect(document.body).not.toHaveTextContent("RAW");
+    await act(async () => screen.getByRole("button", { name: "Retry" }).click());
+    expect(onFinish).toHaveBeenCalledTimes(2);
+    // The box is shown again after the second failure; the focus stayed on the result area meanwhile
+    expect(document.activeElement).toHaveClass("wz-finish-result");
+    await act(async () => screen.getByRole("button", { name: "Leave without saving" }).click());
+    expect(onLeave).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -623,23 +693,20 @@ describe("wizard steps keep their result when the user comes back", () => {
     const ui = (
       <Step3
         deviceIp="192.168.1.1"
-        deviceName="SoundTouch 10"
         onSSHDecision={vi.fn()}
+        onContinueWithoutSsh={vi.fn()}
         onPrevious={vi.fn()}
       />
     );
     const memory = new Map<string, unknown>();
     const first = renderInWizard(memory, ui);
     await click(/Check now/i);
-    await click(/Enable SSH permanently/i);
+    fireEvent.click(screen.getByRole("radio", { name: /Enable SSH permanently/i }));
     first.unmount();
 
     renderInWizard(memory, ui);
     expect(screen.getByText(/SSH available/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Enable SSH permanently/i })).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    );
+    expect(screen.getByRole("radio", { name: /Enable SSH permanently/i })).toBeChecked();
     expect(screen.getByRole("button", { name: /next/i })).toBeEnabled();
     checkPorts.mockClear();
     await click(/Check again/i);
@@ -654,17 +721,20 @@ describe("wizard steps keep their result when the user comes back", () => {
       new Map(),
       <Step3
         deviceIp="192.168.1.1"
-        deviceName="SoundTouch 10"
         onSSHDecision={vi.fn()}
+        onContinueWithoutSsh={vi.fn()}
         onPrevious={vi.fn()}
       />
     );
     await click(/Check now/i);
-    await click(/Enable SSH permanently/i);
+    fireEvent.click(screen.getByRole("radio", { name: /Enable SSH permanently/i }));
     checkPorts.mockReturnValueOnce(new Promise(() => {}));
     await click(/Check again/i);
-    expect(screen.getByRole("button", { name: /^back$/i })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /next/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^back$/i })).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    );
+    expect(screen.getByRole("button", { name: /next/i })).toHaveAttribute("aria-disabled", "true");
   });
 
   const backupResult = {
@@ -716,7 +786,10 @@ describe("wizard steps keep their result when the user comes back", () => {
     createBackup.mockReturnValue(new Promise(() => {}));
     renderInWizard(new Map(), await backupStep());
     await click(/create backup/i);
-    expect(screen.getByRole("button", { name: /^back$/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^back$/i })).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    );
   });
 
   const configStep = async () => {
@@ -766,10 +839,10 @@ describe("wizard steps keep their result when the user comes back", () => {
     expect(screen.getByLabelText(/Server URL/i)).toHaveValue("192.168.1.60");
     expect(screen.getByRole("button", { name: /next/i })).toBeEnabled();
     // the repeat is the second choice, with its cost right under it
-    const again = screen.getByRole("button", { name: /Apply configuration again/i });
+    const again = screen.getByRole("button", { name: /Apply again/i });
     expect(again).toHaveClass("btn-outline");
     expect(again.closest(".wz-repeat")).toHaveTextContent(/"Verification" step starts over/);
-    await click(/Apply configuration again/i);
+    await click(/Apply again/i);
     expect(modifyConfig).toHaveBeenCalledTimes(2);
   });
 
@@ -780,7 +853,10 @@ describe("wizard steps keep their result when the user comes back", () => {
     renderInWizard(new Map(), await configStep());
     await screen.findByLabelText(/Server URL/i);
     await click(/Apply configuration/i);
-    expect(screen.getByRole("button", { name: /^back$/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^back$/i })).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    );
     expect(
       screen.getByText(/Back is possible as soon as this step is finished/)
     ).toBeInTheDocument();
@@ -806,15 +882,21 @@ describe("wizard steps keep their result when the user comes back", () => {
     const ui = await hostsStep();
     const memory = new Map<string, unknown>();
     const first = renderInWizard(memory, ui);
-    fireEvent.click(screen.getByLabelText("update.bose.com"));
-    await click(/Modify hosts file now/i);
+    fireEvent.click(screen.getByLabelText("Also redirect updates and usage statistics"));
+    await click(/Modify hosts file/i);
     first.unmount();
 
     renderInWizard(memory, ui);
-    expect(screen.getByLabelText("update.bose.com")).toBeChecked();
+    // one checkbox for all three names, because the server redirects all or none (UA-085)
+    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+    const optional = screen.getByLabelText("Also redirect updates and usage statistics");
+    expect(optional).toBeChecked();
+    expect(optional).toHaveAccessibleDescription(
+      "update.bose.com, analytics.bose.com, telemetry.bose.com"
+    );
     expect(screen.getByRole("button", { name: /next/i })).toBeEnabled();
     modifyHosts.mockClear();
-    await click(/Modify hosts file again/i);
+    await click(/Apply again/i);
     expect(modifyHosts).toHaveBeenCalledWith(expect.objectContaining({ include_optional: true }));
   });
 
@@ -822,8 +904,11 @@ describe("wizard steps keep their result when the user comes back", () => {
     const { modifyHosts } = await api();
     modifyHosts.mockReturnValue(new Promise(() => {}));
     renderInWizard(new Map(), await hostsStep());
-    await click(/Modify hosts file now/i);
-    expect(screen.getByRole("button", { name: /^back$/i })).toBeDisabled();
+    await click(/Modify hosts file/i);
+    expect(screen.getByRole("button", { name: /^back$/i })).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    );
   });
 
   it("Step 6 (time server) keeps the server and the result, and can apply it again", async () => {
@@ -843,9 +928,11 @@ describe("wizard steps keep their result when the user comes back", () => {
     first.unmount();
 
     renderInWizard(memory, ui);
-    expect(screen.getByText("NTP server set to time.example")).toBeInTheDocument();
+    expect(
+      screen.getByText("The speaker now gets the time from time.example.")
+    ).toBeInTheDocument();
     expect(screen.getByLabelText(/NTP server/i)).toHaveValue("time.example");
-    await click(/Apply NTP server again/i);
+    await click(/Apply again/i);
     expect(patchNtp).toHaveBeenLastCalledWith({
       device_ip: "192.168.1.1",
       ntp_server: "time.example",
@@ -864,6 +951,9 @@ describe("wizard steps keep their result when the user comes back", () => {
       <Step7 deviceIp="192.168.1.1" onNext={vi.fn()} onPrevious={vi.fn()} />
     );
     await click(/Apply NTP server/i);
-    expect(screen.getByRole("button", { name: /^back$/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^back$/i })).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    );
   });
 });

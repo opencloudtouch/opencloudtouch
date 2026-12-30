@@ -26,7 +26,7 @@ import {
   type DlnaRecentSaveRequest,
   type DlnaSaveRequest,
 } from "../api/dlna";
-import { userErrorMessage } from "../utils/errorMessages";
+import { speakerInUseMessage, userErrorMessage } from "../utils/errorMessages";
 import { isApiErrorInstance } from "../api/types";
 import { isDeviceOffline } from "../api/offlineDeviceStore";
 import { getCachedDeviceData, setCachedDeviceData } from "../utils/deviceDataCache";
@@ -61,18 +61,24 @@ export interface UsePresetsResult {
   presets: Record<number, Preset>;
   loading: boolean;
   syncing: boolean;
+  /** A failed save, delete or sync */
   error: string | null;
   clearError: () => void;
+  /** The presets could not be read; what is stored is unknown */
+  loadError: string | null;
+  reload: () => void;
   /** Resolves to true when the presets were synced, false when the sync failed (the error is set). */
   /** The sync answer, or null when it failed (the error state is set). */
-  syncPresets: () => Promise<PresetSyncResponse | null>;
+  /** null: it failed; `refused`: why OCT did not start it (a restore works on the speaker). */
+  syncPresets: () => Promise<PresetSyncResponse | { refused: string } | null>;
   assignStation: (
     presetNumber: number,
     station: RadioStation,
     deviceId: string,
     sourceTab: PresetSourceTab
   ) => Promise<void>;
-  removePreset: (presetNumber: number, deviceId: string) => Promise<void>;
+  /** Resolves to true when the preset was deleted, false when it failed (the error is set). */
+  removePreset: (presetNumber: number, deviceId: string) => Promise<boolean>;
   /** Resolves to true when the DLNA item was saved, false when it failed (the error is set). */
   saveDlna: (request: DlnaSaveRequest) => Promise<boolean>;
   /** "confirm": the folder does not start with a title; ask, then save with confirm: true. */
@@ -115,12 +121,61 @@ export function usePresets(deviceId: string | undefined): UsePresetsResult {
   const loading = Object.keys(presets).length === 0 && (unanswered || loadingFlag);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadFailure, setLoadFailure] = useState<{ id: string; message: string } | null>(null);
+
+  const loadPresets = useCallback(
+    async (deviceId: string) => {
+      setLoadingFlag(true);
+      setLoadFailure(null);
+
+      try {
+        const devicePresets = await getDevicePresets(deviceId);
+
+        if (!Array.isArray(devicePresets)) {
+          console.error("[usePresets] getDevicePresets returned non-array:", devicePresets);
+          setPresets({});
+          return;
+        }
+
+        // Auto-sync from device if no presets found in database
+        if (devicePresets.length === 0) {
+          octDebug("usePresets", `No presets in DB for ${deviceId}, syncing from device...`);
+          try {
+            const syncResult = await syncPresetsFromDevice(deviceId);
+            octDebug("usePresets", `Auto-sync result: ${syncResult.message}`);
+
+            const syncedPresets = await getDevicePresets(deviceId);
+            if (Array.isArray(syncedPresets)) {
+              setPresets(buildPresetsMap(syncedPresets));
+              return;
+            }
+          } catch (syncErr) {
+            console.warn(`[usePresets] Auto-sync failed: ${syncErr}`);
+            // Fall through: show empty presets, user can manually sync
+          }
+        }
+
+        setPresets(buildPresetsMap(devicePresets));
+      } catch (err) {
+        console.error("[usePresets] Failed to load presets:", err);
+        setLoadFailure({
+          id: deviceId,
+          message: getDeviceActionError(i18next.t, err, "errors.presetsLoadFailed"),
+        });
+      } finally {
+        setLoadingFlag(false);
+        setLoadedId(deviceId);
+      }
+    },
+    [setPresets]
+  );
 
   // ------------------------------------------------------------------
   // Load presets when device changes (debounced to avoid rapid re-sync
   // when user swipes quickly between devices)
   // ------------------------------------------------------------------
   useEffect(() => {
+    setError(null); // it belongs to the speaker shown before; the load itself must not hide a failed save
     if (!deviceId) return;
 
     // Don't load presets for offline devices — no backend requests
@@ -135,66 +190,27 @@ export function usePresets(deviceId: string | undefined): UsePresetsResult {
     const SYNC_DEBOUNCE_MS = 500;
 
     const timer = setTimeout(() => {
-      const loadPresets = async () => {
-        setLoadingFlag(true);
-        setError(null);
-
-        try {
-          const devicePresets = await getDevicePresets(deviceId);
-
-          if (!Array.isArray(devicePresets)) {
-            console.error("[usePresets] getDevicePresets returned non-array:", devicePresets);
-            setPresets({});
-            return;
-          }
-
-          // Auto-sync from device if no presets found in database
-          if (devicePresets.length === 0) {
-            octDebug("usePresets", `No presets in DB for ${deviceId}, syncing from device...`);
-            try {
-              const syncResult = await syncPresetsFromDevice(deviceId);
-              octDebug("usePresets", `Auto-sync result: ${syncResult.message}`);
-
-              const syncedPresets = await getDevicePresets(deviceId);
-              if (Array.isArray(syncedPresets)) {
-                setPresets(buildPresetsMap(syncedPresets));
-                return;
-              }
-            } catch (syncErr) {
-              console.warn(`[usePresets] Auto-sync failed: ${syncErr}`);
-              // Fall through: show empty presets, user can manually sync
-            }
-          }
-
-          setPresets(buildPresetsMap(devicePresets));
-        } catch (err) {
-          console.error("[usePresets] Failed to load presets:", err);
-          setError(getDeviceActionError(i18next.t, err, "errors.presetsLoadFailed"));
-        } finally {
-          setLoadingFlag(false);
-          setLoadedId(deviceId);
-        }
-      };
-
-      void loadPresets();
+      void loadPresets(deviceId);
     }, SYNC_DEBOUNCE_MS);
 
     return () => clearTimeout(timer);
-  }, [deviceId, setPresets]);
+  }, [deviceId, setPresets, loadPresets]);
 
   // A preset changed on the speaker (another app, a background sync): the backend pushes the full list
   const { subscribe } = useDeviceEventContext();
   useEffect(() => {
     if (!deviceId) return;
     return subscribe("presets", deviceId, (data) => {
-      if (isPresetList(data.presets)) setPresets(buildPresetsMap(data.presets));
+      if (!isPresetList(data.presets)) return;
+      setPresets(buildPresetsMap(data.presets));
+      setLoadFailure(null);
     });
   }, [deviceId, subscribe, setPresets]);
 
   // ------------------------------------------------------------------
   // Manual sync
   // ------------------------------------------------------------------
-  const syncPresets = async (): Promise<PresetSyncResponse | null> => {
+  const syncPresets = async (): Promise<PresetSyncResponse | { refused: string } | null> => {
     if (!deviceId) return null;
 
     setSyncing(true);
@@ -213,11 +229,13 @@ export function usePresets(deviceId: string | undefined): UsePresetsResult {
       }
 
       setPresets(buildPresetsMap(devicePresets));
+      setLoadFailure(null);
       return result;
     } catch (err) {
       console.error("[usePresets] Failed to sync presets:", err);
       setError(getDeviceActionError(i18next.t, err, "errors.presetsSyncFailed"));
-      return null;
+      const refused = speakerInUseMessage(err);
+      return refused === null ? null : { refused };
     } finally {
       setSyncing(false);
     }
@@ -282,9 +300,11 @@ export function usePresets(deviceId: string | undefined): UsePresetsResult {
         delete next[presetNumber];
         return next;
       });
+      return true;
     } catch (err) {
       console.error("[usePresets] Failed to clear preset:", err);
       setError(getDeviceActionError(i18next.t, err, "errors.presetClearFailed"));
+      return false;
     } finally {
       setLoadingFlag(false);
     }
@@ -341,6 +361,10 @@ export function usePresets(deviceId: string | undefined): UsePresetsResult {
     syncing,
     error,
     clearError: () => setError(null),
+    loadError: loadFailure && loadFailure.id === deviceId ? loadFailure.message : null,
+    reload: () => {
+      if (deviceId) void loadPresets(deviceId);
+    },
     syncPresets,
     assignStation,
     removePreset,

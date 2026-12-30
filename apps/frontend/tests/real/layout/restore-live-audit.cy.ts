@@ -53,6 +53,7 @@ describe("Restore wizard live audit", () => {
     // Clean path: real execution
     cy.get(".wz-radio", LONG).first().click();
     cy.get(".wizard-btn-next").click();
+    cy.get('[data-testid="confirm-dialog-confirm"]', LONG).click();
     cy.get(".restore-execution__progress, .restore-execution__steps", LONG).should("exist");
     snap("12-execution-running");
     cy.get(".wizard-btn-next:not([disabled])", { timeout: 1200000 }).should("exist");
@@ -61,10 +62,7 @@ describe("Restore wizard live audit", () => {
     cy.get(".wizard-btn-next").click();
 
     // Verification (device reboots; allow time to come back)
-    cy.get(
-      ".restore-verification__countdown, .restore-verification__online, .restore-verification__timeout",
-      LONG
-    ).should("exist");
+    cy.get(".restore-verification__state", LONG).should("exist");
     snap("14-verification-waiting");
     cy.get(".wizard-btn-next:not([disabled])", { timeout: 1200000 }).should("exist");
     snap("15-verification-online");

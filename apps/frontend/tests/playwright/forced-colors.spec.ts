@@ -37,6 +37,11 @@ async function mockApi(page: Page) {
   });
 }
 
+test.skip(
+  ({ browserName }) => browserName !== "chromium",
+  "WebKit answers the media query but does not replace the author's colours"
+);
+
 test("shuffle and repeat show their on-state with system colours in forced-colors mode", async ({
   page,
 }) => {
@@ -76,4 +81,45 @@ test("shuffle and repeat show their on-state with system colours in forced-color
     expect(on.shadow, `${key} does not rely on the ring`).toBe("none");
     expect(on.dot, `${key} keeps the dot`).toBe('""');
   }
+});
+
+test("checked boxes, wizard progress and choices show their state with system colours", async ({
+  page,
+}) => {
+  await mockApi(page);
+  await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
+  await page.goto("/about");
+  // The real stylesheets on a bare sample of each control, one off and one on
+  const states = await page.evaluate(() => {
+    const host = document.querySelector("main")!.appendChild(document.createElement("div"));
+    host.innerHTML = `
+      <input type="checkbox" class="ui-check"><input type="checkbox" class="ui-check" checked>
+      <div class="progress-segment"></div><div class="progress-segment done"></div>
+      <div class="wz-progress"></div><div class="wz-progress"><span class="wz-progress-bar"></span></div>
+      <div class="wz-radio"><i class="wz-radio-mark"></i></div>
+      <div class="wz-radio wz-radio--on"><i class="wz-radio-mark"></i></div>`;
+    const look = (el: Element) => {
+      const s = getComputedStyle(el);
+      return [s.backgroundColor, s.borderColor, s.borderWidth, s.outlineWidth].join(" / ");
+    };
+    const [check, checked, segment, done, , progress, radio, radioOn] = host.children;
+    const probe = host.appendChild(document.createElement("div"));
+    probe.style.backgroundColor = "Highlight";
+    const highlight = getComputedStyle(probe).backgroundColor;
+    return {
+      highlight,
+      pairs: {
+        checkbox: [look(check!), look(checked!)],
+        segment: [look(segment!), look(done!)],
+        radio: [look(radio!), look(radioOn!)],
+        mark: [look(radio!.firstElementChild!), look(radioOn!.firstElementChild!)],
+      },
+      bar: getComputedStyle(progress!.firstElementChild!).backgroundColor,
+    };
+  });
+  for (const [name, [off, on]] of Object.entries(states.pairs)) {
+    expect(on, `${name}: on differs from off`).not.toBe(off);
+    expect(on, `${name}: on uses Highlight`).toContain(states.highlight);
+  }
+  expect(states.bar).toBe(states.highlight);
 });

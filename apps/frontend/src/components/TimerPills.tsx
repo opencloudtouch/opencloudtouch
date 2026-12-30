@@ -1,8 +1,17 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
+import { busyProps } from "../utils/busy";
 import { Icon } from "./Icon";
 import "./TimerPills.css";
+
+/** The command that runs: its timer and what it does. */
+export type TimerBusy =
+  | "sleep-start"
+  | "sleep-extend"
+  | "sleep-cancel"
+  | "wake-start"
+  | "wake-cancel";
 
 export interface TimerPillsProps {
   /** Seconds until the sleep timer switches the speaker off; null = no timer. */
@@ -12,6 +21,8 @@ export interface TimerPillsProps {
   /** Zone members follow the master's sleep timer. */
   sleepDisabled?: boolean;
   wakeDisabled?: boolean;
+  /** A command runs: spinner and progress text in its control, further commands are ignored. */
+  busy?: TimerBusy | null;
   /** True in the sleep timer's last minute: the volume fades out. */
   sleepFading?: boolean;
   onSleepStart: (minutes: number) => void;
@@ -136,6 +147,8 @@ function SetupPanel({
   onMinus,
   onPlus,
   onStart,
+  busy,
+  note,
 }: Readonly<{
   legend: string;
   chips: ReactNode;
@@ -146,6 +159,10 @@ function SetupPanel({
   onMinus: () => void;
   onPlus: () => void;
   onStart: () => void;
+  /** Another command of the timers still runs */
+  busy: boolean;
+  /** What happens at that time, if the time alone does not say it */
+  note?: string;
 }>) {
   const { t } = useTranslation();
   const legendId = useId();
@@ -168,13 +185,15 @@ function SetupPanel({
         </div>
         <button
           type="button"
-          className="btn btn-primary btn-sm tm-go"
+          className="btn btn-outline btn-sm tm-go"
           data-testid="tm-start"
-          onClick={onStart}
+          {...busyProps(busy)}
+          onClick={busy ? undefined : onStart}
         >
           {t("timer.start")}
         </button>
       </div>
+      {note && <p className="tm-note ui-small">{note}</p>}
     </>
   );
 }
@@ -184,12 +203,38 @@ const sleepPillClass = (remaining: number | null, fading: boolean) => {
   return fading ? " tm-pill--fade" : " tm-pill--on";
 };
 
+/**
+ * What a screen reader hears of a running timer: which one and the time in full minutes, so the
+ * name does not change every second. The ticking text next to it is only for the eye.
+ */
+function PillName({ name, children }: Readonly<{ name: string; children: ReactNode }>) {
+  return (
+    <>
+      <span className="visually-hidden">{name}</span>
+      <span className="tm-label" aria-hidden="true">
+        {children}
+      </span>
+    </>
+  );
+}
+
+/** The pill while its command runs. */
+function PillBusy({ text }: Readonly<{ text: string }>) {
+  return (
+    <>
+      <span className="spinner-small" aria-hidden="true" />
+      <span className="tm-label">{text}</span>
+    </>
+  );
+}
+
 /** Moon and the countdown; in the last minute a speaker icon and "Quieter · 0:42" (word, not colour). */
 function sleepPillText(
   remaining: number | null,
   fading: boolean,
   idle: string,
-  fadingLabel: (time: string) => string
+  fadingLabel: (time: string) => string,
+  name: string
 ) {
   if (remaining === null)
     return (
@@ -202,13 +247,13 @@ function sleepPillText(
     return (
       <>
         {Icon.Volume1(18)}
-        <span className="tm-label">{fadingLabel(formatCountdown(remaining))}</span>
+        <PillName name={name}>{fadingLabel(formatCountdown(remaining))}</PillName>
       </>
     );
   return (
     <>
       {Icon.Moon(18)}
-      <span className="tm-label">{formatCountdown(remaining)}</span>
+      <PillName name={name}>{formatCountdown(remaining)}</PillName>
     </>
   );
 }
@@ -222,6 +267,8 @@ function PillRow({
   wakeAt,
   sleepDisabled,
   wakeDisabled,
+  busy,
+  duration,
   canWake,
   alarmsPath,
   sleepPillRef,
@@ -235,6 +282,8 @@ function PillRow({
   wakeAt: number | null;
   sleepDisabled: boolean;
   wakeDisabled: boolean;
+  busy: TimerBusy | null;
+  duration: (minutes: number) => string;
   canWake: boolean;
   alarmsPath: string;
   sleepPillRef: RefObject<HTMLButtonElement | null>;
@@ -242,6 +291,31 @@ function PillRow({
   onToggle: (which: Exclude<Open, null>) => void;
 }>) {
   const { t, i18n } = useTranslation();
+  // "+15" shows its progress itself; the pill stands for the buttons that close the panel
+  const busyText = (start: TimerBusy, cancel: TimerBusy) => {
+    if (busy === start) return t("timer.setting");
+    return busy === cancel ? t("timer.cancelling") : null;
+  };
+  const sleepBusy = busyText("sleep-start", "sleep-cancel");
+  const wakeBusy = busyText("wake-start", "wake-cancel");
+  const left = duration(Math.max(1, Math.ceil((sleepRemaining ?? 0) / 60)));
+  const runningName = t(sleepFading ? "timer.sleepFading" : "timer.sleepRunning", {
+    duration: left,
+  });
+  let wakeName = <span className="tm-label">{t("timer.wake")}</span>;
+  if (wakeAt !== null) {
+    const time = formatWake(wakeAt, i18n.language);
+    wakeName = <PillName name={t("timer.wakeRunning", { time })}>{time}</PillName>;
+  }
+  const wakeClass = wakeAt === null ? "tm-pill" : "tm-pill tm-pill--on";
+  const wakeContent = wakeBusy ? (
+    <PillBusy text={wakeBusy} />
+  ) : (
+    <>
+      {Icon.Sun(18)}
+      {wakeName}
+    </>
+  );
   return (
     <div className="tm-row">
       <button
@@ -249,30 +323,37 @@ function PillRow({
         type="button"
         className={`tm-pill${sleepPillClass(sleepRemaining, sleepFading)}`}
         disabled={sleepDisabled}
+        aria-busy={sleepBusy !== null || undefined}
         aria-expanded={open === "sleep"}
         aria-controls={open === "sleep" ? panelId : undefined}
         onClick={() => onToggle("sleep")}
         data-testid="tm-sleep"
       >
-        {sleepPillText(sleepRemaining, sleepFading, t("timer.sleep"), (time) =>
-          t("timer.fadingPill", { time })
+        {sleepBusy ? (
+          <PillBusy text={sleepBusy} />
+        ) : (
+          sleepPillText(
+            sleepRemaining,
+            sleepFading,
+            t("timer.sleep"),
+            (time) => t("timer.fadingPill", { time }),
+            runningName
+          )
         )}
       </button>
       {canWake ? (
         <button
           ref={wakePillRef}
           type="button"
-          className={`tm-pill${wakeAt === null ? "" : " tm-pill--on"}`}
+          className={wakeClass}
           disabled={wakeDisabled}
+          aria-busy={wakeBusy !== null || undefined}
           aria-expanded={open === "wake"}
           aria-controls={open === "wake" ? panelId : undefined}
           onClick={() => onToggle("wake")}
           data-testid="tm-wake"
         >
-          {Icon.Sun(18)}
-          <span className="tm-label">
-            {wakeAt === null ? t("timer.wake") : formatWake(wakeAt, i18n.language)}
-          </span>
+          {wakeContent}
         </button>
       ) : (
         <Link className="tm-pill" to={alarmsPath} data-testid="tm-wake">
@@ -281,6 +362,68 @@ function PillRow({
         </Link>
       )}
     </div>
+  );
+}
+
+/** A running sleep timer: what is left, +15 minutes and Stop. */
+function RunningSleep({
+  remaining,
+  fading,
+  busy,
+  onExtend,
+  onStop,
+}: Readonly<{
+  remaining: number;
+  fading: boolean;
+  busy: TimerBusy | null;
+  onExtend: () => void;
+  onStop: () => void;
+}>) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <p className="tm-legend tm-status" role="timer" data-testid="tm-sleep-running">
+        {fading ? (
+          <>
+            {Icon.Volume1(18)}
+            {t("timer.fadingPill", { time: formatCountdown(remaining) })}
+          </>
+        ) : (
+          <>
+            {Icon.Moon(16)}
+            {t("timer.offIn", { time: formatCountdown(remaining) })}
+          </>
+        )}
+      </p>
+      <div className="tm-actions">
+        <button
+          type="button"
+          className="btn btn-outline btn-sm"
+          aria-label={busy === "sleep-extend" ? undefined : t("timer.extend")}
+          data-testid="tm-extend"
+          {...busyProps(busy !== null)}
+          onClick={busy ? undefined : onExtend}
+        >
+          {busy === "sleep-extend" ? (
+            <>
+              <span className="spinner-small" aria-hidden="true" />
+              {t("timer.setting")}
+            </>
+          ) : (
+            "+15"
+          )}
+        </button>
+        <button
+          type="button"
+          className="btn btn-danger-outline btn-sm"
+          data-testid="tm-sleep-cancel"
+          {...busyProps(busy !== null)}
+          onClick={busy ? undefined : onStop}
+        >
+          {t("timer.stop")}
+        </button>
+      </div>
+    </>
   );
 }
 
@@ -295,6 +438,7 @@ export default function TimerPills({
   wakeAt,
   sleepDisabled = false,
   wakeDisabled = false,
+  busy = null,
   sleepFading = false,
   onSleepStart,
   onSleepExtend,
@@ -340,40 +484,16 @@ export default function TimerPills({
   let panel: ReactNode = null;
   if (open === "sleep" && sleepRemaining !== null) {
     panel = (
-      <>
-        <p className="tm-legend tm-status" role="timer" data-testid="tm-sleep-running">
-          {sleepFading ? (
-            sleepPillText(sleepRemaining, true, "", (time) => t("timer.fadingPill", { time }))
-          ) : (
-            <>
-              {Icon.Moon(16)}
-              {t("timer.offIn", { time: formatCountdown(sleepRemaining) })}
-            </>
-          )}
-        </p>
-        <div className="tm-actions">
-          <button
-            type="button"
-            className="btn btn-outline btn-sm"
-            aria-label={t("timer.extend")}
-            data-testid="tm-extend"
-            onClick={onSleepExtend}
-          >
-            +15
-          </button>
-          <button
-            type="button"
-            className="btn btn-danger-outline btn-sm"
-            data-testid="tm-sleep-cancel"
-            onClick={() => {
-              onSleepCancel();
-              close();
-            }}
-          >
-            {t("timer.stop")}
-          </button>
-        </div>
-      </>
+      <RunningSleep
+        remaining={sleepRemaining}
+        fading={sleepFading}
+        busy={busy}
+        onExtend={onSleepExtend}
+        onStop={() => {
+          onSleepCancel();
+          close();
+        }}
+      />
     );
   } else if (open === "sleep") {
     const clamp = (v: number) => Math.min(SLEEP_MAX, Math.max(1, v));
@@ -381,6 +501,7 @@ export default function TimerPills({
     panel = (
       <SetupPanel
         legend={t("timer.sleepLegend")}
+        busy={busy !== null}
         chips={SLEEP_PRESETS.map((m) =>
           chip(t("timer.minutes", { value: m }), () => setSleepMinutes(m), {
             testId: `tm-sleep-${m}`,
@@ -411,7 +532,9 @@ export default function TimerPills({
             type="button"
             className="btn btn-danger-outline btn-sm tm-wide"
             data-testid="tm-wake-cancel"
+            {...busyProps(busy !== null)}
             onClick={() => {
+              if (busy) return;
               onWakeCancel?.();
               close();
             }}
@@ -435,6 +558,8 @@ export default function TimerPills({
       <>
         <SetupPanel
           legend={t("timer.wakeLegend")}
+          busy={busy !== null}
+          note={t("timer.wakeSource")}
           chips={WAKE_PRESETS.map((h) =>
             chip(t("timer.hours", { value: h }), () => setWake({ kind: "in", minutes: h * 60 }), {
               testId: `tm-wake-${h}`,
@@ -460,7 +585,7 @@ export default function TimerPills({
   }
 
   return (
-    <fieldset className="tm" aria-label={t("timer.title")} data-testid="timer-pills">
+    <fieldset className="tm" tabIndex={-1} aria-label={t("timer.title")} data-testid="timer-pills">
       <PillRow
         open={open}
         panelId={panelId}
@@ -469,6 +594,8 @@ export default function TimerPills({
         wakeAt={wakeAt}
         sleepDisabled={sleepDisabled}
         wakeDisabled={wakeDisabled}
+        busy={busy}
+        duration={duration}
         canWake={onWakeStart !== undefined}
         alarmsPath={alarmsPath}
         sleepPillRef={sleepPillRef}

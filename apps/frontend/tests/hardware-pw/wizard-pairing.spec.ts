@@ -1,7 +1,7 @@
 /// <reference types="node" />
 /**
- * Real hardware: the full setup wizard in the browser, from the USB step to "Alle Checks
- * bestanden!" (GAP-01, GAP-02, GAP-03, GAP-04, Milestone 2 findings a/b; re-test guide T03-T07).
+ * Real hardware: the full setup wizard in the browser, from the USB step to "Alle Prüfungen
+ * bestanden" (GAP-01, GAP-02, GAP-03, GAP-04, Milestone 2 findings a/b; re-test guide T03-T07).
  *
  * Local only (playwright.hardware.config.ts, npm run test:hw:pw). Opt-in, because it rewrites
  * the speaker's override, /etc/hosts and NTP list and reboots it: skips without CYPRESS_OCT_URL,
@@ -99,11 +99,11 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
     await page.getByRole("button", { name: "Weiter" }).click();
     // 2 SSH
     await page.getByRole("button", { name: "Jetzt prüfen" }).click();
-    await expect(page.getByText("SSH verfügbar!")).toBeVisible({ timeout: 60000 });
-    await page.getByRole("button", { name: "Nicht dauerhaft halten" }).click();
+    await expect(page.getByText("SSH verfügbar", { exact: true })).toBeVisible({ timeout: 60000 });
+    await page.getByRole("radio", { name: /Nicht dauerhaft halten/ }).check();
     await page.getByRole("button", { name: "Weiter" }).click();
     // 3 Backup on USB: skipped, the backup above covers it
-    await page.getByRole("button", { name: "Weiter" }).click();
+    await page.getByRole("button", { name: "Weiter ohne Backup" }).click();
     // 4 Override (GAP-01, finding a: the replaced URL is reported, not a placeholder)
     const modify = page.waitForResponse(/\/wizard\/modify-config/);
     await page.getByRole("button", { name: "Konfiguration jetzt ändern" }).click();
@@ -117,7 +117,7 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
     await page.getByRole("button", { name: "Weiter" }).click();
     // 7 finalize (GAP-02), reboot (sys reboot), pair + verify (GAP-03)
     await page.getByRole("button", { name: "Geräte-Setup abschließen" }).click();
-    const restart = page.getByRole("button", { name: "Gerät jetzt neu starten" });
+    const restart = page.getByRole("button", { name: "Lautsprecher neu starten" });
     await expect(restart).toBeVisible({ timeout: 60000 });
     // Plan W9: the finalize list does not claim that OCT wrote Sources.xml or SystemConfigurationDB.xml
     await expect(page.getByText(/^Sources\.xml geprüft/)).toBeVisible();
@@ -137,8 +137,10 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
     await restart.click();
     // RebootWait (T81, T99): one word over the bar, no sub-steps, no countdown, Back locked with its reason
     // OCT waits 10 s before the restart so the speaker can write its files
-    await expect(page.locator(".reboot-status-label")).toHaveText("Neustart", { timeout: 30000 });
-    await expect(page.getByText(/meist etwa eine Minute, manchmal bis zu zwei/)).toBeVisible();
+    await expect(page.locator(".reboot-status--waiting .wz-status-title")).toHaveText("Neustart", {
+      timeout: 30000,
+    });
+    await expect(page.getByText("Das dauert etwa ein bis zwei Minuten.")).toBeVisible();
     await expect(page.locator(".reboot-status--waiting .wz-spinner")).toHaveCount(0);
     await expect(page.getByText("Während des Neustarts nicht möglich.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Zurück" })).toBeDisabled();
@@ -148,8 +150,8 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
       "<info"
     );
     await request.put(`${oct}/api/devices/${deviceId}/volume`, { data: { level: 1 } });
-    await page.getByRole("button", { name: "Vollständige Überprüfung starten" }).click();
-    await expect(page.getByText("Alle Checks bestanden!")).toBeVisible({ timeout: 120000 });
+    await page.getByRole("button", { name: "Prüfung starten" }).click();
+    await expect(page.getByText("Alle Prüfungen bestanden")).toBeVisible({ timeout: 120000 });
     // WizardPairing (T82): the result says what is true: the speaker wrote its own files
     await expect(page.getByText(/^„.*“ ist an OCT gekoppelt$/)).toBeVisible();
     await expect(page.getByText("Der Lautsprecher hat seine Dateien geschrieben.")).toBeVisible();

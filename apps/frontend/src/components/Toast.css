@@ -4,34 +4,42 @@
   --c: var(--primary-text);
   --bd: rgba(var(--primary-rgb), 0.6);
   position: fixed;
-  z-index: 1000;
+  z-index: var(--z-toast);
   box-sizing: border-box;
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  top: calc(var(--header-h) + 8px + env(safe-area-inset-top));
+  /* --toast-notice: height of the connection notice (useToastRoom); --toast-offset: a bar that is stuck
+     at the top of the page (speaker switcher). Both move the toast below them. */
+  --toast-top: calc(
+    var(--header-h) + env(safe-area-inset-top) + var(--toast-notice, 0px) + var(--toast-offset, 0px)
+  );
+  top: calc(var(--toast-top) + 8px);
+  /* on a very low screen (400 % zoom) it scrolls: its buttons must not end below the edge */
+  max-height: calc(100dvh - var(--toast-top) - 16px);
+  overflow-y: auto;
   right: max(var(--space-md), env(safe-area-inset-right));
   width: 400px;
   max-width: calc(100vw - 2 * var(--space-md));
-  padding: 12px 4px 12px 14px;
+  padding: 12px var(--space-xs) 12px var(--space-md);
   background: var(--bg-tertiary);
   border: 1px solid var(--bd);
   border-radius: var(--border-radius-md);
   box-shadow: var(--elev-toast);
   color: var(--color-text-primary);
-  animation: toast-in var(--motion-slow) ease-out;
+  animation: toast-in var(--motion-base) var(--ease-out);
 }
 .toast-success {
   --c: var(--color-success);
-  --bd: rgba(76, 175, 80, 0.7);
+  --bd: rgba(var(--success-rgb), 0.7);
 }
 .toast-warning {
   --c: var(--warning-color);
-  --bd: rgba(255, 193, 7, 0.7);
+  --bd: rgba(var(--warning-rgb), 0.7);
 }
 .toast-error {
   --c: var(--danger-text);
-  --bd: rgba(244, 67, 54, 0.75);
+  --bd: rgba(var(--danger-rgb), 0.75);
 }
 .toast-icon {
   flex: none;
@@ -61,23 +69,34 @@
   align-items: center;
   justify-content: center;
 }
+/* a long action ("Opnieuw proberen") goes below the message with the close button instead of squeezing it */
+.toast--act {
+  /* it stays, so it leaves the height of a control free below it, where the screen has it */
+  max-height: min(100dvh - var(--toast-top) - 16px, max(160px, 100dvh - var(--toast-top) - 80px));
+  row-gap: 20px; /* both buttons reach 6 px into it: 8 px stay between them */
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.toast--act .toast-content {
+  flex: 1 1 12rem;
+}
 .toast--act .toast-action {
   flex: none;
   min-height: 44px;
   margin: -6px 0;
-  padding: 0 8px;
+  padding: 0 var(--space-sm);
   background: transparent;
   border: 0;
   color: inherit;
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
   border-radius: var(--border-radius-sm);
 }
 .toast--act .toast-action:hover {
-  background: rgba(128, 128, 128, 0.25);
+  background: var(--overlay-hover);
 }
 .toast--act .toast-action:focus-visible,
 .toast--act .toast-close:focus-visible {
@@ -86,7 +105,7 @@
 }
 .toast-close:hover {
   color: var(--color-text-primary);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--overlay-hover);
 }
 @keyframes toast-in {
   from {

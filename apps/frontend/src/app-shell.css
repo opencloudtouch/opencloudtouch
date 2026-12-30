@@ -10,21 +10,42 @@
 .app-header {
   flex: none;
   position: relative;
-  z-index: 20;
+  z-index: var(--z-header);
   height: var(--header-h);
   background: var(--color-bg-card);
   border-bottom: 1px solid var(--border-color);
 }
 .app-main {
+  position: relative; /* holds the visually hidden texts: without it they stretch the document, which then scrolls into nothing */
+  /* a focused control stops below a toast that stays; it always stays on the screen, however high the toast is */
+  --page-pad-max: calc(100dvh - var(--header-h) - var(--toast-notice, 0px) - 64px);
+  scroll-padding-top: min(var(--toast-room, 0px), var(--page-pad-max));
   flex: 1;
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-gutter: stable; /* the scrollbar appearing when a page grows must not shift the content sideways */
 }
+/* a toast that stays: room to scroll everything under it clear (useToastRoom) */
+.app-main::before,
+.app-main::after {
+  content: "";
+  display: block;
+  height: var(--toast-room, 0px);
+}
+.app-main::after {
+  height: var(--toast-room-end, 0px);
+}
+/* an open menu of the header lies above a toast */
+.app-header:has([aria-expanded="true"]) {
+  z-index: var(--z-menu);
+}
 .app-main:focus {
   outline: none;
 } /* programmatic focus target of the skip link only */
+.app-main h1[tabindex="-1"]:focus {
+  outline: none;
+} /* focused by RouteFocus after a page change, never by Tab */
 .app-main--center {
   display: flex;
   padding: var(--space-md);
@@ -32,7 +53,7 @@
 
 .skip-link {
   position: absolute;
-  z-index: 100;
+  z-index: var(--z-skip);
   left: 8px;
   top: -120px;
   display: inline-flex;
@@ -42,59 +63,16 @@
   border-radius: var(--border-radius-sm);
   background: var(--color-accent);
   color: var(--color-text-primary);
+  font-size: var(--fs-lg);
   font-weight: var(--font-weight-medium);
 }
 .skip-link:focus {
   top: 8px;
 }
 
-/* loading / devices-load error: a centred card that can never be cut off (margin:auto) */
-.app-state {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 480px;
+/* loading / devices-load error: the .ui-state card, centred; it can never be cut off (margin:auto) */
+.app-main--center > .ui-state {
   margin: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-md);
-  padding: 40px var(--space-lg);
-  text-align: center;
-  background: var(--color-bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--border-radius-lg);
-}
-.app-state-icon {
-  width: 64px;
-  height: 64px;
-  border-radius: var(--border-radius-lg);
-  background: var(--bg-tertiary);
-  color: var(--color-danger);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.app-state-title {
-  margin: 0;
-  font-size: var(--fs-2xl);
-  line-height: 1.25;
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
-}
-.app-state-message {
-  margin: 0;
-  font-size: var(--fs-h3);
-  line-height: 1.4;
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
-}
-.app-state-hint {
-  margin: 0;
-  max-width: 40ch;
-  font-size: var(--fs-md);
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-  text-wrap: pretty;
 }
 
 /* the header sits outside the scrolling area: give it the scrollbar width of that area, so the menu and the page start on one line */

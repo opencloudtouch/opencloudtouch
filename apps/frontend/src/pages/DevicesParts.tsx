@@ -1,3 +1,4 @@
+import { useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Device } from "../components/DeviceSwiper";
 import DeviceNameEditor from "../components/DeviceNameEditor";
@@ -8,9 +9,10 @@ import { renameStereoPair } from "../api/stereoPairs";
 import PresetRow, { type Preset, type PresetRowState } from "../components/PresetRow";
 import DeviceGearMenu from "../components/DeviceGearMenu";
 import { PresetSkeleton } from "../components/LoadingSkeleton";
-import type { ReactNode } from "react";
 import { motion } from "framer-motion";
 import DeviceOfflineBanner from "../components/DeviceOfflineBanner";
+import LoadError from "../components/LoadError";
+import { busyProps } from "../utils/busy";
 
 export const PRESET_NUMBERS = [1, 2, 3, 4, 5, 6];
 
@@ -35,7 +37,7 @@ export function CardName({
     <DeviceNameEditor
       deviceId={device.device_id}
       name={pairName}
-      maxLength={100}
+      maxLength={40}
       rename={async (name) => ({
         name: (await renameStereoPair(stereoPairId, name)).name,
       })}
@@ -56,7 +58,7 @@ export function ZoneRow({
   const { t } = useTranslation();
   return (
     <div className="dv-zone-row">
-      <span className="lc-zone" data-test="device-zone">
+      <span className="ui-badge ui-badge--info ui-badge--large" data-test="device-zone">
         {Icon.Link(16)}
         <span>{role === "master" ? t("multiroom.masterBadge") : t("multiroom.slaveBadge")}</span>
       </span>
@@ -80,10 +82,7 @@ export function StereoRow({
       <StereoPairBadge />
       {partnerName && (
         <span className="sp-partner" data-test="device-stereo-members">
-          {t("stereo.pairMembers", "Links: {{left}} · Rechts: {{right}}", {
-            left: deviceName,
-            right: partnerName,
-          })}
+          {t("stereo.pairMembers", { left: deviceName, right: partnerName })}
         </span>
       )}
     </div>
@@ -154,11 +153,11 @@ export function CardHead({
     <div className="rp-card-head">
       <button
         className={`rp-power ${isStandby ? "rp-power--off" : "rp-power--on"}`}
-        onClick={onPower}
+        onClick={powerLoading ? undefined : onPower}
         disabled={powerDisabled}
+        {...busyProps(powerLoading)}
         aria-label={t("player.powerButton")}
         aria-pressed={!isStandby}
-        aria-busy={powerLoading}
         title={t("player.powerButton")}
       >
         {powerLoading ? <span className="ui-spin">{Icon.Loader(22)}</span> : Icon.Power(22)}
@@ -167,7 +166,7 @@ export function CardHead({
         <CardName device={device} stereoPairId={stereoPairId} pairName={pairName} />
         <span className="rp-device-model" data-test="device-model">
           {stereoPairId !== null
-            ? t("stereo.pairModel", "2× {{model}}", { model: device?.model })
+            ? t("stereo.pairModel", { model: device?.model })
             : device?.model || t("presets.unknownModel")}
         </span>
         <span className="rp-device-ip" data-test="device-ip">
@@ -201,7 +200,7 @@ export function StandbyCard({ sourceSwitch }: Readonly<{ sourceSwitch: ReactNode
       <div className="np-art lc-ph-art">
         <div className="lc-ph-empty">
           <span aria-hidden="true">{Icon.Power(32)}</span>
-          <span>{t("device.standbyHint")}</span>
+          <span id="dv-standby-hint">{t("device.standbyHint")}</span>
         </div>
       </div>
       <div className="np-info lc-ph-info" />
@@ -220,16 +219,22 @@ function PresetSync({
   syncing,
   disabled,
   result,
+  refused,
   deviceName,
   onSync,
+  onRetry,
 }: Readonly<{
   syncing: boolean;
   disabled: boolean;
   result: SyncResult | null;
+  /** Why OCT did not start it, when it said so (with result "failed"). */
+  refused?: string;
   deviceName: string;
   onSync: () => void;
+  onRetry: () => void;
 }>) {
   const { t } = useTranslation();
+  const syncRef = useRef<HTMLButtonElement>(null);
   const name = deviceName;
   return (
     <div className="dv-sync" data-test="dv-sync">
@@ -239,11 +244,12 @@ function PresetSync({
           <span className="ui-small dv-sync-hint">{t("presets.syncRowConsequence")}</span>
         </div>
         <button
+          ref={syncRef}
           type="button"
           className="btn btn-secondary btn-sm rp-sync"
-          onClick={onSync}
-          disabled={syncing || disabled}
-          aria-busy={syncing || undefined}
+          onClick={syncing ? undefined : onSync}
+          disabled={disabled}
+          {...busyProps(syncing)}
           // The visible "Load" is part of this name (label in name), so voice control still finds it.
           aria-label={syncing ? undefined : t("presets.syncFromDevice")}
         >
@@ -275,13 +281,20 @@ function PresetSync({
               <span className="wz-status-text">
                 {result === "kept"
                   ? t("presets.keptOtherServer", { name })
-                  : t("presets.keptUnreadable", { name })}
+                  : (refused ?? t("presets.keptUnreadable", { name }))}
               </span>
               {/* only the unreadable case: retrying a wrong server changes nothing */}
               {result === "failed" && (
-                <button type="button" className="btn btn-outline dv-sync-retry" onClick={onSync}>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm dv-sync-retry"
+                  onClick={() => {
+                    syncRef.current?.focus(); // this button goes away with the old result
+                    onRetry();
+                  }}
+                >
                   <span aria-hidden="true">{Icon.RefreshCw(18)}</span>
-                  {t("common.retry")}
+                  <span>{t("common.retry")}</span>
                 </button>
               )}
             </div>
@@ -299,11 +312,16 @@ export function PresetsSection({
   syncing,
   error,
   clearError,
+  loadError = null,
+  onReload,
   zoneLocked,
   stateOf,
+  failReason = null,
   onBrowse,
   onSync,
+  onSyncRetry,
   syncResult = null,
+  syncRefused,
   deviceName = "",
   onToggle,
   onChange,
@@ -313,18 +331,36 @@ export function PresetsSection({
   syncing: boolean;
   error: string | null;
   clearError: () => void;
+  /** The presets could not be read: with nothing to show the rows give way to it */
+  loadError?: string | null;
+  onReload: () => void;
   zoneLocked: boolean;
   stateOf: (num: number) => PresetRowState;
+  /** Why the last start failed, for the row in the state "failed" */
+  failReason?: string | null;
   onBrowse: () => void;
   onSync: () => void;
+  /** Sync again after a failure, without a second question */
+  onSyncRetry: () => void;
   syncResult?: SyncResult | null;
+  syncRefused?: string;
   deviceName?: string;
   onToggle: (num: number) => void;
   onChange: (num: number) => void;
 }>) {
   const { t } = useTranslation();
+  // Takes the focus of the buttons that go away with their message
+  const sectionRef = useRef<HTMLElement>(null);
+  const focusSection = () => sectionRef.current?.focus({ preventScroll: true });
+  const unknown = loadError !== null && Object.keys(presets).length === 0;
   return (
-    <section className="dv-sec" aria-labelledby="dv-presets-title" data-test="dv-presets">
+    <section
+      ref={sectionRef}
+      className="dv-sec"
+      aria-labelledby="dv-presets-title"
+      tabIndex={-1}
+      data-test="dv-presets"
+    >
       <div className="dv-sec-head">
         <h2 id="dv-presets-title" className="ui-h3">
           {t("presets.savedStations")}
@@ -346,53 +382,66 @@ export function PresetsSection({
           <div className="wz-status-body">
             <p>{error}</p>
           </div>
-          <button className="ui-alert-close" onClick={clearError} aria-label={t("common.close")}>
+          <button
+            className="ui-alert-close"
+            onClick={() => {
+              focusSection();
+              clearError();
+            }}
+            aria-label={t("common.close")}
+            title={t("common.close")}
+          >
             {Icon.X(18)}
           </button>
         </div>
       )}
 
-      {/* Loading Indicator / Skeleton — REFACT-112 */}
-      {loading && (
-        <div
-          className="rp-loading"
-          data-testid="loading-indicator"
-          role="status"
-          aria-live="polite"
-        >
-          <span className="spinner-small rp-loading-spinner" aria-hidden="true" />
-          {t("common.loading")}
+      {loadError !== null && (
+        <div data-testid="error-message">
+          <LoadError variant="inline" message={loadError} onRetry={onReload} />
         </div>
       )}
 
-      <div
-        className="pr-list"
-        role="group"
-        aria-label={t("presets.savedStations")}
-        data-testid="preset-list"
-      >
-        {loading
-          ? // REFACT-112: Skeleton placeholders reduce CLS (layout shift)
-            PRESET_NUMBERS.map((num) => <PresetSkeleton key={num} />)
-          : PRESET_NUMBERS.map((num) => (
-              <PresetRow
-                key={num}
-                number={num}
-                preset={presets[num]}
-                state={stateOf(num)}
-                disabled={zoneLocked}
-                onToggle={() => onToggle(num)}
-                onChange={() => onChange(num)}
-              />
-            ))}
-      </div>
+      {/* The skeleton rows are the visible sign — REFACT-112 */}
+      {loading && (
+        <output className="visually-hidden" data-testid="loading-indicator">
+          {t("common.loading")}
+        </output>
+      )}
+
+      {!unknown && (
+        <div
+          className="pr-list"
+          role="group"
+          aria-label={t("presets.savedStations")}
+          data-testid="preset-list"
+        >
+          {loading
+            ? // REFACT-112: Skeleton placeholders reduce CLS (layout shift)
+              PRESET_NUMBERS.map((num) => <PresetSkeleton key={num} />)
+            : PRESET_NUMBERS.map((num) => (
+                <PresetRow
+                  key={num}
+                  number={num}
+                  preset={presets[num]}
+                  state={stateOf(num)}
+                  failReason={failReason}
+                  disabled={zoneLocked}
+                  onToggle={() => onToggle(num)}
+                  onChange={() => onChange(num)}
+                />
+              ))}
+        </div>
+      )}
 
       <PresetSync
         syncing={syncing}
         disabled={loading}
         result={syncResult}
+        refused={syncRefused}
         deviceName={deviceName}
         onSync={onSync}
+        onRetry={onSyncRetry}
       />
     </section>
   );
@@ -428,7 +477,11 @@ export function CardNotices({
         <StereoRow deviceName={device?.name} partnerName={partnerName} />
       )}
       {offline && (
-        <motion.div initial={{ y: -10 }} animate={{ y: 0 }} transition={{ duration: 0.3 }}>
+        <motion.div
+          initial={{ y: -10 }}
+          animate={{ y: 0 }}
+          transition={{ duration: 0.2, ease: "easeOut" }}
+        >
           <DeviceOfflineBanner deviceName={device?.name} />
         </motion.div>
       )}

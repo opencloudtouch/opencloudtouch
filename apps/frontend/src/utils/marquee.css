@@ -1,0 +1,29 @@
+/* span.marquee, not .marquee: it wins over the resting style of the element whatever stylesheet comes last.
+   A text that is too long for its line scrolls once out and back. Speed and rests: marquee.ts, which sets duration and delay. */
+span.marquee {
+  display: inline-block;
+  overflow: visible;
+  text-overflow: clip;
+  animation:
+    marquee-out linear forwards,
+    marquee-back linear forwards;
+}
+@keyframes marquee-out {
+  to {
+    transform: translateX(var(--marquee-distance));
+  }
+}
+@keyframes marquee-back {
+  from {
+    transform: translateX(var(--marquee-distance));
+  }
+  to {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  span.marquee {
+    display: block;
+    animation: none;
+  }
+}

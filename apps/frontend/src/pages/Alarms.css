@@ -1,28 +1,16 @@
-.al-form {
-  display: grid;
-  gap: var(--space-md);
-  max-width: 32rem;
-  margin-bottom: var(--space-md);
+/* al-: alarm list and alarm editor (max. content width, both on the .dg page frame) */
+.al-page {
+  max-width: 40rem;
 }
-
-.al-days,
-.al-durations {
-  border: 0;
-  padding: 0;
+.al-page > p {
   margin: 0;
+  max-width: 70ch;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  text-wrap: pretty;
 }
-
-.al-daybar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.al-durations .al-daybar {
-  gap: var(--space-sm);
+.al-page > p.ui-small {
+  font-size: var(--fs-small);
 }
 
 /* title row: the single primary action sits next to the page title */
@@ -33,142 +21,23 @@
   justify-content: space-between;
   gap: var(--space-sm) var(--space-md);
 }
-.al-zone {
+.al-zone,
+.al-switched {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-sm);
-}
-/* two-way segmented control: Once / Weekdays */
-.al-seg {
-  display: flex;
-  gap: var(--space-sm);
-}
-.al-seg .al-dur {
-  flex: 1 1 0;
-}
-.al-chip {
-  box-sizing: border-box;
-  flex: 1 0 var(--touch-target-min);
-  min-width: var(--touch-target-min);
-  height: var(--touch-target-min);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--ui-control-border);
-  border-radius: var(--border-radius-pill);
-  color: var(--color-text-secondary);
-  font-size: var(--fs-small);
-  font-weight: 500;
-}
-.al-chip[aria-pressed="true"],
-.al-chip[data-on="true"] {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-text-primary);
-  font-weight: 700;
-}
-/* weekday toggle: a round button, state by fill and aria-pressed */
-.al-chip--btn {
-  background: none;
-  font-family: inherit;
-  cursor: pointer;
-}
-.al-chip--btn:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-/* read-only chips in the list are smaller than a target: they are not controls */
-.al-daybar--read .al-chip {
-  height: 28px;
-  font-size: var(--fs-xs);
-}
-
-.al-dur {
-  box-sizing: border-box;
-  flex: 1 0 var(--touch-target-min);
-  min-width: var(--touch-target-min);
-  padding: 0 var(--space-sm);
-  height: var(--touch-target-min);
-  border: 1px solid var(--ui-control-border);
-  border-radius: var(--border-radius-pill);
-  background: none;
-  color: var(--color-text-primary);
-  font-weight: 500;
-}
-.al-dur[aria-pressed="true"] {
-  border: 2px solid var(--primary-color);
-  background: rgba(var(--primary-rgb), 0.14);
-  font-weight: 700;
-}
-
-.al-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-sm);
-  min-height: var(--touch-target-min);
-}
-.al-switch--row {
-  display: flex;
-  justify-content: space-between;
-}
-/* native checkbox drawn as a switch: keeps its semantics, keyboard and form behaviour */
-.al-switch input[role="switch"] {
-  appearance: none;
-  position: relative;
-  width: 44px;
-  height: 26px;
   margin: 0;
+}
+.al-switched.ui-small {
+  color: var(--color-success);
+}
+.al-zone > svg,
+.al-switched > svg {
   flex: none;
-  border: 1px solid var(--ui-control-border);
-  border-radius: var(--border-radius-pill);
-  background: transparent;
-  cursor: pointer;
-  transition:
-    background-color 0.15s,
-    border-color 0.15s;
-}
-.al-switch input[role="switch"]::before {
-  content: "";
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--ui-control-border);
-  transition:
-    transform 0.15s,
-    background-color 0.15s;
-}
-.al-switch input[role="switch"]:checked {
-  border-color: var(--primary-color);
-  background: var(--primary-color);
-}
-.al-switch input[role="switch"]:checked::before {
-  background: var(--color-text-primary);
-  transform: translateX(18px);
-}
-.al-switch input[role="switch"]:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-.al-switch input[role="switch"]:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-@media (prefers-reduced-motion: reduce) {
-  .al-switch input[role="switch"],
-  .al-switch input[role="switch"]::before {
-    transition: none;
-  }
+  margin-top: 2px;
 }
 
-.al-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-}
-
+/* ---------- list: one alarm = one card ---------- */
 .al-list {
   display: flex;
   flex-direction: column;
@@ -177,83 +46,65 @@
   padding: 0;
   margin: 0;
 }
-
-/* one alarm = one card */
 .al-item {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: var(--space-sm);
   padding: var(--space-md);
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius-lg);
   background: var(--color-bg-card);
 }
-.al-item--off .al-body {
-  opacity: 0.55;
-}
-.al-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
 .al-time {
+  margin: 0;
   font-size: var(--fs-h1);
-  font-weight: 700;
+  line-height: 1.2;
+  font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
 }
-.al-body {
+.al-switch {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
 }
-.al-once {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-sm);
-  align-self: flex-start;
-  min-height: 28px;
-  padding: 0 var(--space-md);
-  border: 1px solid var(--ui-control-border);
-  border-radius: var(--border-radius-pill);
-  color: var(--color-text-primary);
-  font-size: var(--fs-small);
-}
-.al-fact--device {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-}
-
-/* time of day: two selects, hours and minutes, round lists like every dropdown */
-.al-timefield {
-  border: 0;
-  padding: 0;
-  margin: 0;
-}
-.al-time-in {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  max-width: 14rem;
-  font-size: var(--fs-xl);
-}
-/* the switch names what it changes; the hint says what it does now */
-.al-head .al-switch {
-  gap: var(--space-md);
-  text-align: right;
-}
-.al-switch-text {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-}
-.al-switch-label {
+/* the switch stays right of its text on a phone and moves below it only for large text (basis in em) */
+.al-page .ui-setting-text {
+  flex-basis: 10em;
   font-size: var(--fs-md);
+}
+.al-body {
+  position: relative; /* holds the visually hidden list of days */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+/* an alarm that is off: quieter colours, never opacity, it still has to be read */
+.al-item--off :is(.al-time, .al-fact--main, .al-day[data-on="true"]) {
+  color: var(--color-text-secondary);
+}
+/* weekdays of a listed alarm: text, no controls. The days it rings have a tile and bold text */
+.al-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.al-day {
+  padding: 2px var(--space-sm);
+  border: 1px solid transparent;
+  border-radius: var(--border-radius-pill);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  color: var(--color-text-tertiary);
+}
+.al-day[data-on="true"] {
+  background: var(--bg-tertiary);
+  color: var(--color-text-primary);
   font-weight: var(--font-weight-bold);
 }
-.al-switch-text .ui-field-hint {
-  max-width: 22ch;
+.al-body .ui-badge {
+  white-space: normal;
 }
 /* facts of an alarm: one per item, no separator characters */
 .al-facts {
@@ -270,38 +121,6 @@
   color: var(--color-text-primary);
   font-weight: var(--font-weight-bold);
 }
-.al-switch-text--start {
-  align-items: flex-start;
-  text-align: left;
-}
-/* seven weekday chips: one row when they fit with 8px between them, otherwise four and three */
-.al-days .al-daybar {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(var(--touch-target-min), 1fr));
-}
-@media (min-width: 480px) {
-  .al-days .al-daybar {
-    grid-template-columns: repeat(7, minmax(var(--touch-target-min), 1fr));
-  }
-}
-/* the chips of a listed alarm are not controls: always one row, smaller than a target */
-.al-daybar--read {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-}
-.al-daybar--read .al-chip {
-  min-width: 0;
-}
-.al-dur {
-  flex: 1 0 auto;
-  white-space: nowrap;
-}
-.al-durations .al-daybar {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
-}
-
-/* ---------- list: speakers of an alarm, partial result ---------- */
 .al-speakers {
   display: flex;
   flex-wrap: wrap;
@@ -316,62 +135,53 @@
   gap: var(--space-xs);
   min-width: 0;
   max-width: 100%;
-  padding: 2px 10px;
+  padding: 2px var(--space-sm);
   border-radius: var(--border-radius-pill);
   background: var(--bg-tertiary);
   font-size: var(--fs-xs);
   overflow-wrap: anywhere;
+}
+.al-speaker > svg {
+  flex: none;
 }
 .al-result {
   display: inline-flex;
   align-items: flex-start;
   gap: var(--space-xs);
 }
-.al-result--warn {
+.al-result.al-result--warn {
   color: var(--warning-color);
 }
 .al-result > svg {
   flex: none;
   margin-top: 2px;
 }
-
-/* ---------- editor: an own view, max. content width, summary rows that open in place ---------- */
-.al-page {
-  max-width: 40rem;
-}
-.al-back {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-  min-height: var(--touch-target-min);
-  margin-block: -8px -4px;
-  padding: 0 var(--space-sm) 0 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: var(--fs-md);
-  font-weight: 600;
-  color: var(--primary-text);
-  cursor: pointer;
-}
-.al-back > span:first-child {
+.al-actions {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
 }
-.al-back:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
+
+/* ---------- editor: summary rows that open in place ---------- */
 .al-editor {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
 }
-.al-editor .al-time-in {
+/* time of day: two selects, hours and minutes, round lists like every dropdown */
+.al-timefield {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.al-time-in {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
   max-width: 16rem;
   font-size: var(--fs-h1);
 }
-.al-editor .al-time-in .ui-select {
+.al-time-in .ui-select {
   flex: 1 1 0;
   min-width: 0;
   font-size: var(--fs-xl);
@@ -405,20 +215,29 @@
   outline-offset: 2px;
   border-radius: var(--border-radius-sm);
 }
+/* the value sits right of its label and moves below it when large text leaves no room (basis in em) */
+.al-sum-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-md);
+}
 .al-sum-k {
   flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: var(--fs-md);
-  font-weight: 600;
+  font-weight: var(--font-weight-bold);
 }
 .al-sum-v {
-  flex: 1 1 0;
+  flex: 1 1 4em;
   min-width: 0;
   text-align: right;
   color: var(--color-text-secondary);
   font-size: var(--fs-md);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .al-sum-v--invalid {
   color: var(--danger-text);
@@ -466,9 +285,12 @@
   flex: 1;
   min-width: 0;
   flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  font-size: var(--fs-body);
 }
 .al-option-name {
-  font-weight: 600;
+  font-weight: var(--font-weight-bold);
   overflow-wrap: anywhere;
 }
 /* radio drawn round like the checkbox, no OS widget */
@@ -508,8 +330,10 @@
 .al-custom {
   padding: 0 var(--space-md) var(--space-md);
 }
+/* seven weekday chips: one row when they fit with 8px between them, otherwise four and three */
 .al-custom .al-daybar {
   display: grid;
+  gap: var(--space-sm);
   grid-template-columns: repeat(4, minmax(var(--touch-target-min), 1fr));
 }
 @media (min-width: 480px) {
@@ -517,22 +341,24 @@
     grid-template-columns: repeat(7, minmax(var(--touch-target-min), 1fr));
   }
 }
-/* "Turn off after": 15 · 30 · 60 · 90 · Never in one row, the unit is in the label */
+.ui-chip:is(.al-chip--btn, .al-dur) {
+  justify-content: center;
+  min-width: var(--touch-target-min);
+  padding: 0 var(--space-xs);
+}
+/* "Turn off after": 15 · 30 · 60 · 90 · Never in one row, the unit is in the label. A long word or large text wraps */
 .al-seg5 {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-sm);
   /* five 44 px targets with 8 px gaps fit in 320 px only with the smaller inset */
   padding: var(--space-md) var(--space-sm) 0;
 }
 .al-seg5 .al-dur {
-  min-width: 0;
-  padding: 0 var(--space-xs);
+  flex: 1 0 auto;
 }
 .al-sum-switch {
   border-top: 1px solid var(--border-color);
-  padding: var(--space-sm) 0;
-  gap: var(--space-md);
 }
 .al-warnline {
   display: flex;
@@ -546,15 +372,18 @@
   flex: none;
   margin-top: 2px;
 }
-/* Cancel | Save as 50/50 (primary right); on wide screens natural width at the right edge */
-.al-actions--split {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+/* Cancel | Save share the row (primary right) and wrap when their labels need more; on wide screens natural width at
+   the right edge */
+.al-actions--split > .btn {
+  flex: 1 1 0;
+  min-width: min-content;
 }
 @media (min-width: 601px) {
   .al-actions--split {
-    display: flex;
     justify-content: flex-end;
+  }
+  .al-actions--split > .btn {
+    flex: none;
   }
 }
 .al-divider {
@@ -587,5 +416,6 @@
 }
 .al-confirm-title {
   margin: 0;
-  font-weight: 700;
+  font-size: var(--fs-body);
+  font-weight: var(--font-weight-bold);
 }

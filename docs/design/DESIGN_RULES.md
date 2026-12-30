@@ -1,6 +1,6 @@
 # OpenCloudTouch design rules
 
-Binding for every UI change, by people and by agents. A change that breaks a rule needs a written reason in the PR. The tokens live in `apps/frontend/src/index.css` and `ui-base.css`; the visual reference is the OpenCloudTouch Design System. Look at this file before you design, not after.
+Binding for every UI change, by people and by agents. A change that breaks a rule needs a written reason in the PR. The tokens live in `apps/frontend/src/index.css`, the shared primitives in `ui-base.css`; the visual reference is the OpenCloudTouch Design System. Look at this file before you design, not after.
 
 **Principles.** (1) The user decides in a glance: no decision depends on reading a paragraph. (2) One element, one job, one name. (3) The interface behaves the same in every device state. (4) Calm and round: dark surfaces, soft corners, little ornament.
 

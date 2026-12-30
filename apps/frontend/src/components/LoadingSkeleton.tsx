@@ -17,7 +17,7 @@ interface SkeletonProps {
 export function Skeleton({
   width = "100%",
   height = "20px",
-  borderRadius = "4px",
+  borderRadius = "var(--border-radius-sm)",
   className = "",
 }: Readonly<SkeletonProps>) {
   return (
@@ -55,7 +55,7 @@ export function PresetSkeleton() {
   return (
     <div className="sk-preset">
       <Skeleton width="28px" height="28px" borderRadius="50%" />
-      <Skeleton width="40px" height="40px" borderRadius="8px" />
+      <Skeleton width="40px" height="40px" borderRadius="var(--border-radius-sm)" />
       <div className="sk-content">
         <Skeleton width="80%" height="18px" />
       </div>
@@ -69,7 +69,7 @@ export function PresetSkeleton() {
 export function StationCardSkeleton() {
   return (
     <div className="sk-station">
-      <Skeleton width="40px" height="40px" borderRadius="8px" />
+      <Skeleton width="40px" height="40px" borderRadius="var(--border-radius-sm)" />
       <div className="sk-content">
         <Skeleton width="70%" height="18px" />
         <Skeleton width="40%" height="14px" />

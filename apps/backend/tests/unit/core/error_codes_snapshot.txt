@@ -20,3 +20,5 @@ speaker_not_set_up
 speaker_setting_unsupported
 speaker_setting_not_applied
 recent_not_saveable
+restore_already_running
+speaker_change_running

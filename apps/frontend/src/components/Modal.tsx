@@ -1,11 +1,13 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { DialogAnnouncer } from "../contexts/AnnouncerContext";
+import { controlInUse } from "../utils/focus";
 import "./Modal.css";
 
 /**
  * Modal: shared dialog on the native <dialog> element (showModal()).
  * Gives every dialog: focus trap + inert background (native), Esc, backdrop click, focus return to the opener,
- * body/main scroll lock, aria-labelledby/-describedby, role="alertdialog" variant, sizes sm | md | lg
- * (lg = full-screen sheet on phones <= 600px).
+ * live regions for messages that come while it is open, body/main scroll lock, aria-labelledby/-describedby,
+ * role="alertdialog" variant, sizes sm | md | lg (lg = full-screen sheet on phones <= 600px).
  * Put `data-autofocus` on the element that should get the first focus; otherwise the browser picks the first tabbable one.
  */
 export interface ModalProps {
@@ -35,6 +37,19 @@ function unlockScroll() {
   if (--lockCount === 0) document.body.classList.remove("dlg-scroll-lock");
 }
 
+/** Focus after a dialog closed: the opener, else the dialog it was opened from, else the page. */
+function returnFocus(opener: HTMLElement | null) {
+  if (opener?.isConnected) opener.focus();
+  // A disabled or hidden opener takes no focus and reports nothing, so look where the focus really is
+  const active = document.activeElement;
+  if (active && active !== document.body) return;
+  const parent = Array.from(document.querySelectorAll("dialog[open]")).at(-1);
+  const target =
+    parent?.querySelector<HTMLElement>(".dlg-panel") ?? document.getElementById("main-content");
+  if (target && !target.hasAttribute("tabindex")) target.tabIndex = -1;
+  target?.focus();
+}
+
 export default function Modal({
   open,
   onClose,
@@ -53,7 +68,7 @@ export default function Modal({
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!open || !dialog) return;
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const opener = controlInUse();
     // jsdom has no showModal(): fall back to the open attribute
     if (typeof dialog.showModal === "function") {
       if (!dialog.open) dialog.showModal();
@@ -66,9 +81,7 @@ export default function Modal({
       unlockScroll();
       if (typeof dialog.close === "function") dialog.close();
       else dialog.removeAttribute("open");
-      // return focus to the opener; if it is gone (e.g. an empty preset became assigned) fall back to <main>
-      if (opener?.isConnected) opener.focus();
-      else document.getElementById("main-content")?.focus();
+      returnFocus(opener);
     };
   }, [open]);
 
@@ -100,6 +113,7 @@ export default function Modal({
           {children}
         </div>
       </div>
+      <DialogAnnouncer />
     </dialog>
   );
 }

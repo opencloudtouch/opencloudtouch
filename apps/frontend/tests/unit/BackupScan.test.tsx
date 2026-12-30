@@ -165,7 +165,7 @@ describe("BackupScan", () => {
     expect(radio).toHaveAccessibleDescription("Archive is corrupt or unreadable");
     expect(screen.getByText("No usable backup")).toBeInTheDocument();
     expect(screen.getByText(/Choose the clean restore/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Restore" })).toBeDisabled();
   });
 
   it("keeps the button enabled when the archives are only unverified (warning)", async () => {
@@ -190,7 +190,7 @@ describe("BackupScan", () => {
     };
     const { default: BackupScan } = await import("../../src/components/wizard/BackupScan");
     render(<BackupScan {...defaultProps} />);
-    expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Restore" })).toBeEnabled();
   });
 
   // W8A: two backups of one day are two sets; the user picks one by date and time
@@ -239,7 +239,7 @@ describe("BackupScan", () => {
 
     fireEvent.click(rows[1]!);
     expect(rows[1]).toBeChecked();
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Restore" }));
     expect(defaultProps.onBackupSelected).toHaveBeenCalledWith(
       expect.objectContaining({ backup_date: "20261215-090000" })
     );
@@ -271,7 +271,7 @@ describe("BackupScan", () => {
 
     expect(screen.getByRole("radio", { name: /Not usable/ })).toBeDisabled();
     expect(screen.getByRole("radio", { name: /09:00 AM/ })).toBeChecked();
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Restore" }));
     expect(defaultProps.onBackupSelected).toHaveBeenCalledWith(good);
   });
 

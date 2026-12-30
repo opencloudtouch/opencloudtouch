@@ -52,6 +52,7 @@ import {
 import { visibleDevices } from "../utils/visibleDevices";
 import { findMatchedPreset } from "../utils/matchedPreset";
 import { useToast } from "../contexts/ToastContext";
+import { useActionToast } from "../hooks/useActionToast";
 import "../components/DeviceCard.css";
 import "../components/StereoPairCard.css";
 import "./Devices.css";
@@ -179,6 +180,16 @@ function pickPresetToStart(lastPreset: number | null, presets: Record<number, Pr
   return PRESET_NUMBERS.find((n) => presets[n]) ?? null;
 }
 
+type FailedSwitch = { deviceId: string; source: DeviceSource };
+
+/** The source this device could not be switched to; a failure of another device does not count. */
+const failedSource = (failed: FailedSwitch | null, deviceId?: string): DeviceSource | null =>
+  failed && failed.deviceId === deviceId ? failed.source : null;
+
+/** Identifies what the speaker plays; the title is left out because it changes within one station or album. */
+const playedItem = (np: NowPlayingState | null | undefined): string =>
+  JSON.stringify([np?.source, np?.location, np?.station_name]);
+
 export default function Devices({
   devices: allDevices = [],
   onRemoveDevice,
@@ -227,15 +238,17 @@ export default function Devices({
     syncing,
     error,
     clearError,
+    loadError: presetsLoadError,
+    reload: reloadPresets,
     syncPresets,
     assignStation,
     removePreset,
     saveDlna,
     saveDlnaRecent,
   } = usePresets(deviceId);
-  const { show: showVolumeToast } = useToast();
+  const { show: showToast } = useToast();
   const { volume, muted, setDeviceVolume, toggleMute } = useVolume(deviceId, (message) =>
-    showVolumeToast(message, "error")
+    showToast(message, "error")
   );
   const { nowPlaying: npState, refresh: refreshNowPlaying } = useNowPlaying(deviceId);
   const npStateRef = useRef(npState);
@@ -245,18 +258,28 @@ export default function Devices({
   const { error: sourceError, dismiss: dismissSourceError } = useSourceError(deviceId);
   const { zones } = useZones();
   const [lastPreset, setLastPreset] = useLastPreset(deviceId);
-  const { show: showToast, hide: hideToast } = useToast();
+  // Their "Retry" belongs to this speaker: both go away with it
+  const switchToast = useActionToast(deviceId);
+  const commandToast = useActionToast(deviceId);
   const [powerLoading, setPowerLoading] = useState(false);
   const [clearingPreset, setClearingPreset] = useState<number | null>(null);
   // A media library recent whose folder does not start with a title: saved only after a yes.
   const [noAudioRecent, setNoAudioRecent] = useState<{ recent: RecentItem; num: number } | null>(
     null
   );
-  const [failedPreset, setFailedPreset] = useState<number | null>(null);
+  const [failed, setFailed] = useState<{ num: number; reason: string } | null>(null);
+  const failedPreset = failed?.num ?? null;
+  // The preset the user started: it is announced as playing only when the speaker plays it
+  const startedRef = useRef<number | null>(null);
+  // What the speaker played when that preset was started
+  const playedBeforeRef = useRef("");
+  // "Load presets from speaker" replaces stored presets: asked first
+  const [confirmingSync, setConfirmingSync] = useState(false);
   // A DLNA save runs here, not in the dialog: closing the dialog must not cancel it.
   const [savingPreset, setSavingPreset] = useState<{ deviceId: string; num: number } | null>(null);
   const [switching, setSwitching] = useState<DeviceSource | null>(null);
-  const [switchFailed, setSwitchFailed] = useState<DeviceSource | null>(null);
+  const [failedSwitch, setFailedSwitch] = useState<FailedSwitch | null>(null);
+  const switchFailed = failedSource(failedSwitch, deviceId);
   const [keyBusy, setKeyBusy] = useState<TransportKey | null>(null);
   // The device whose Play found neither a recent item nor a last preset: Play stays off until a source plays
   const [nothingToPlay, setNothingToPlay] = useState<string | null>(null);
@@ -302,41 +325,33 @@ export default function Devices({
   retrySwitchRef.current = () => {
     if (switchFailed) void handleSelectSource(switchFailed);
   };
-  const failToastShownRef = useRef(false);
   useEffect(() => {
     if (!switchFailed) {
-      if (failToastShownRef.current) hideToast();
-      failToastShownRef.current = false;
+      switchToast.close();
       return;
     }
-    failToastShownRef.current = true;
-    showToast(
+    switchToast.show(
       t("device.sourceUnreachable", { source: t(SOURCE_LABEL_KEYS[switchFailed]) }),
       "error",
       {
-        persistent: true,
         action: { label: t("device.sourceRetry"), onClick: () => retrySwitchRef.current() },
-        onDismiss: () => setSwitchFailed(null),
+        onDismiss: () => setFailedSwitch(null),
       }
     );
-  }, [switchFailed, showToast, hideToast, t]);
-  useEffect(
-    () => () => {
-      if (failToastShownRef.current) hideToast();
-    },
-    [hideToast]
-  );
+  }, [switchFailed, switchToast, t]);
 
-  // The alert sits in the inert area: when the device goes to standby it could no longer be closed or retried
+  // In standby the source keys are locked, so the message could no longer be answered
   useEffect(() => {
-    if (isStandby) setSwitchFailed(null);
+    if (isStandby) setFailedSwitch(null);
   }, [isStandby]);
 
   // The state of a card never leaks into the next device
   useEffect(() => {
-    setFailedPreset(null);
+    setFailed(null);
+    startedRef.current = null;
+    setConfirmingSync(false);
     setSwitching(null);
-    setSwitchFailed(null);
+    setFailedSwitch(null);
     setAnnouncement("");
   }, [deviceId]);
 
@@ -352,7 +367,25 @@ export default function Devices({
 
   const replacedSlot = replaced?.np === npState ? replaced.num : null;
   const matchedPreset = findMatchedPreset(presets, npState, replacedSlot, !isDlna && isRadio);
-  const settled = useSettledPresetState(deviceId, matchedPreset, npState?.state, sourceError);
+  const settled = useSettledPresetState(
+    deviceId,
+    matchedPreset,
+    npState?.state,
+    sourceError,
+    (num) => {
+      startedRef.current = null;
+      setAnnouncement("");
+      // The user chose something else meanwhile, here or on the speaker: that is no failed start
+      if ((isPlaying || isStandby) && playedItem(npState) !== playedBeforeRef.current) return;
+      setFailed({ num, reason: t("errors.api.play_failed") });
+    }
+  );
+  /** The user chose something else: the preset that is still starting is no longer expected. */
+  const endStart = () => {
+    settled.stop();
+    if (startedRef.current !== null) setAnnouncement("");
+    startedRef.current = null;
+  };
 
   // The backend matched the playing slot against the preset list it knew: a changed list (a save, a
   // removal, a sync) can leave a replaced slot marked as playing, so ask again
@@ -371,6 +404,21 @@ export default function Devices({
     return settled.stateOf(num);
   };
 
+  // The preset the speaker plays, also when its row still says that an earlier start failed
+  const playedPreset = PRESET_NUMBERS.find((n) => settled.stateOf(n) === "playing") ?? null;
+  useEffect(() => {
+    if (playedPreset === null) return;
+    setFailed((f) => (f?.num === playedPreset ? null : f));
+    if (startedRef.current !== playedPreset) return;
+    startedRef.current = null;
+    setAnnouncement(
+      t("device.presetStarted", {
+        n: playedPreset,
+        name: presets[playedPreset]?.station_name ?? "",
+      })
+    );
+  }, [playedPreset, presets, t]);
+
   // A preset started somewhere else (device button, app) becomes the "last preset" as well
   const runningPreset = PRESET_NUMBERS.find((n) => presetState(n) === "playing") ?? null;
   useEffect(() => {
@@ -378,17 +426,27 @@ export default function Devices({
   }, [runningPreset, setLastPreset]);
 
   // The result stays inline under the sync button, for the device it was run on
-  const [syncResult, setSyncResult] = useState<{ deviceId: string; kind: SyncResult } | null>(null);
+  const [syncResult, setSyncResult] = useState<{
+    deviceId: string;
+    kind: SyncResult;
+    refused?: string;
+  } | null>(null);
+  /** Stored presets (or presets nobody could read) are replaced only after a yes. */
+  const askSync = () => {
+    if (Object.keys(presets).length > 0 || presetsLoadError !== null) setConfirmingSync(true);
+    else void handleSyncPresets();
+  };
   const handleSyncPresets = async () => {
     if (!deviceId) return;
     const id = deviceId;
     setSyncResult(null);
     const result = await syncPresets();
     if (!isCurrent(id)) return;
-    if (!result) clearError(); // the warning under the button names it; no second error box
+    const refused = result && "refused" in result ? result.refused : undefined;
+    if (!result || refused) clearError(); // the warning under the button names it; no second error box
     let kind: SyncResult = "failed";
-    if (result) kind = result.kept_stored_presets ? "kept" : "synced";
-    setSyncResult({ deviceId: id, kind });
+    if (result && !("refused" in result)) kind = result.kept_stored_presets ? "kept" : "synced";
+    setSyncResult({ deviceId: id, kind, refused });
   };
 
   const handleAssignClick = (presetNumber: number) => {
@@ -405,7 +463,14 @@ export default function Devices({
   ) => {
     if (!presetNumber || !deviceId) return;
 
-    await doAssign(presetNumber, station, sourceTab);
+    try {
+      await doAssign(presetNumber, station, sourceTab);
+    } catch (err) {
+      clearError(); // the dialog stays open and says it; no second error box behind it
+      throw err;
+    }
+    setAssigningPreset(null);
+    setSearchOpen(false);
   };
 
   const doAssign = async (
@@ -414,22 +479,9 @@ export default function Devices({
     sourceTab: PresetSourceTab
   ) => {
     if (!deviceId) return;
-
-    try {
-      await assignStation(presetNumber, station, deviceId, sourceTab);
-      setReplaced({ np: npStateRef.current, num: presetNumber });
-      setAssigningPreset(null);
-      setSearchOpen(false);
-      showToast(t("presets.presetSaved", { number: presetNumber }), "success");
-    } catch (err) {
-      if (station.stationuuid.startsWith("manual-")) {
-        throw err;
-      }
-
-      // Preserve the existing provider error behaviour.
-      setAssigningPreset(null);
-      setSearchOpen(false);
-    }
+    await assignStation(presetNumber, station, deviceId, sourceTab);
+    setReplaced({ np: npStateRef.current, num: presetNumber });
+    showToast(t("presets.presetSaved", { number: presetNumber }), "success");
   };
 
   // The row shows the progress; a failure leaves the old slot and fills the preset error box.
@@ -448,8 +500,9 @@ export default function Devices({
     if (clearingPreset && deviceId) {
       const presetNum = clearingPreset;
       setClearingPreset(null);
-      await removePreset(presetNum, deviceId);
-      showToast(t("presets.presetDeleted", { number: presetNum }), "success");
+      if (await removePreset(presetNum, deviceId)) {
+        showToast(t("presets.presetDeleted", { number: presetNum }), "success");
+      }
     }
   };
 
@@ -464,21 +517,24 @@ export default function Devices({
   const startPreset = async (num: number): Promise<boolean> => {
     if (!deviceId) return false;
     const name = presets[num]?.station_name ?? "";
-    setFailedPreset(null);
+    setFailed(null);
+    startedRef.current = num;
+    playedBeforeRef.current = playedItem(npStateRef.current);
+    setAnnouncement(t("device.presetStarting", { n: num, name }));
     // "starting" lasts until the speaker plays the preset, not until the request returns
     settled.start(num);
     try {
       await playPresetAPI(deviceId, num);
       if (!isCurrent(deviceId)) return true;
       setLastPreset(num);
-      setAnnouncement(t("device.presetStarted", { n: num, name }));
       await refreshNowPlaying();
       return true;
     } catch (err) {
       console.error("Failed to play preset:", err);
       if (isCurrent(deviceId)) {
         settled.stop();
-        setFailedPreset(num);
+        startedRef.current = null;
+        setFailed({ num, reason: getDeviceActionError(t, err, "errors.presetPlayFailed") });
         setAnnouncement("");
       }
       return false;
@@ -487,15 +543,27 @@ export default function Devices({
 
   /** A failed command is never retried silently: the toast offers "Retry" and the user decides. */
   const showCommandError = (err: unknown, retry: () => Promise<void>) =>
-    showToast(getDeviceActionError(t, err, "errors.unknown"), "error", {
+    commandToast.show(getDeviceActionError(t, err, "errors.unknown"), "error", {
       action: { label: t("common.retry"), onClick: () => void retry() },
     });
+
+  // "Retry" may be pressed long after the failure: it acts on what the speaker does now. Keys that
+  // toggle send nothing when the speaker already does what the first attempt wanted.
+  const latestRef = useRef<{
+    isPlaying: boolean;
+    isStandby: boolean;
+    presetState: (num: number) => PresetRowState;
+    handlePresetToggle: (num: number) => Promise<void>;
+    handleKey: (key: TransportKey) => Promise<void>;
+    sendPower: () => Promise<void>;
+  } | null>(null);
 
   // The row is a toggle: start, pause or resume
   const handlePresetToggle = async (num: number) => {
     if (!deviceId) return;
     const state = presetState(num);
     const name = presets[num]?.station_name ?? "";
+    commandToast.close();
     if (state === "playing" || state === "paused") {
       // A pause by the user shows at once, without the restart grace time
       if (state === "playing") settled.release();
@@ -510,7 +578,10 @@ export default function Devices({
         await refreshNowPlaying();
       } catch (err) {
         console.error("Failed to toggle playback:", err);
-        showCommandError(err, () => handlePresetToggle(num));
+        showCommandError(err, async () => {
+          if (latestRef.current?.presetState(num) === state)
+            await latestRef.current.handlePresetToggle(num);
+        });
       }
       return;
     }
@@ -528,7 +599,7 @@ export default function Devices({
     if (!isCurrent(id)) return;
     setSwitching(null);
     if (!ok) {
-      setSwitchFailed("presets");
+      setFailedSwitch({ deviceId: id, source: "presets" });
       return;
     }
     setAnnouncement(
@@ -540,11 +611,12 @@ export default function Devices({
 
   const handleSelectSource = async (target: DeviceSource) => {
     if (!deviceId || switching) return;
-    setSwitchFailed(null);
+    setFailedSwitch(null);
     if (target === "presets") {
       await switchToPresets(deviceId);
       return;
     }
+    endStart();
     setSwitching(target);
     try {
       await selectSource(deviceId, target === "bluetooth" ? "BLUETOOTH" : "AUX");
@@ -553,7 +625,7 @@ export default function Devices({
       setAnnouncement(t("device.sourceSwitched", { source: sourceName(target) }));
     } catch (err) {
       console.error("Failed to select source:", err);
-      if (isCurrent(deviceId)) setSwitchFailed(target);
+      if (isCurrent(deviceId)) setFailedSwitch({ deviceId, source: target });
     } finally {
       if (isCurrent(deviceId)) setSwitching(null);
     }
@@ -586,6 +658,8 @@ export default function Devices({
   const handlePlayRecentItem = async (recent: RecentItem) => {
     if (!deviceId) return;
     const id = deviceId;
+    commandToast.close();
+    endStart();
     try {
       const item = await playRecentItem(id, recent.id);
       if (!isCurrent(id)) return;
@@ -628,6 +702,7 @@ export default function Devices({
 
   const handleKey = async (key: TransportKey) => {
     if (!deviceId || keyBusy) return;
+    commandToast.close();
     setKeyBusy(key);
     try {
       if (key === "PREV_TRACK") await prevTrack(deviceId);
@@ -649,14 +724,19 @@ export default function Devices({
       }
     } catch (err) {
       console.error(`[Devices] Key ${key} failed:`, err);
-      showCommandError(err, () => handleKey(key));
+      showCommandError(err, async () => {
+        if (key === "PLAY_PAUSE" && latestRef.current?.isPlaying !== isPlaying) return;
+        await latestRef.current?.handleKey(key);
+      });
     } finally {
       setKeyBusy(null);
     }
   };
 
-  const handlePower = async () => {
-    if (!deviceId || powerLoading || deviceOffline) return;
+  const sendPower = async () => {
+    if (!deviceId || powerLoading) return;
+    commandToast.close();
+    endStart();
     setPowerLoading(true);
     try {
       await power(deviceId);
@@ -666,10 +746,24 @@ export default function Devices({
       await refreshNowPlaying();
     } catch (err) {
       console.error("[Devices] Power failed:", err);
-      showCommandError(err, handlePower);
+      showCommandError(err, async () => {
+        if (latestRef.current?.isStandby === isStandby) await latestRef.current.sendPower();
+      });
     } finally {
       setPowerLoading(false);
     }
+  };
+  const handlePower = async () => {
+    if (!deviceOffline) await sendPower();
+  };
+
+  latestRef.current = {
+    isPlaying,
+    isStandby,
+    presetState,
+    handlePresetToggle,
+    handleKey,
+    sendPower,
   };
 
   // After the backend removed the current device: the swiper moves to the previous neighbour if it was the last one
@@ -694,10 +788,16 @@ export default function Devices({
     );
   }
 
+  const cardName = pairName || t("presets.unknownDevice");
   const switchDisabled = controlsLocked || switching !== null;
   const headerLabel = switching
     ? t("device.sourceSwitching", { source: sourceName(switching) })
     : undefined;
+
+  // The visible text that says why keys are locked
+  let lockedBy: string | undefined;
+  if (isZoneMember) lockedBy = "dv-slave-hint";
+  else if (isStandby) lockedBy = "dv-standby-hint";
 
   const sourceSwitch = (
     <SourceSwitch
@@ -705,7 +805,7 @@ export default function Devices({
       switching={switching}
       failed={switchFailed}
       disabled={switchDisabled}
-      describedBy={isZoneMember ? "dv-slave-hint" : undefined}
+      describedBy={lockedBy}
       available={availableSources}
       onSelect={handleSelectSource}
     />
@@ -729,7 +829,7 @@ export default function Devices({
               pairName={pairName}
               isStandby={isStandby}
               powerLoading={powerLoading}
-              powerDisabled={powerLoading || deviceOffline}
+              powerDisabled={deviceOffline}
               onPower={handlePower}
             />
 
@@ -750,8 +850,8 @@ export default function Devices({
               <div className="dv-body">
                 <div className="dv-main">
                   <div
-                    className={`lc-np si-np-wrap${isStandby ? " dv-inert" : ""}`}
-                    inert={isStandby}
+                    // Standby locks only the controls (the source keys by themselves): its text stays readable
+                    className="lc-np si-np-wrap"
                   >
                     {isStandby ? (
                       <StandbyCard sourceSwitch={sourceSwitch} />
@@ -780,6 +880,8 @@ export default function Devices({
                       isStandby,
                       canPlayAnyway: playFallback !== null || nothingToPlay !== deviceId,
                     })}
+                    radio={isRadio}
+                    lockedBy={lockedBy ?? (hasSource ? undefined : "dv-no-playback")}
                     // Standby locks prev/next/modes through canPrev/canNext/showModes; Play stays usable
                     disabled={isZoneMember || switching !== null}
                     busyKey={keyBusy}
@@ -809,15 +911,20 @@ export default function Devices({
                     syncing={syncing}
                     error={error}
                     clearError={clearError}
+                    loadError={presetsLoadError}
+                    onReload={reloadPresets}
                     zoneLocked={isZoneMember}
                     stateOf={presetState}
+                    failReason={failed?.reason}
                     onBrowse={() => {
                       setAssigningPreset(null);
                       setBrowsing(true);
                       setSearchOpen(true);
                     }}
-                    onSync={handleSyncPresets}
+                    onSync={askSync}
+                    onSyncRetry={() => void handleSyncPresets()}
                     syncResult={syncResult?.deviceId === deviceId ? syncResult?.kind : null}
+                    syncRefused={syncResult?.refused}
                     deviceName={currentDevice?.name ?? ""}
                     onToggle={handlePresetToggle}
                     onChange={handleAssignClick}
@@ -891,13 +998,31 @@ export default function Devices({
       {/* Confirm Clear Dialog */}
       <ConfirmDialog
         open={clearingPreset !== null}
-        title={t("presets.confirmDeleteTitle")}
-        message={t("presets.confirmDeleteMessage", { preset: clearingPreset })}
+        title={t("presets.confirmDeleteTitle", { preset: clearingPreset })}
+        message={t("presets.confirmDeleteMessage", {
+          preset: clearingPreset,
+          name: presets[clearingPreset ?? 0]?.station_name ?? "",
+          device: cardName,
+        })}
         confirmLabel={t("presets.confirmDelete")}
         cancelLabel={t("common.cancel")}
         destructive
         onConfirm={handleConfirmClear}
         onCancel={() => setClearingPreset(null)}
+      />
+
+      <ConfirmDialog
+        open={confirmingSync}
+        title={t("presets.syncConfirmTitle", { name: cardName })}
+        message={t("presets.syncConfirmText", { name: cardName })}
+        confirmLabel={t("presets.syncConfirm")}
+        cancelLabel={t("common.cancel")}
+        destructive
+        onConfirm={() => {
+          setConfirmingSync(false);
+          void handleSyncPresets();
+        }}
+        onCancel={() => setConfirmingSync(false)}
       />
 
       <ConfirmDialog

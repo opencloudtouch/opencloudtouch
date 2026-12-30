@@ -13,7 +13,7 @@ describe("Library search setting", () => {
   const SLOW_ID = "4d696e69-0000-0000-0000-00000000c0df";
   const rowOf = (name: string) => cy.contains(".ms-row", name);
   // Each row also has a switch that hides the server
-  const SEARCH_SWITCH = '[role="switch"][aria-label^="Library search"]';
+  const SEARCH_SWITCH = '.ui-setting:contains("Library search") [role="switch"]';
 
   beforeEach(() => {
     cy.on("window:before:load", (win) => win.localStorage.setItem("oct-lang", "en"));
@@ -37,10 +37,12 @@ describe("Library search setting", () => {
     cy.get(".dsl-row", { timeout: 15000 }).should("exist");
     cy.get("body").then(($body) => {
       if ($body.find(`button[aria-label="Set up ${name}"]`).length) {
+        // a server that got ready opens by itself
         cy.get(`button[aria-label="Set up ${name}"]`).click();
+      } else {
+        cy.get(`button[aria-label="Open ${name}"]`, { timeout: 15000 }).click();
       }
     });
-    cy.get(`button[aria-label="Open ${name}"]`, { timeout: 15000 }).click();
     cy.get(".dlb-list").should("exist");
   };
 

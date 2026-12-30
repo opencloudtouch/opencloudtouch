@@ -10,27 +10,41 @@ export interface WizardStep {
 }
 
 interface ProgressTrackerProps {
+  /** Name of the wizard whose progress this is */
+  name: string;
   steps: WizardStep[];
   currentStep: number;
 }
 
-export default function ProgressTracker({ steps, currentStep }: Readonly<ProgressTrackerProps>) {
+export default function ProgressTracker({
+  name,
+  steps,
+  currentStep,
+}: Readonly<ProgressTrackerProps>) {
   const { t } = useTranslation();
 
   return (
     <div className="progress-tracker">
-      <ol
-        className="progress-segments"
-        aria-label={t("setup.stepOf", { current: currentStep, total: steps.length })}
-      >
+      {/* read out; the segments below are what the eye gets */}
+      <progress
+        className="visually-hidden"
+        aria-label={name}
+        max={steps.length}
+        value={currentStep}
+        aria-valuetext={t("setup.stepOf", {
+          current: currentStep,
+          total: steps.length,
+          label: steps[currentStep - 1]?.label ?? "",
+        })}
+      />
+      <div className="progress-segments" aria-hidden="true">
         {steps.map((step) => (
-          <li
+          <span
             key={step.id}
             className={`progress-segment${step.id <= currentStep ? " done" : ""}`}
-            aria-current={step.id === currentStep ? "step" : undefined}
           />
         ))}
-      </ol>
+      </div>
     </div>
   );
 }

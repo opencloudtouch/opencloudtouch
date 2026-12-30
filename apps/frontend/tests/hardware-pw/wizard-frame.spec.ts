@@ -21,7 +21,8 @@ test("the restore type is a radio choice under a progress strip, and nothing sta
 }) => {
   await page.goto(`${oct}/setup-wizard?deviceId=${deviceId}&mode=restore`);
 
-  await expect(page.getByRole("list", { name: "Schritt 1 von 5" })).toBeVisible();
+  const progress = page.getByRole("progressbar", { name: "Wiederherstellungs-Assistent" });
+  await expect(progress).toHaveAttribute("aria-valuetext", "Schritt 1 von 5: Auswahl");
   const group = page.getByRole("radiogroup");
   const rows = group.locator("label.wz-radio");
   await expect(rows).toHaveCount(2);
@@ -37,5 +38,5 @@ test("the restore type is a radio choice under a progress strip, and nothing sta
   await expect(group.getByRole("radio").nth(0)).not.toBeChecked();
   await expect(page.getByRole("button", { name: "Weiter" })).toBeEnabled();
   // still on step 1: choosing started nothing
-  await expect(page.getByRole("list", { name: "Schritt 1 von 5" })).toBeVisible();
+  await expect(progress).toHaveAttribute("aria-valuenow", "1");
 });

@@ -1,42 +1,74 @@
-/* Design System Variables - Bose Dark Theme with Swipe Enhancements */
+/* Design tokens: every token is defined here, once, with its use. Rules: docs/design/DESIGN_RULES.md. */
 :root {
-  /* Colors */
-  --color-bg-dark: #1a1a1a;
-  --color-bg-darker: #0d0d0d;
-  --color-bg-card: #242424;
-  --color-text-primary: #ffffff;
-  --color-text-secondary: #b3b3b3;
-  --color-text-tertiary: #949494;
-  --color-border: #333333;
-  --color-accent: #0066cc;
+  /* ---- Surfaces ---- */
+  --color-bg-dark: #1a1a1a; /* page, and the inside of text fields */
+  --color-bg-darker: #0d0d0d; /* code and log blocks */
+  --color-bg-card: #242424; /* cards, header, menus, dialogs */
+  --surface-color: #2a2a2a; /* nested panel inside a card, quiet hover */
+  --bg-tertiary: #323232; /* hover of rows and buttons, icon tiles, toast */
+  --border-color: #3a3a3a; /* decorative edges and dividers; not an outline of a control */
+
+  /* ---- Text ---- */
+  --color-text-primary: #ffffff; /* titles, names, text on filled buttons */
+  --text-primary: #e0e0e0; /* running text and labels: calmer than white next to a title */
+  --color-text-secondary: #b3b3b3; /* secondary line, hint, icon at rest */
+  --color-text-tertiary: #949494; /* quietest readable text (>= 4.5:1) */
+  --placeholder: #a0a0a0; /* placeholder in text fields */
+
+  /* ---- Accent ---- */
+  --color-accent: #0066cc; /* fill of the one primary action; never text, outline or focus ring (2.8:1) */
   --color-accent-hover: #0052a3;
-  --color-disabled: #4d4d4d;
-  /* Text, icons and borders of every disabled control: dim, but still visible (2.9:1 on the card).
-     --color-disabled is too dark for that and also serves as an ordinary border color. */
-  --color-disabled-fg: #6b6b6b;
+  --primary-color: #4a90d9; /* outline, selected edge, progress */
+  --primary-rgb: 74, 144, 217; /* tints of it: rgba(var(--primary-rgb), .15) */
+  --primary-text: #8ab8f0; /* blue text and icons (>= 4.5:1) */
+  --focus-ring: #8ab8f0; /* keyboard focus on every background */
 
-  /* ─── Wizard component variable aliases ───────────────────────────────────
-     Wizard CSS files use a separate naming convention. Bridge them here so
-     all wizard steps render correctly without hardcoded fallbacks.
-     ──────────────────────────────────────────────────────────────────────── */
-  --text-primary: #e0e0e0;
-  --text-secondary: #b3b3b3;
-  --surface-color: #2a2a2a;
-  --bg-tertiary: #323232;
-  --border-color: #3a3a3a;
-  --primary-color: #4a90d9;
-  --primary-rgb: 74, 144, 217;
-  --primary-text: #8ab8f0; /* use for text/icons on dark surfaces (contrast >= 4.5:1) */
+  /* ---- States ---- */
   --color-success: #81c784;
-  --color-danger: #ef5350;
+  --success-rgb: 129, 199, 132;
+  --warning-color: #ffc107; /* the only warning colour */
+  --warning-rgb: 255, 193, 7;
+  --color-danger: #ef5350; /* red edges and icons; text uses --danger-text */
+  --danger-rgb: 239, 83, 80;
+  --danger-text: #ff8a80; /* red text on dark and tinted surfaces (>= 4.5:1) */
+  --color-danger-solid: #c62828; /* fill of the final destructive button: white on it has 5.6:1 */
+  --danger-solid-hover: #b71c1c;
+  --color-disabled: #4d4d4d; /* unfilled part of the volume track; too dark for text and outlines */
+  --color-disabled-fg: #6b6b6b; /* text, icon and edge of a disabled control (2.9:1 on the card) */
+  --ui-control-border: #7a7a7a; /* outline of fields, chips, switches, secondary buttons (>= 3:1) */
+  --color-gold: #f5c542; /* supporter names only */
 
-  /* Typography */
+  /* ---- Overlays ---- */
+  --white-rgb: 255, 255, 255; /* light veil on a dark surface: rgba(var(--white-rgb), .06) */
+  --black-rgb: 0, 0, 0; /* shadow and dark veil */
+  --overlay-backdrop: rgba(0, 0, 0, 0.72); /* behind a dialog */
+  --overlay-hover: rgba(255, 255, 255, 0.08); /* hover of a close button on a tinted box */
+  --skeleton-1: #2c2c2c; /* loading placeholder, base and sheen */
+  --skeleton-2: #383838;
+
+  /* ---- Type ---- */
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, Menlo, Consolas, monospace; /* technical values only (IP, id, code) */
   --font-weight-normal: 400;
   --font-weight-medium: 500;
   --font-weight-bold: 700;
+  --fs-h1: 26px; /* page title */
+  --fs-2xl: 24px;
+  --fs-h2: 20px; /* section, card and dialog title */
+  --fs-xl: 18px;
+  --fs-h3: 17px;
+  --fs-lg: 16px; /* buttons, text fields (no iOS zoom) */
+  --fs-body: 15px;
+  --fs-md: 14px;
+  --fs-small: 13px;
+  --fs-xs: 12px;
+  --fs-2xs: 11px;
+  --fs-hero: 28px; /* welcome and About titles */
+  --fs-herolg: 34px;
+  --fs-glyphsm: 56px; /* the 404 number */
+  --fs-glyphlg: 72px;
 
-  /* Spacing (8px grid) */
+  /* ---- Space (4px grid) ---- */
   --space-xs: 4px;
   --space-sm: 8px;
   --space-md: 16px;
@@ -44,20 +76,34 @@
   --space-xl: 32px;
   --space-2xl: 48px;
 
-  /* Borders & Radius */
-  --border-radius-sm: 8px;
-  --border-radius-md: 12px;
-  --border-radius-lg: 16px;
-  --border-radius-xl: 20px;
-  --border-radius-pill: 999px;
+  /* ---- Shape ---- */
+  --border-radius-sm: 8px; /* fields, buttons, code, covers */
+  --border-radius-md: 12px; /* nested panels, menus, toasts */
+  --border-radius-lg: 16px; /* cards and dialogs */
+  --border-radius-pill: 999px; /* chips, badges, switches */
 
-  /* Shadows */
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+  /* ---- Elevation: only for things that float ---- */
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --elev-card: none;
+  --elev-modal: var(--shadow-lg); /* dialogs, menus, bars over the page */
+  --elev-toast: var(--shadow-md);
 
-  /* Touch Targets */
+  /* ---- Layers ---- */
+  --z-sticky: 10; /* bars inside the scrolling page */
+  --z-header: 20;
+  --z-toast: 25; /* above page and header, below a menu the user opened */
+  --z-menu: 30;
+  --z-skip: 100; /* skip link */
+
+  /* ---- Motion ---- */
+  --motion-base: 0.2s; /* every open, close, move and colour change */
+  --ease-out: ease-out;
+
+  /* ---- Layout ---- */
   --touch-target-min: 44px;
+  --header-h: 64px;
+  --page-max: 1200px;
 }
 
 /* Global Resets */
@@ -76,18 +122,19 @@ body,
 
 body {
   font-family: var(--font-sans);
+  font-size: var(--fs-lg);
   font-weight: var(--font-weight-normal);
   background-color: var(--color-bg-dark);
   color: var(--color-text-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
-  touch-action: pan-y; /* Allow vertical scroll, horizontal handled by swipe */
+  touch-action: pan-y pinch-zoom; /* vertical scroll and zoom; horizontal is handled by swipe */
 }
 
 /* Focus Visible (Accessibility) */
 *:focus-visible {
-  outline: 2px solid var(--focus-ring, #8ab8f0); /* light blue: #0066cc has only 2.8:1 on the dark surfaces */
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -99,7 +146,7 @@ button {
   background: none;
   min-height: var(--touch-target-min);
   min-width: var(--touch-target-min);
-  transition: opacity 0.2s ease;
+  transition: opacity var(--motion-base) var(--ease-out);
 }
 
 button:disabled {
@@ -108,8 +155,15 @@ button:disabled {
 button:disabled:not([aria-busy="true"]) {
   color: var(--color-disabled-fg);
 }
+/* Focusable while its action runs (utils/busy.ts). :where() lets the keys and rows that have their own look for it keep it. */
+button:where([aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+button:where([aria-disabled="true"]:not([aria-busy="true"])) {
+  color: var(--color-disabled-fg);
+}
 
-button:active:not(:disabled) {
+button:active:not(:disabled, [aria-disabled="true"]) {
   opacity: 0.7;
 }
 

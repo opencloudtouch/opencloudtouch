@@ -99,6 +99,8 @@ async function loadFromSpeaker(page: Page) {
     (r) => r.url().endsWith(`/api/presets/${deviceId}/sync`) && r.request().method() === "POST"
   );
   await page.locator(".rp-sync").click();
+  // stored presets are replaced only after a yes
+  await page.getByTestId("confirm-dialog-confirm").click();
   expect((await sync).status(), "POST sync answers 200").toBe(200);
 }
 

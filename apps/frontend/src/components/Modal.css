@@ -23,7 +23,7 @@ body.dlg-scroll-lock .app-main {
   display: none;
 }
 .dlg::backdrop {
-  background: rgba(0, 0, 0, 0.72);
+  background: var(--overlay-backdrop);
 }
 .dlg-overlay {
   position: absolute;
@@ -49,8 +49,11 @@ body.dlg-scroll-lock .app-main {
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius-lg);
   box-shadow: var(--elev-modal);
-  animation: dlg-in var(--motion-slow) ease-out; /* transform only: text never sits on a half-transparent layer */
+  animation: dlg-in var(--motion-base) var(--ease-out); /* transform only: text never sits on a half-transparent layer */
 }
+.dlg-panel:focus {
+  outline: none;
+} /* only focused by script, when a dialog opened from it closes and its button is gone */
 @keyframes dlg-in {
   from {
     transform: translateY(12px);
@@ -65,15 +68,16 @@ body.dlg-scroll-lock .app-main {
 .dlg--md .dlg-panel {
   max-width: 560px;
 }
-.dlg--lg .dlg-panel {
+/* child selectors: a small dialog opened inside the large one keeps its own size */
+.dlg--lg > .dlg-overlay > .dlg-panel {
   max-width: 720px;
   height: min(760px, 100%);
 }
 @media (max-width: 600px) {
-  .dlg--lg .dlg-overlay {
+  .dlg--lg > .dlg-overlay {
     padding: 0;
   }
-  .dlg--lg .dlg-panel {
+  .dlg--lg > .dlg-overlay > .dlg-panel {
     max-width: none;
     height: 100%;
     border: 0;
@@ -161,11 +165,25 @@ body.dlg-scroll-lock .app-main {
   padding: 0 20px 20px;
 }
 .dlg-actions > .btn {
-  flex: 1 1 140px;
+  flex: 1 1 auto; /* from the width of the label: a long one wraps the row before it leaves its button */
+  min-width: min(140px, 100%);
+  overflow-wrap: anywhere;
 }
 @media (min-width: 601px) {
   .dlg-actions > .btn {
-    flex: 0 1 auto;
+    flex-grow: 0;
+    min-width: var(--touch-target-min);
+  }
+}
+
+/* low screens (a phone on its side, high zoom): head, text and buttons scroll together, else a strip of the text is left */
+@media (max-height: 520px) {
+  .dlg:not(.dlg--lg) > .dlg-overlay > .dlg-panel {
+    overflow-y: auto;
+  }
+  .dlg:not(.dlg--lg) > .dlg-overlay > .dlg-panel > .dlg-body {
+    flex: none;
+    overflow: visible;
   }
 }
 

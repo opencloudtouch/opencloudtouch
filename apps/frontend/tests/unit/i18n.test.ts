@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 import {
+  i18next,
   detectLocale,
   changeLanguage,
   SUPPORTED_LOCALES,
@@ -115,108 +116,58 @@ describe("changeLanguage", () => {
   });
 });
 
+const LOCALES: Record<string, object> = {
+  en,
+  de,
+  fr,
+  it: itLocale,
+  es,
+  nl,
+  "pt-BR": ptBR,
+  ja,
+  pl,
+  sv,
+};
+
+const PLURAL_FORM = /_(zero|one|two|few|many|other)$/;
+
+/** Every text of a locale as [key, text]. */
+function textsOf(obj: object, prefix = ""): [string, string][] {
+  return Object.entries(obj).flatMap(([key, value]) =>
+    value !== null && typeof value === "object"
+      ? textsOf(value as object, `${prefix}${key}.`)
+      : [[`${prefix}${key}`, String(value)] as [string, string]]
+  );
+}
+
 describe("Translation key parity", () => {
-  function flattenKeys(obj: object, prefix = ""): string[] {
-    return Object.entries(obj).flatMap(([key, value]) => {
-      const fullKey = prefix ? `${prefix}.${key}` : key;
-      if (value !== null && typeof value === "object" && !Array.isArray(value)) {
-        return flattenKeys(value as object, fullKey);
-      }
-      return [fullKey];
-    });
-  }
+  /** Keys without their plural form: which forms exist depends on the language. */
+  const keysOf = (locale: object) =>
+    new Set(textsOf(locale).map(([key]) => key.replace(PLURAL_FORM, "")));
+  const expected = keysOf(en);
 
-  const enKeys = () => flattenKeys(en);
-
-  it("de.json has all keys from en.json", () => {
-    const deKeys = new Set(flattenKeys(de));
-    expect(enKeys().filter((k) => !deKeys.has(k))).toEqual([]);
+  it.each(Object.keys(LOCALES))("%s.json has the keys of en.json, no more and no less", (name) => {
+    const keys = keysOf(LOCALES[name]!);
+    expect([...expected].filter((k) => !keys.has(k))).toEqual([]);
+    expect([...keys].filter((k) => !expected.has(k))).toEqual([]);
   });
 
-  it("en.json has all keys from de.json", () => {
-    const enSet = new Set(enKeys());
-    expect(flattenKeys(de).filter((k) => !enSet.has(k))).toEqual([]);
-  });
+  it.each(Object.keys(LOCALES))(
+    "%s.json has every plural form its counts need (UA-056)",
+    (name) => {
+      const rules = new Intl.PluralRules(name);
+      // Counts this app can show; "many" of the Romance languages starts at a million
+      const needed = new Set([1, 2, 5, 11, 22, 100].map((n) => rules.select(n)));
+      const keys = new Set(textsOf(LOCALES[name]!).map(([key]) => key));
+      const plural = [...keys].filter((key) => PLURAL_FORM.test(key));
+      expect(plural.length).toBeGreaterThan(0);
+      const missing = new Set<string>();
+      for (const base of new Set(plural.map((key) => key.replace(PLURAL_FORM, ""))))
+        for (const form of needed) if (!keys.has(`${base}_${form}`)) missing.add(`${base}_${form}`);
+      expect([...missing]).toEqual([]);
+    }
+  );
 
-  it("fr.json has all keys from en.json", () => {
-    const frKeys = new Set(flattenKeys(fr));
-    expect(enKeys().filter((k) => !frKeys.has(k))).toEqual([]);
-  });
-
-  it("en.json has all keys from fr.json", () => {
-    const enSet = new Set(enKeys());
-    expect(flattenKeys(fr).filter((k) => !enSet.has(k))).toEqual([]);
-  });
-
-  it("it.json has all keys from en.json", () => {
-    const itKeys = new Set(flattenKeys(itLocale));
-    expect(enKeys().filter((k) => !itKeys.has(k))).toEqual([]);
-  });
-
-  it("en.json has all keys from it.json", () => {
-    const enSet = new Set(enKeys());
-    expect(flattenKeys(itLocale).filter((k) => !enSet.has(k))).toEqual([]);
-  });
-
-  it("es.json has all keys from en.json", () => {
-    const esKeys = new Set(flattenKeys(es));
-    expect(enKeys().filter((k) => !esKeys.has(k))).toEqual([]);
-  });
-
-  it("en.json has all keys from es.json", () => {
-    const enSet = new Set(enKeys());
-    expect(flattenKeys(es).filter((k) => !enSet.has(k))).toEqual([]);
-  });
-
-  it("nl.json has all keys from en.json", () => {
-    const nlKeys = new Set(flattenKeys(nl));
-    expect(enKeys().filter((k) => !nlKeys.has(k))).toEqual([]);
-  });
-
-  it("en.json has all keys from nl.json", () => {
-    const enSet = new Set(enKeys());
-    expect(flattenKeys(nl).filter((k) => !enSet.has(k))).toEqual([]);
-  });
-
-  it("pt-BR.json has all keys from en.json", () => {
-    const ptKeys = new Set(flattenKeys(ptBR));
-    expect(enKeys().filter((k) => !ptKeys.has(k))).toEqual([]);
-  });
-
-  it("en.json has all keys from pt-BR.json", () => {
-    const enSet = new Set(enKeys());
-    expect(flattenKeys(ptBR).filter((k) => !enSet.has(k))).toEqual([]);
-  });
-
-  it("ja.json has all keys from en.json", () => {
-    const jaKeys = new Set(flattenKeys(ja));
-    expect(enKeys().filter((k) => !jaKeys.has(k))).toEqual([]);
-  });
-
-  it("en.json has all keys from ja.json", () => {
-    const enSet = new Set(enKeys());
-    expect(flattenKeys(ja).filter((k) => !enSet.has(k))).toEqual([]);
-  });
-
-  it("pl.json has all keys from en.json", () => {
-    const plKeys = new Set(flattenKeys(pl));
-    expect(enKeys().filter((k) => !plKeys.has(k))).toEqual([]);
-  });
-
-  it("en.json has all keys from pl.json", () => {
-    const enSet = new Set(enKeys());
-    expect(flattenKeys(pl).filter((k) => !enSet.has(k))).toEqual([]);
-  });
-
-  it("sv.json has all keys from en.json", () => {
-    const svKeys = new Set(flattenKeys(sv));
-    expect(enKeys().filter((k) => !svKeys.has(k))).toEqual([]);
-  });
-
-  it("en.json has all keys from sv.json", () => {
-    const enSet = new Set(enKeys());
-    expect(flattenKeys(sv).filter((k) => !enSet.has(k))).toEqual([]);
-  });
   it("all locales have identical keys and placeholders for the dlna namespaces", () => {
     const prefixes = [
       "dlna.",
@@ -235,6 +186,7 @@ describe("Translation key parity", () => {
     const signature = (locale: object) =>
       entries(locale)
         .filter(([key]) => prefixes.some((p) => key.startsWith(p)))
+        .filter(([key]) => !/_(few|many)$/.test(key)) // plural forms only some languages have
         .map(([key, value]) => `${key}:${(value.match(/{{\w+}}/g) ?? []).sort().join(",")}`)
         .sort();
     const expected = signature(en);
@@ -381,7 +333,7 @@ describe("i18n key ↔ code usage", () => {
 
   // i18next plural suffixes — code calls t("key", {count}) and i18next
   // resolves to key_zero / key_one / key_other automatically
-  const PLURAL_SUFFIXES = ["_zero", "_one", "_other"] as const;
+  const PLURAL_SUFFIXES = ["_zero", "_one", "_few", "_many", "_other"] as const;
 
   function flattenKeys(obj: object, prefix = ""): string[] {
     return Object.entries(obj).flatMap(([key, value]) => {
@@ -503,5 +455,101 @@ describe("i18n key ↔ code usage", () => {
   it("source scan finds a reasonable number of keys (sanity check)", () => {
     expect(codeKeys.size).toBeGreaterThan(50);
     expect(allEnKeys.length).toBeGreaterThan(100);
+  });
+});
+
+describe("tone and wording", () => {
+  const all = Object.entries(LOCALES).flatMap(([name, locale]) =>
+    textsOf(locale).map(([key, text]) => ({ name, key, text }))
+  );
+
+  it("has no exclamation marks (UA-060)", () => {
+    expect(all.filter(({ text }) => /[!！¡]/.test(text)).map((t) => `${t.name} ${t.key}`)).toEqual(
+      []
+    );
+  });
+
+  it("does not write NOT and the like in capitals (UA-060)", () => {
+    const shouted =
+      /(?<!\p{L})(?:NOT|CANNOT|REQUIRED|NICHT|ZWINGEND|PAS|OBLIGATOIRE|NON|OBBLIGATORIO|NO|REQUIERE|NIET|VERPLICHT|NÃO|OBRIGATÓRIO|NIE|WYMAGANA|INTE|KRÄVS)(?!\p{L})/u;
+    expect(all.filter(({ text }) => shouted.test(text)).map((t) => `${t.name} ${t.key}`)).toEqual(
+      []
+    );
+  });
+
+  it("shows Polish text for every count (UA-056)", async () => {
+    await i18next.changeLanguage("pl");
+    const counts = (key: string) => [1, 2, 5, 22].map((count) => i18next.t(key, { count }));
+    expect(counts("settings.discovery.devicesFound")).toEqual([
+      "Znaleziono 1 nowe urządzenie",
+      "Znaleziono 2 nowe urządzenia",
+      "Znaleziono 5 nowych urządzeń",
+      "Znaleziono 22 nowe urządzenia",
+    ]);
+    expect(counts("multiroom.selectedCount")).toEqual([
+      "Wybrano 1 urządzenie",
+      "Wybrano 2 urządzenia",
+      "Wybrano 5 urządzeń",
+      "Wybrano 22 urządzenia",
+    ]);
+    await i18next.changeLanguage("en");
+  });
+
+  it("has no text of several words that is still English (UA-057)", () => {
+    // Names, file names, input that is typed as shown, and words that are the same in the language
+    const SAME: Record<string, string[] | "all"> = {
+      "player.source.tv": "all",
+      "player.source.amazon": "all",
+      "setup.wizard.step3.tabTerminal": "all",
+      "setup.wizard.step3.tabPuTTY": "all",
+      "setup.wizard.step3.puttyStep1": "all",
+      "setup.wizard.step8.groupSources": "all",
+      "setup.wizard.step8.groupHosts": "all",
+      "setup.wizard.step8.groupSystemConfig": "all",
+      "restore.step_labels.hosts": "all",
+      "restore.step_labels.ntp": "all",
+      "about.supportersTitle": "all",
+      "about.licenseApache": "all",
+      "setup.wizard.step2.adapterUsba": "all",
+      "setup.wizard.step2.adapterUsbc": "all",
+      "setup.wizard.step2.adapterSearchUsba": "all",
+      "setup.wizard.step2.adapterSearchUsbc": "all",
+      "setup.wizard.step2.macStep6": ["de"],
+      "multiroom.inZone": ["de", "nl"],
+      "stereo.dlg.nameLabel": ["de"],
+      "stereo.pairBadge": ["nl", "sv"],
+      "setup.wizard.step5.urlLabel": ["de", "nl"],
+      "setup.wizard.step5.configTitle": ["de", "nl"],
+      "setup.wizard.step6.ipLabel": ["de", "nl"],
+      "setup.wizard.step5.bmxLabel": ["sv"],
+    };
+    const english = new Map(textsOf(en));
+    const words = (text: string) => text.replace(/\{\{.*?\}\}/g, "").match(/[A-Za-z']{2,}/g) ?? [];
+    const left = all.filter(({ name, key, text }) => {
+      if (name === "en" || words(text).length < 2) return false;
+      if (text.toLowerCase() !== english.get(key)?.toLowerCase()) return false;
+      const same = SAME[key];
+      return !(same === "all" || same?.includes(name));
+    });
+    expect(left.map((t) => `${t.name} ${t.key}: ${t.text}`)).toEqual([]);
+  });
+
+  it("writes English labels in sentence case (UA-166)", () => {
+    const NAMES = new Set(
+      (
+        "OpenCloudTouch OCT SoundTouch Bose Corporation TuneIn RadioBrowser Bluetooth AirPlay Spotify Amazon Music " +
+        "GitHub Alexa Docker Apache License PuTTY Linux Windows Terminal Explorer Disk Utility Micro-USB Wi-Fi " +
+        "Diffie-Hellman Kex Cipher Auth Host Name Port Connection Enter Password Format Update Persistent RootFS " +
+        "SystemConfigurationDB Settings Info Diagnostics Presets Preset Play Austria Jazz Radio Paradise November Deutsch"
+      ).split(" ")
+    );
+    // Only labels: a text without a sentence end. A capital after an opening mark starts a new part.
+    const wrong = textsOf(en).filter(([, text]) => {
+      if (/[.?…:]$/.test(text) || text.length > 60) return false;
+      const inner =
+        text.replace(/\{\{.*?\}\}/g, "").match(/(?<=[a-z0-9&),] )[A-Z][a-z][\w-]*/g) ?? [];
+      return inner.some((word) => !NAMES.has(word));
+    });
+    expect(wrong.map(([key, text]) => `${key}: ${text}`)).toEqual([]);
   });
 });

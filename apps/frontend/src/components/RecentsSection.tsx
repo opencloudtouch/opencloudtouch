@@ -1,9 +1,19 @@
-import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactElement,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { getRecents, type RecentItem } from "../api/devices";
 import { formatPlayedAt } from "../utils/formatPlayedAt";
 import { SlotPicker, type RadioStation } from "./RadioSearch";
 import { Icon } from "./Icon";
+import LoadError from "./LoadError";
+import Loading from "./Loading";
 import "./PresetRow.css";
 import "./RecentsSection.css";
 
@@ -101,6 +111,20 @@ export default function RecentsSection({
     }
   };
 
+  // "Show more" hands the focus to the first new row: the button moves down or goes away
+  const listRef = useRef<HTMLUListElement>(null);
+  const focusRowRef = useRef<number | null>(null);
+  const showMore = () => {
+    focusRowRef.current = shownCount;
+    setShownCount((n) => n + PAGE);
+  };
+  useLayoutEffect(() => {
+    if (focusRowRef.current === null) return;
+    const row = listRef.current?.children[focusRowRef.current];
+    focusRowRef.current = null;
+    row?.querySelector<HTMLElement>(".pr-main")?.focus();
+  }, [shownCount]);
+
   const shown = recents?.slice(0, shownCount) ?? [];
   // The newest entry with the playing source and name is the one that plays
   const playingId =
@@ -122,29 +146,15 @@ export default function RecentsSection({
       </div>
 
       {failed && (
-        <>
-          <div className="wz-status wz-status--error" role="alert">
-            <span className="wz-icon" aria-hidden="true">
-              {Icon.CircleX(20)}
-            </span>
-            <div className="wz-status-body">
-              <span className="wz-status-title">{t("device.recentsLoadFailed")}</span>
-              <span className="wz-status-text">{t("device.recentsLoadFailedText")}</span>
-            </div>
-          </div>
-          <button type="button" className="btn btn-outline rc-btn" onClick={() => void load()}>
-            <span aria-hidden="true">{Icon.RefreshCw(18)}</span>
-            {t("common.retry")}
-          </button>
-        </>
+        <LoadError
+          variant="inline"
+          title={t("device.recentsLoadFailed")}
+          message={t("device.recentsLoadFailedText")}
+          onRetry={() => void load()}
+        />
       )}
 
-      {!failed && recents === null && (
-        <output className="rp-loading">
-          <span className="spinner-small rp-loading-spinner" aria-hidden="true" />
-          {t("common.loading")}
-        </output>
-      )}
+      {!failed && recents === null && <Loading label={t("common.loading")} />}
 
       {!failed && recents?.length === 0 && (
         <div className="rc-empty">
@@ -156,7 +166,7 @@ export default function RecentsSection({
 
       {!failed && shown.length > 0 && (
         <>
-          <ul className="rc-list" aria-label={title}>
+          <ul ref={listRef} className="rc-list" aria-label={title}>
             {shown.map((r) => (
               <li key={r.id}>
                 <RecentRow
@@ -175,7 +185,7 @@ export default function RecentsSection({
             <button
               type="button"
               className="btn btn-outline rc-btn rc-btn--wide"
-              onClick={() => setShownCount((n) => n + PAGE)}
+              onClick={showMore}
             >
               {t("device.recentsMore")}
             </button>
@@ -221,6 +231,7 @@ function RecentRow({
 }>) {
   const { t } = useTranslation();
   const [failedLogo, setFailedLogo] = useState<string | null>(null);
+  const factId = useId();
   const { name, image_url: logo } = recent;
   const source = sourceOf(recent);
   const sourceWord = t(source.label);
@@ -245,8 +256,10 @@ function RecentRow({
             <span aria-hidden="true">·</span>
           </>
         )}
-        <span className="rc-src">{source.icon(14)}</span>
-        <span>{playing ? sourceWord : `${sourceWord} · ${time}`}</span>
+        <span className="rc-fact">
+          <span className="rc-src">{source.icon(14)}</span>
+          <span>{playing ? sourceWord : `${sourceWord} · ${time}`}</span>
+        </span>
       </>
     );
   }
@@ -263,6 +276,7 @@ function RecentRow({
         aria-disabled={disabled || starting || undefined}
         aria-busy={starting || undefined}
         aria-label={t("browse.playLabel", { title: name })}
+        aria-describedby={factId}
         title={name}
       >
         <span className="pb-logo rc-cov" aria-hidden="true">
@@ -274,7 +288,9 @@ function RecentRow({
         </span>
         <span className="pr-txt">
           <span className="pr-name">{name}</span>
-          <span className="pr-state">{fact}</span>
+          <span className="pr-state" id={factId}>
+            {fact}
+          </span>
         </span>
       </button>
       {onSave && (

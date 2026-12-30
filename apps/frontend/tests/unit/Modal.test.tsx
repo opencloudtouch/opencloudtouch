@@ -51,3 +51,90 @@ describe("Modal", () => {
     expect(outer).not.toHaveBeenCalled();
   });
 });
+
+describe("focus after closing (UA-012)", () => {
+  const dialog = (open: boolean) => (
+    <Modal open={open} onClose={vi.fn()} labelledBy="f-title">
+      <h2 id="f-title">Title</h2>
+      <button data-autofocus>inside</button>
+    </Modal>
+  );
+  const page = (open: boolean, disabled = false) => (
+    <main id="main-content" tabIndex={-1}>
+      <button disabled={disabled}>opener</button>
+      {dialog(open)}
+    </main>
+  );
+
+  it("goes back to the opener", () => {
+    const { rerender } = render(page(false));
+    screen.getByRole("button", { name: "opener" }).focus();
+    rerender(page(true));
+    expect(screen.getByRole("button", { name: "inside" })).toHaveFocus();
+    rerender(page(false));
+    expect(screen.getByRole("button", { name: "opener" })).toHaveFocus();
+  });
+
+  it("goes back to a clicked opener that Safari gave no focus", () => {
+    const { rerender } = render(page(false));
+    screen.getByRole("button", { name: "opener" }).click(); // like Safari: no focus with it
+    expect(document.body).toHaveFocus();
+    rerender(page(true));
+    rerender(page(false));
+    expect(screen.getByRole("button", { name: "opener" })).toHaveFocus();
+  });
+
+  it("goes back to the focused control, not to one that was clicked before", () => {
+    const { rerender } = render(
+      <>
+        <button>earlier</button>
+        {page(false)}
+      </>
+    );
+    screen.getByRole("button", { name: "earlier" }).click();
+    screen.getByRole("button", { name: "opener" }).focus();
+    rerender(
+      <>
+        <button>earlier</button>
+        {page(true)}
+      </>
+    );
+    rerender(
+      <>
+        <button>earlier</button>
+        {page(false)}
+      </>
+    );
+    expect(screen.getByRole("button", { name: "opener" })).toHaveFocus();
+  });
+
+  it("goes to the page when the opener was disabled in the meantime", () => {
+    const { rerender } = render(page(false));
+    screen.getByRole("button", { name: "opener" }).focus();
+    rerender(page(true));
+    rerender(page(false, true));
+    expect(screen.getByRole("main")).toHaveFocus();
+  });
+
+  it("goes to the page when nothing was focused before", () => {
+    const { rerender } = render(page(true));
+    rerender(page(false));
+    expect(screen.getByRole("main")).toHaveFocus();
+  });
+
+  it("stays in the outer dialog when the opener inside it is gone", () => {
+    const nested = (open: boolean) => (
+      <main id="main-content" tabIndex={-1}>
+        <Modal open onClose={vi.fn()} labelledBy="o-title">
+          <h2 id="o-title">Outer</h2>
+          <button disabled={!open}>delete</button>
+          {dialog(open)}
+        </Modal>
+      </main>
+    );
+    const { rerender } = render(nested(true));
+    rerender(nested(false));
+    const panel = screen.getByRole("dialog", { name: "Outer" }).querySelector(".dlg-panel");
+    expect(panel).toHaveFocus();
+  });
+});

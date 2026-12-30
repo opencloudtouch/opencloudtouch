@@ -1,16 +1,30 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { useEnableNativeServer, useNativeServers, useSearchSettings } from "../../hooks/useDlna";
 import { isApiErrorInstance } from "../../api/types";
+import { busyProps } from "../../utils/busy";
+import { setupPath } from "../../utils/setupPath";
 import DeviceOfflineBanner from "../DeviceOfflineBanner";
+import EmptyNotice from "../EmptyNotice";
 import { Icon } from "../Icon";
+import Loading from "../Loading";
+import LoadError from "../LoadError";
 import DlnaRemoveDialog from "./DlnaRemoveDialog";
 import "./DlnaServerList.css";
 
 interface Props {
   deviceId: string;
   onOpenServer: (serverId: string, name: string) => void;
+  /** The server the user just came back from: its button takes the focus. */
+  focusServerId?: string;
+  /** Called when a link leads out of the dialog. */
+  onLeave?: () => void;
 }
+
+// Stable, so it runs once when the button mounts, not on every render.
+const focusOnMount = (el: HTMLButtonElement | null) => el?.focus();
 
 const STATE_KEY = {
   ready: "ready",
@@ -27,68 +41,88 @@ const TAG = {
   pending: { tone: "warning", icon: Icon.Clock },
 } as const;
 
-/** Media servers of one speaker with their live state, enable and remove. */
-export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Props>) {
+/** Servers the user hid in the settings stay out of the list (ids differ in letter case). */
+function useHiddenServerIds(): Set<string> {
+  const { data = [] } = useSearchSettings();
+  return new Set(data.filter((s) => s.hidden).map((s) => s.server_id.toLowerCase()));
+}
+
+/** No list at all: the speaker is offline, or the reading failed. */
+function ServersError({ error, onRetry }: Readonly<{ error: Error; onRetry: () => void }>) {
   const { t } = useTranslation();
+  if (isApiErrorInstance(error) && error.code === "device_unreachable") {
+    return <DeviceOfflineBanner />;
+  }
+  return <LoadError variant="inline" message={t("dlna.servers.loadError")} onRetry={onRetry} />;
+}
+
+type ServersQuery = Pick<ReturnType<typeof useNativeServers>, "data" | "dataUpdatedAt">;
+
+/**
+ * The last full list shows at once; a newer quick list refreshes its known servers. Without a full
+ * list the quick list shows until the search answers; an empty one waits.
+ */
+function newestList(full: ServersQuery, quick: ServersQuery) {
+  if (!full.data) return quick.data?.servers.length ? quick.data : undefined;
+  if (!quick.data || quick.dataUpdatedAt <= full.dataUpdatedAt) return full.data;
+  const known = quick.data.servers;
+  const others = full.data.servers.filter((s) => !known.some((q) => q.server_id === s.server_id));
+  return { ...quick.data, servers: [...known, ...others] };
+}
+
+/** Media servers of one speaker with their live state, enable and remove. */
+export default function DlnaServerList({
+  deviceId,
+  onOpenServer,
+  focusServerId,
+  onLeave,
+}: Readonly<Props>) {
+  const { t } = useTranslation();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
   const quick = useNativeServers(deviceId, false);
   // Both read the speaker first: in parallel the quick list answers several times slower.
   const native = useNativeServers(deviceId, true, !quick.isFetching);
   const enable = useEnableNativeServer(deviceId);
-  // Servers the user hid in the settings stay out of this list (ids differ in letter case).
-  const hiddenIds = new Set(
-    (useSearchSettings().data ?? []).filter((s) => s.hidden).map((s) => s.server_id.toLowerCase())
-  );
+  const hiddenIds = useHiddenServerIds();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
 
-  // The last full list shows at once; a newer quick list refreshes its known servers. Without a
-  // full list the quick list shows until the search answers; an empty one waits.
-  const quickData = quick.data?.servers.length ? quick.data : undefined;
-  const data =
-    native.data && quick.data && quick.dataUpdatedAt > native.dataUpdatedAt
-      ? {
-          ...quick.data,
-          servers: [
-            ...quick.data.servers,
-            ...native.data.servers.filter(
-              (s) => !quick.data.servers.some((q) => q.server_id === s.server_id)
-            ),
-          ],
-        }
-      : (native.data ?? quickData);
+  const data = newestList(native, quick);
+  const migrationReason = data?.migration_failed ? data.migration_reason : null;
+  useEffect(() => {
+    if (migrationReason) console.error("Media servers cannot be set up:", migrationReason);
+  }, [migrationReason]);
+  // The removed server's row goes away with the button the dialog gave the focus back to.
+  const [removals, setRemovals] = useState(0);
+  useEffect(() => {
+    if (removals > 0) rootRef.current?.focus({ preventScroll: true });
+  }, [removals]);
+  const { refetch } = native;
+  // The pressed button goes away with the new search, so the list takes the focus.
+  const rescan = useCallback(() => {
+    rootRef.current?.focus({ preventScroll: true });
+    void refetch();
+  }, [refetch]);
   if (!data && (native.isPending || quick.isPending)) {
     return (
-      <output aria-busy="true" className="dsl-loading">
-        <span className="spinner-small" aria-hidden="true" /> {t("dlna.servers.loading")}
-      </output>
-    );
-  }
-  if (!data && native.error) {
-    if (isApiErrorInstance(native.error) && native.error.code === "device_unreachable") {
-      return <DeviceOfflineBanner />;
-    }
-    return (
-      <div className="wz-status wz-status--error" role="alert">
-        <span className="wz-icon" aria-hidden="true">
-          {Icon.CircleX(22)}
-        </span>
-        <div className="wz-status-body">
-          <span className="wz-status-title">{t("dlna.servers.loadError")}</span>
-        </div>
-        <button type="button" className="btn btn-secondary" onClick={() => void native.refetch()}>
-          {t("dlna.servers.retry")}
-        </button>
+      <div className="dsl-loading">
+        <Loading label={t("dlna.servers.loading")} />
       </div>
     );
   }
+  if (!data && native.error) {
+    return <ServersError error={native.error} onRetry={() => void native.refetch()} />;
+  }
 
-  const {
-    servers: listed = [],
-    migration_failed = false,
-    migration_reason = null,
-    speaker_has_account = null,
-  } = data ?? {};
+  const { servers: listed = [], migration_failed = false, speaker_has_account = null } = data ?? {};
   // Live from the speaker: without an OCT account it refuses every set-up (error 1022).
   const noAccount = speaker_has_account === false;
   // Set-up servers first, otherwise in the backend's order (sort is stable).
@@ -103,29 +137,53 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
   const hiddenNote = hiddenCount > 0 && (
     <p className="dsl-hidden ui-small">
       {t("dlna.servers.hidden", { count: hiddenCount })}{" "}
-      <a href="/settings#st-dlna-title">{t("dlna.servers.hiddenManage")}</a>
+      <Link className="ui-link" to="/settings#st-dlna-title" onClick={onLeave}>
+        {t("dlna.servers.hiddenManage")}
+      </Link>
     </p>
   );
   if (servers.length === 0 && hiddenCount === 0) {
     return (
-      <div className="dsl-empty">
-        <p className="wz-status-title">{t("dlna.servers.empty")}</p>
-        <p className="ui-small">{t("dlna.servers.emptyText")}</p>
-        <button type="button" className="btn btn-secondary" onClick={() => void native.refetch()}>
-          {t("dlna.servers.rescan")}
-        </button>
+      <div ref={rootRef} className="dsl" tabIndex={-1}>
+        <div className="dsl-empty">
+          {searching ? (
+            <Loading label={t("dlna.servers.loading")} />
+          ) : (
+            <EmptyNotice
+              plain
+              icon={Icon.Server(32)}
+              text={t("dlna.servers.empty")}
+              action={
+                <>
+                  <p className="ui-small">{t("dlna.servers.emptyText")}</p>
+                  <button type="button" className="btn btn-outline" onClick={rescan}>
+                    {t("dlna.servers.rescan")}
+                  </button>
+                </>
+              }
+            />
+          )}
+        </div>
       </div>
     );
   }
 
   const hosts = servers.flatMap((s) => (s.host ? [s.host] : []));
   const sharedHost = new Set(hosts).size < hosts.length;
+  let lockedBy: string | undefined;
+  if (noAccount) lockedBy = "dsl-no-account";
+  else if (migration_failed) lockedBy = "dsl-migration-failed";
 
   const doEnable = async (id: string, name: string) => {
     setBusyId(id);
     setMessage(null);
     try {
       const result = await enable.mutateAsync(id);
+      // Ready to use: go on where the user wanted to go, unless the list was left meanwhile.
+      if (result.state === "ready" && result.discovered) {
+        if (mountedRef.current) onOpenServer(id, name);
+        return;
+      }
       const ok = result.state !== "unavailable";
       setMessage({
         text: t(ok ? "dlna.servers.enabled" : "dlna.servers.enableUnavailable", { name }),
@@ -143,30 +201,33 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
   };
 
   return (
-    <div className="dsl">
+    <div ref={rootRef} className="dsl" tabIndex={-1}>
       {migration_failed && (
-        <div className="wz-status wz-status--error" role="alert">
+        <div className="wz-status wz-status--error" role="alert" id="dsl-migration-failed">
           <span className="wz-icon" aria-hidden="true">
             {Icon.CircleX(22)}
           </span>
           <div className="wz-status-body">
             <span className="wz-status-title">{t("dlna.servers.migrationFailedTitle")}</span>
-            <span className="wz-status-text">
-              {t("dlna.servers.migrationFailedText", { reason: migration_reason ?? "" })}
-            </span>
+            <span className="wz-status-text">{t("dlna.servers.migrationFailedText")}</span>
           </div>
         </div>
       )}
       {noAccount && (
-        <output className="wz-status wz-status--warning" id="dsl-no-account">
+        <div className="wz-status wz-status--warning">
           <span className="wz-icon" aria-hidden="true">
             {Icon.Alert(22)}
           </span>
           <div className="wz-status-body">
-            <span className="wz-status-title">{t("dlna.servers.noAccountTitle")}</span>
-            <span className="wz-status-text">{t("dlna.servers.noAccountText")}</span>
+            <output className="wz-status-body" id="dsl-no-account">
+              <span className="wz-status-title">{t("dlna.servers.noAccountTitle")}</span>
+              <span className="wz-status-text">{t("dlna.servers.noAccountText")}</span>
+            </output>
+            <Link className="ui-link dsl-setup" to={setupPath(deviceId)} onClick={onLeave}>
+              {t("browse.startSetup")}
+            </Link>
           </div>
-        </output>
+        </div>
       )}
       <ul className="dsl-list">
         {servers.map((s) => {
@@ -209,26 +270,43 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
               {!pending && state === "unavailable" && (
                 <p className="dsl-hint ui-small">{t("dlna.servers.unavailableHint")}</p>
               )}
+              {busyId === s.server_id && (
+                <p className="dsl-hint ui-small">{t("dlna.servers.enablingHint")}</p>
+              )}
               <div className="dsl-acts">
                 {/* pending: stored for the household, setting it up here makes it live now. */}
                 {(state === "not_enabled" || state === "pending") && (
                   <button
                     type="button"
-                    className="btn btn-primary"
-                    disabled={migration_failed || noAccount || busyId === s.server_id}
-                    aria-describedby={noAccount ? "dsl-no-account" : undefined}
-                    aria-busy={busyId === s.server_id}
-                    aria-label={t("dlna.servers.enableLabel", { name: s.name })}
-                    onClick={() => void doEnable(s.server_id, s.name)}
+                    className="btn btn-outline"
+                    disabled={migration_failed || noAccount || (!!busyId && busyId !== s.server_id)}
+                    aria-describedby={lockedBy}
+                    {...busyProps(busyId === s.server_id)}
+                    aria-label={
+                      busyId === s.server_id
+                        ? undefined
+                        : t("dlna.servers.enableLabel", { name: s.name })
+                    }
+                    onClick={() => {
+                      if (busyId !== s.server_id) void doEnable(s.server_id, s.name);
+                    }}
                   >
-                    {t("dlna.servers.enable")}
+                    {busyId === s.server_id ? (
+                      <>
+                        <span className="spinner-small" aria-hidden="true" />
+                        {t("dlna.servers.enabling")}
+                      </>
+                    ) : (
+                      t("dlna.servers.enable")
+                    )}
                   </button>
                 )}
                 {openable && (
                   <button
                     type="button"
-                    className="btn btn-primary"
+                    className="btn btn-outline"
                     aria-label={t("dlna.servers.openLabel", { name: s.name })}
+                    ref={s.server_id === focusServerId ? focusOnMount : undefined}
                     onClick={() => onOpenServer(s.server_id, s.name)}
                   >
                     {t("dlna.servers.open")}
@@ -251,28 +329,26 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
         })}
       </ul>
       {!searching && servers.some((s) => s.state === "unavailable") && (
-        <button
-          type="button"
-          className="btn btn-secondary dsl-rescan"
-          onClick={() => void native.refetch()}
-        >
+        <button type="button" className="btn btn-secondary dsl-rescan" onClick={rescan}>
           {t("dlna.servers.rescan")}
         </button>
       )}
       {searching && (
-        <output aria-live="polite" className="dsl-loading">
-          <span className="spinner-small" aria-hidden="true" /> {t("dlna.servers.searching")}
-        </output>
+        <div className="dsl-loading">
+          <Loading label={t("dlna.servers.searching")} />
+        </div>
       )}
       {searchFailed && (
         <div className="dsl-loading">
-          <span className="ui-small">{t("dlna.servers.searchFailed")}</span>
-          <button type="button" className="btn btn-secondary" onClick={() => void native.refetch()}>
-            {t("dlna.servers.retry")}
-          </button>
+          <LoadError variant="inline" message={t("dlna.servers.searchFailed")} onRetry={rescan} />
         </div>
       )}
       <div aria-live="polite">
+        {busyId && (
+          <span className="visually-hidden">
+            {t("dlna.servers.enabling")} {t("dlna.servers.enablingHint")}
+          </span>
+        )}
         {message && !message.error && <p className="ui-small">{message.text}</p>}
       </div>
       {message?.error && (
@@ -297,14 +373,20 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
           </div>
         </div>
       )}
-      {removing && (
-        <DlnaRemoveDialog
-          deviceId={deviceId}
-          serverId={removing.id}
-          serverName={removing.name}
-          onClose={() => setRemoving(null)}
-        />
-      )}
+      {/* outside the large dialog, whose rules would stretch the small one over a phone */}
+      {removing &&
+        createPortal(
+          <DlnaRemoveDialog
+            deviceId={deviceId}
+            serverId={removing.id}
+            serverName={removing.name}
+            onClose={(removed) => {
+              setRemoving(null);
+              if (removed) setRemovals((n) => n + 1);
+            }}
+          />,
+          document.body
+        )}
     </div>
   );
 }

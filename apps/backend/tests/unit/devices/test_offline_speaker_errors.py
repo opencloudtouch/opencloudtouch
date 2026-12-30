@@ -16,6 +16,7 @@ from opencloudtouch.core.dependencies import (
     get_preset_service,
 )
 from opencloudtouch.core.exceptions import DeviceConnectionError
+from opencloudtouch.core.speaker_lock import SpeakerLock
 from opencloudtouch.main import app
 
 DEV = "AABBCCDDEEFF"
@@ -77,6 +78,7 @@ def offline_speaker():
     ):
         setattr(preset_service, name, AsyncMock(side_effect=OFFLINE))
 
+    app.state.speaker_lock = SpeakerLock()
     app.dependency_overrides[get_device_service] = lambda: device_service
     app.dependency_overrides[get_preset_service] = lambda: preset_service
     app.dependency_overrides[get_device_state_manager] = lambda: AsyncMock()

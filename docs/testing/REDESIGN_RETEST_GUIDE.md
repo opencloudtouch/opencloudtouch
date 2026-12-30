@@ -622,6 +622,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | **Was wurde geändert** | Nach der Wiederherstellung startet OCT den Lautsprecher über den Firmware-Befehl neu. Presets werden über die Schnittstelle des Lautsprechers geleert bzw. zurückgespielt, nicht mehr als Datei geschrieben. Eine Konfiguration aus einer Sicherung wird erst geprüft und dann ohne halbe Zwischenstände geschrieben. |
 | **Altes Verhalten** | Kein Neustart: Die Änderungen wirkten erst beim nächsten Neustart, und die Firmware konnte ihre alten Presets aus dem Speicher wieder zurückschreiben. Die Konfiguration aus einer Sicherung wurde direkt an Ort und Stelle entpackt (halbe Datei = Boot-Schleife möglich). |
 | **Vorher** | Kapitel 2 (Sicherung); das Testgerät ist auf den Test-OCT eingerichtet (z. B. nach T03–T06). |
+| **Geändert durch** | T169 und T170: Der Knopf heißt „Wiederherstellen“ statt „Weiter“; ein Dialog nennt Lautsprecher und Folgen. Erst dessen Bestätigung startet. |
 
 **Schritte (Oberfläche)**
 1. **Setup-Assistent** öffnen, **Wiederherstellungs-Assistent**, **Saubere Wiederherstellung**.
@@ -651,6 +652,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | **Was wurde geändert** | Der Schritt „Warte auf Gerät“ bestätigt die Wiederherstellung erst, wenn der Lautsprecher wirklich neu gestartet ist (kurz offline, dann wieder verbunden) und die Diagnose passt. Jeder Schritt wird gespeichert; die Auswahl des Wiederherstellungs-Assistenten zeigt die **letzte Wiederherstellung** mit Ergebnis. |
 | **Altes Verhalten** | „Gerät ist wieder online“ erschien, sobald das Gerät in der Geräteliste stand, auch ohne Neustart. Nach dem Neuladen der Seite war nicht mehr zu sehen, wie die letzte Wiederherstellung ausging. |
 | **Vorher** | T21 |
+| **Geändert durch** | T170: Bricht die Verbindung ab, steht dort „Ergebnis unbekannt“. Ohne bestätigtes Ergebnis heißt die Zusammenfassung „Ergebnis nicht bestätigt“. |
 
 **Schritte (Oberfläche)**
 1. Im Schritt **Warte auf Gerät** beobachten, ohne etwas zu klicken.
@@ -1262,7 +1264,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 | | |
 |---|---|
-| **Was wurde geändert** | Die geöffnete Liste aller Auswahlfelder (Lautsprecher, Preset und Lautstärke-Anhebung im Wecker, Log-Level in den Einstellungen, Betriebssystem im USB-Assistenten) ist jetzt eine runde Karte wie das Sprachmenü: abgerundete Ecken, 44 px hohe Einträge, der gewählte Eintrag mit blauem Hintergrund und Haken. Das Feld selbst ist unverändert. |
+| **Was wurde geändert** | Die geöffnete Liste aller Auswahlfelder (Lautsprecher, Preset und Lautstärke-Anhebung im Wecker, Log-Level in den Einstellungen, Betriebssystem im USB-Assistenten) ist jetzt eine runde Karte wie das Sprachmenü: abgerundete Ecken, 44 px hohe Einträge, der gewählte Eintrag mit blauem Hintergrund und blauer Kante links, ohne Haken (seit T146). Das Feld selbst ist unverändert. |
 | **Altes Verhalten** | Das Betriebssystem öffnete eine eckige, graue Liste im Stil von Windows. |
 | **Vorher** | Chrome oder Edge ab Version 135 (andere Browser zeigen weiter ihre eigene Liste) und ein Handy. |
 
@@ -1273,7 +1275,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 4. In jeder Liste mit den Pfeiltasten wählen, mit Enter übernehmen, mit Esc schließen.
 
 **Erwartet**
-- Jede Liste ist eine runde, dunkle Karte; der gewählte Eintrag hat einen Haken und einen blauen Hintergrund.
+- Jede Liste ist eine runde, dunkle Karte; der gewählte Eintrag hat einen blauen Hintergrund und eine blaue Kante, keinen Haken.
 - Pfeiltasten, Enter und Esc funktionieren; die Auswahl wird übernommen.
 - Lange Listen (16 Lautsprecher) scrollen innerhalb der Karte und bleiben im Bildschirm.
 - Auf dem Handy bleibt jeder Eintrag gut treffbar.
@@ -1318,6 +1320,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | **Was wurde geändert** | Jeder Wecker hat einen benannten Schalter „Wecker aktiv“ mit einer Zeile, was er gerade bewirkt. „Löschen“ ist rot umrandet. Die Uhrzeit wählst du mit zwei Listen (Stunde, Minute) statt mit der Auswahl des Betriebssystems. Die Dauer-Tasten tragen die Einheit („30 min“). Wochentage und Dauer brechen auf dem Handy sauber um. Ohne Wecker erscheint ein Leerzustand mit „Wecker hinzufügen“. Schlägt das Laden fehl, gibt es „Erneut versuchen“. Der Einleitungstext ist auf eine Zeile gekürzt; die Bedingung „OCT muss laufen“ steht extra. |
 | **Altes Verhalten** | Der Schalter hieß nur „Ein“. „Löschen“ sah aus wie „Bearbeiten“. Die Uhrzeit öffnete die System-Auswahl. Ohne Wecker stand nur ein Satz da. |
 | **Vorher** | Ein Handy (Breite 375 px) und ein Desktop-Browser; ein Lautsprecher mit mindestens einem Preset. |
+| **Geändert durch** | T185: Der Schalter zeigt Spinner und Ergebnis in derselben Karte. |
 
 **Schritte**
 1. Wecker öffnen, ohne Wecker: Leerzustand mit Knopf „Wecker hinzufügen“.
@@ -1442,22 +1445,25 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | **Was wurde geändert** | Reißt die Live-Verbindung zu OCT ab, erscheint oben ein gelber Hinweis „Verbindung zu OCT unterbrochen“. Der Browser verbindet sich dabei selbst immer wieder neu. Klappt das etwa 10 Sekunden lang nicht, wechselt der Hinweis zu „Keine Verbindung zu OCT“ und zeigt den Knopf „Jetzt verbinden“; die automatischen Versuche laufen weiter. Steht die Verbindung wieder, verschwindet der Hinweis. Schlägt ein Befehl fehl (Power, Play/Pause, Tasten), zeigt die Meldung „Erneut versuchen“. Nichts wird heimlich später nachgeholt. |
 | **Altes Verhalten** | Ohne Verbindung zeigte die Seite alte Zustände („Startet…“ blieb stehen, ein Preset zeigte „Läuft“, obwohl der Lautsprecher etwas anderes spielte), ohne dass es jemand erfuhr. |
 | **Vorher** | Ein Rechner mit Browser, auf dem OCT-Server und Lautsprecher laufen. |
+| **Geändert durch** | UI-Audit UA-036 (2026-12-28): Eine Meldung mit „Erneut versuchen“ bleibt stehen, bis der Knopf benutzt, die Meldung geschlossen oder durch eine neue ersetzt wird (vorher: 5 Sekunden). Meldungen ohne Knopf verschwinden weiter nach 5 Sekunden (T141). |
 
 **Schritte**
 1. Geräteseite öffnen; es ist kein Hinweis zu sehen.
 2. Den OCT-Server anhalten und die Seite offen lassen. (Der Schalter „Offline“ in den Browser-Entwicklerwerkzeugen trennt eine bereits offene Live-Verbindung nicht; dafür ist eine eigene Erkennung geplant.)
 3. Etwa 10 Sekunden warten; beobachten, wann der Knopf „Jetzt verbinden“ erscheint.
 4. Den Server wieder starten und „Jetzt verbinden“ antippen.
-5. Mit gestopptem Server eine Taste (z. B. Play/Pause) antippen und die Meldung ansehen; sie verschwindet nach 5 Sekunden. Den Server wieder starten, warten, bis der gelbe Hinweis weg ist, und die Taste neu antippen.
+5. Mit gestopptem Server eine Taste (z. B. Play/Pause) antippen und mindestens 10 Sekunden warten: die Meldung bleibt. Die Seite ganz nach oben und nach unten scrollen. Den Server wieder starten, warten, bis der gelbe Hinweis weg ist, und „Erneut versuchen“ antippen.
+   Dann den Fehler noch einmal herbeiführen und (a) die Meldung nur mit der Tastatur schließen (Umschalt+Tab vom Seitenanfang, Enter), (b) zu einem anderen Lautsprecher wischen, (c) auf eine andere Seite gehen.
 6. Ohne die Seite neu zu laden den Server ein zweites Mal anhalten und wieder etwa 10 Sekunden warten.
 
 **Erwartet**
 - Der gelbe Hinweis erscheint nach etwa einer Sekunde ohne Knopf; der Knopf kommt erst, wenn die automatische Wiederverbindung etwa 10 Sekunden lang nicht geklappt hat.
 - Nach „Jetzt verbinden“ (oder von selbst, sobald der Server wieder läuft) ist der Hinweis weg und die Seite zeigt den aktuellen Zustand.
-- Ein fehlgeschlagener Befehl wird nicht von allein wiederholt, auch nicht nach dem Neustart des Servers. „Erneut versuchen“ in der Meldung sendet ihn genau einmal; nach einem Serverneustart ist die Meldung meist schon weg, dann die Taste neu antippen.
+- Ein fehlgeschlagener Befehl wird nicht von allein wiederholt, auch nicht nach dem Neustart des Servers. „Erneut versuchen“ in der Meldung sendet ihn genau einmal, auch nach dem Neustart des Servers, und die Meldung verschwindet dabei. Tut der Lautsprecher inzwischen schon, was gewollt war (er spielt schon wieder), wird nichts gesendet.
+- Die Meldung liegt unter dem gelben Hinweis und verdeckt nichts dauerhaft: Ganz nach oben gescrollt steht die Seite unterhalb der Meldung. Beim Erscheinen springt die Seite nicht. (a) schließt sie; bei (b) und (c) verschwindet sie von selbst, denn „Erneut versuchen“ gilt nur für den Lautsprecher, an dem der Befehl scheiterte.
 - Auch beim zweiten Abbruch erscheint „Jetzt verbinden“ nach etwa 10 Sekunden.
 
-**Automatisch:** Unit-Tests (`tests/unit/hooks/useDeviceEvents.test.ts`, `tests/unit/components/ConnectionBanner.test.tsx`, `tests/unit/Devices.test.tsx`); `tests/hardware-pw/connection-banner.spec.ts` sperrt den Event-Stream im Browser und prüft Hinweis, Knopf und Erholung.
+**Automatisch:** Unit-Tests (`tests/unit/hooks/useDeviceEvents.test.ts`, `tests/unit/components/ConnectionBanner.test.tsx`, `tests/unit/Devices.test.tsx`, `tests/unit/hooks/useActionToast.test.tsx`, `tests/unit/contexts/ToastLifetime.test.tsx`); `tests/playwright/toast-room.spec.ts` misst im Browser, dass jedes Bedienelement unter der Meldung hervorgescrollt werden kann; `tests/hardware-pw/connection-banner.spec.ts` sperrt den Event-Stream im Browser und prüft Hinweis, Knopf und Erholung.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -1952,6 +1958,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | **Was wurde geändert** | (1) Unter „Jetzt sichern“ (Hauptknopf mit Diskettensymbol) steht „OCT behält die neuesten 5 Sicherungen pro Lautsprecher.“; ist die Liste voll, kommt „Die Liste ist voll: Beim Sichern wird die älteste gelöscht.“ dazu. Bei voller Liste fragt ein Dialog „Neue Sicherung anlegen?“ und nennt die älteste („… Die älteste wird dabei gelöscht: 28.11.2026, 12:30“); der Knopf heißt „Sichern und älteste löschen“. (2) Jede Zeile zeigt Datum mit Uhrzeit, Größe und den Anfang der Prüfsumme; die neueste trägt das Schild „Neueste“. Die Liste ist nach Datum sortiert. (3) „Löschen“ ist ein roter Papierkorb-Knopf mit dem Namen „Sicherung <Datum> löschen“. (4) Ein dauerhafter Hinweis mit Schloss „Kein Download“ erklärt, warum es keinen Download gibt. (5) Der Dialog zum Wiederherstellen nennt die gewählte Sicherung („11.12.2026, 08:14 · Küche“), das Risiko steht in einem gelb umrandeten Kasten („… startet neu (etwa 2 Minuten)“), der rote Knopf heißt „Wiederherstellen“, der Fokus liegt auf „Abbrechen“; das Löschen nennt ebenfalls Datum und Lautsprecher. (6) Während des Sicherns dreht sich ein Spinner im Knopf („Sichere Küche …“). (7) Ohne Sicherung: Diskettensymbol, „Noch keine Sicherung.“ und der einzige Knopf „Jetzt sichern“. Ergebnisse stehen als Kasten mit Haken oder Kreuz. |
 | **Altes Verhalten** | Zeitangabe wie vom Browser, „Löschen“ als Textknopf, der Hinweis zu den Anmeldungen stand als Satz unter dem Knopf, kein Hinweis auf die Grenze von fünf, Bestätigungen ohne Datum, Ergebnis nur als Text. |
 | **Vorher** | Ein eingerichteter Lautsprecher; für Schritt 2 fünf Sicherungen (fünfmal „Jetzt sichern“). |
+| **Geändert durch** | T196: Fehler stehen als ganzer Satz in der gewählten Sprache; ein Link führt zurück zur Diagnose. |
 
 **Schritte**
 1. Einstellungen > Wiederherstellung > „Server-Sicherungen“ öffnen. Ohne Sicherung: den Leerzustand ansehen.
@@ -2003,6 +2010,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | **Was wurde geändert** | (1) Der Fortschritt ist ein Streifen aus Segmenten oben in der Karte (erledigte Segmente blau) mit der Ansage „Schritt 4 von 8“ (beim Wiederherstellen „… von 5“); die Kreise mit Nummern und der „Schritt n“-Hinweis über dem Titel entfallen. (2) Die Karte ist auf dem Computer 560 px breit. (3) Beim Wiederherstellen sind „Saubere Wiederherstellung“ und „Aus Backup wiederherstellen“ zwei Wahlzeilen mit Kreis links (56 px hoch); die saubere ist vorgewählt, erst „Weiter“ startet. (4) Prüfung nach dem Wiederherstellen, Ergebnis unklar: Überschrift „Ergebnis nicht bestätigt“, Knopf „Erneut prüfen“ und „Gerät ist zurück, ich kann es sehen“ als zweite Wahl; der Balken beim Warten zeigt keinen Fortschritt mehr, sondern läuft nur gleichmäßig. (5) Ist „Zurück“ gesperrt, steht der Grund mit Schloss-Symbol darunter. (6) Die Sprache, die nicht gesetzt werden konnte, hat ein Warndreieck statt eines roten Kreuzes. |
 | **Altes Verhalten** | Zahlenkreise mit Linien, Karte über die ganze Seitenbreite; zwei große Karten, die beim Antippen sofort losliefen; beim unklaren Ergebnis nur „Gerät ist zurück …“ als Hauptknopf; der Balken füllte sich nach der Uhr bis zu den 4 Minuten; „Zurück“ war ohne Begründung grau. |
 | **Vorher** | Test-OCT mit einem Lautsprecher; kein Lautsprecher wird verändert, wenn Sie nur bis zur Wahl gehen. |
+| **Geändert durch** | T169 und T172: Der Knopf der Auswahl heißt „Wiederherstellen“ und fragt nach. Der Titel des Assistenten ist auf jeder Breite zu sehen. |
 
 **Schritte**
 1. Auf dem Computer „Einrichtung“ → „Wiederherstellen“ öffnen (oder `/setup-wizard?mode=restore`).
@@ -2030,6 +2038,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | **Was wurde geändert** | (1) Beim Wiederherstellen aus einer Sicherung auf dem USB-Stick stehen mehrere Sicherungen als Wahlzeilen untereinander (56 px hoch): oben Datum und Uhrzeit (in UTC, wie sie im Dateinamen stehen), darunter Größe und Hinweise; die neueste ist vorgewählt und trägt „Neueste“. (2) Eine alte Sicherung nur mit Datum zeigt „Nur Datum“ und „Uhrzeit nicht gespeichert“, ohne erfundene Uhrzeit. (3) Eine beschädigte Sicherung ist nicht wählbar: „Nicht nutzbar“ und der Grund in Worten darunter. (4) Gibt es nur eine nutzbare Sicherung, gibt es nichts zu wählen: eine Zeile sagt „Diese Sicherung wird verwendet“. (5) Ist keine nutzbar, steht ein gelber Hinweis mit dem Weg zur sauberen Wiederherstellung und „Weiter“ ist gesperrt. (6) Geht man von der Prüfung zurück, zeigt der Schritt „Ergebnis der Wiederherstellung“ mit „Wiederherstellung abgeschlossen“, der verwendeten Sicherung und einem aufklappbaren „Protokoll (n)“; es wird nichts erneut ausgeführt. |
 | **Altes Verhalten** | Ein Aufklappmenü mit „YYYY-MM-DD HH:MM:SS UTC“, darunter eine Dateiliste mit Dateinamen; der Knopf hieß „Dieses Backup verwenden“ und war bei beschädigter Sicherung gesperrt; beim Zurückgehen stand „Alle Schritte erfolgreich abgeschlossen! Gesamt: 8.3s“. |
 | **Vorher** | Testgerät mit USB-Stick, der mindestens zwei Sicherungen hält (eine davon gern von Hand beschädigt oder ohne Uhrzeit im Namen); nur der Stick wird gelesen. |
+| **Geändert durch** | T169 und T171: Der Knopf heißt „Wiederherstellen“ und fragt nach; ein leerer Stick bietet „Erneut versuchen“. |
 
 **Schritte**
 1. Wiederherstellen öffnen, „Aus Backup wiederherstellen“ wählen, „Weiter“.
@@ -2083,6 +2092,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | **Was wurde geändert** | (1) Nach „Gerät jetzt neu starten“ stehen die Phasen untereinander: „Neustart ausgelöst“ (Haken), „Wartet, bis der Lautsprecher nicht mehr antwortet“ (der eine Spinner, fett), „Danach: wartet, bis er wieder antwortet“ (Uhr). Ist der Lautsprecher weg, wird die erste Phase zu „Der Lautsprecher war weg“ (Haken) und die zweite läuft. (2) Der Balken zeigt keinen Fortschritt mehr, sondern gleitet nur gleichmäßig (bei „Bewegung reduzieren“ steht er still). (3) Ein Satz sagt die Erwartung: „Das dauert meist etwa eine Minute, manchmal bis zu zwei. Diese Seite offen lassen.“ (4) „Zurück“ ist gesperrt, mit dem Grund „Während des Neustarts nicht möglich.“ (5) Wieder da: grüner Hinweis „„Küche“ antwortet wieder“. (6) Nach 4 Minuten ohne Antwort: gelber Hinweis mit Strom und WLAN als Prüfpunkte und „Nichts wurde zurückgesetzt“; „Erneut prüfen“ ist der einzige blaue Knopf. |
 | **Altes Verhalten** | Ein Satz „Gerät startet neu – bitte warten …“ mit einem gelben Balken, der sich nach einer Kurve füllte und so einen Fortschritt vortäuschte; „Dauert meist etwa eine Minute.“; nach 4 Minuten ein roter Streifen mit grauem Knopf. |
 | **Vorher** | Testgerät im Einrichtungsassistenten, bis „Gerät jetzt neu starten“ (Schritt „Überprüfung & Test“). |
+| **Geändert durch** | T177: Die Dauer heißt überall „etwa ein bis zwei Minuten“. |
 
 **Schritte**
 1. „Gerät jetzt neu starten“ drücken und die Anzeige beobachten, bis der Lautsprecher wieder antwortet.
@@ -2131,6 +2141,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | **Was wurde geändert** | Der letzte Schritt ist ein einziger Bildschirm. Titel „<Gerät> ist eingerichtet“, pro Tatsache eine Zeile mit Symbol und fettem Wort (Erledigt, Übersprungen, Vorübergehend, Nicht gesetzt): SSH, Backup (mit Ablageort), Zeitserver, Sprache; dazu die Zeile „Quellen-Datei“. Darunter der blaue Hinweis „Zwei Dienste sprechen weiter mit dem Internet“ (Alexa und Nutzungsstatistik) und das Feld „Wenn du das nicht willst“ (beide Verbindungen im Router sperren). Ein einziger Knopf: „Zu den Lautsprechern“; kein „Zurück“. |
 | **Altes Verhalten** | Eine Seite „Einrichtung abgeschlossen!“ mit Konfetti-Symbol, Haken-Liste, Backup-Karte, drei „Nächste Schritte“, Support-Link und dem Knopf „Fertig“, der den Abschluss meldete und nach einer halben Sekunde automatisch zur Startseite sprang (dieses Verhalten des Knopfes gilt weiter). |
 | **Vorher** | Testgerät im Einrichtungsassistenten bis zur erfolgreichen Überprüfung (T82). |
+| **Geändert durch** | T177: Scheitert das Speichern, bleibt der letzte Schritt mit „Erneut versuchen“ und „Ohne Speichern verlassen“ stehen. |
 
 **Schritte**
 1. Nach der Überprüfung „Weiter“ drücken.
@@ -2263,6 +2274,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | **Was wurde geändert** | Nach „Wiederherstellen“ auf der Seite „Sicherungen auf dem Server“ zeigt die Karte den Neustart in Schritten („Sicherung wurde zurückgeschrieben“, „Lautsprecher hat neu gestartet“, „Warte, bis er wieder verbunden ist“). Die Meldung „<Name> ist wieder da“ kommt erst, wenn OCT den Lautsprecher weg und wieder da gesehen hat. Nach 4 Minuten ohne Antwort steht dort „antwortet nach 4 Minuten nicht“ mit „Erneut prüfen“. |
 | **Altes Verhalten** | Gleich nach der Antwort des Servers stand „Wiederhergestellt; der Lautsprecher startet neu.“, ohne Prüfung, ob er zurückkam. |
 | **Vorher** | Mindestens eine Sicherung des Lautsprechers; Test-Lautsprecher (der Neustart dauert etwa 2 Minuten). |
+| **Geändert durch** | T196: Während des Wartens gibt es nur den Balken mit Text, keinen zweiten Spinner. |
 
 **Schritte**
 1. Seite „Sicherungen auf dem Server“ öffnen, bei einer Sicherung „Wiederherstellen“ und im Dialog bestätigen.
@@ -2393,6 +2405,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | **Was wurde geändert** | „Presets vom Lautsprecher laden“ ist eine Zeile unter den sechs Presets: links „Tasten vom Lautsprecher“ mit der Folge „Ersetzt OCT-Presets mit gleicher Nummer“, rechts ein kleiner Knopf „Laden“. „Durchsuchen“ ist ein kleiner grauer Knopf. Der erklärende Absatz entfällt. |
 | **Altes Verhalten** | Ein großer blauer Knopf „Presets vom Lautsprecher laden“ über der Liste, darunter ein Absatz; „Durchsuchen“ blau umrandet. Auf breiten Bildschirmen wirkten beide Knöpfe riesig. |
 | **Vorher** | Ein eingerichteter Lautsprecher mit mindestens einem Preset auf seinen Tasten. |
+| **Geändert durch** | T149: Sind Presets gespeichert, fragt „Laden“ vorher nach; erst die Bestätigung ersetzt sie. |
 
 **Schritte**
 1. Die Gerätekarte auf einem Handy (ca. 375 px) und auf einem Bildschirm mit 1200 px Breite öffnen.
@@ -2573,6 +2586,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | **Was wurde geändert** | Zahnrad → „Neu starten“ öffnet eine eigene Seite, die selbst die Bestätigung ist („Abbrechen“ / „Neu starten“). Danach zeigt sie, dass OCT auf den Lautsprecher wartet, und am Ende „Wieder da“ (oder einen Fehler mit „Erneut versuchen“) und einen Link zurück. |
 | **Altes Verhalten** | Ein Neustart war nur im Einrichtungs-Assistenten möglich. |
 | **Vorher** | Ein erreichbarer Lautsprecher. |
+| **Geändert durch** | T158: Nach 4 Minuten ohne Antwort gibt es „Erneut prüfen“. |
 
 **Schritte**
 1. Zahnrad → „Neu starten“, dann „Abbrechen“.
@@ -2827,7 +2841,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 **Erwartet**
 - Schritt 2: Album-Symbol statt Ordner; Tooltip „Zu allen Alben“. Am breiten Bildschirm steht „Zu allen Alben“ neben dem Symbol.
-- Schritt 3: Die Liste aller Alben des Servers öffnet sich (wie bisher). Hat der Server keinen Album-Ordner, verschwindet der Knopf (wie bisher).
+- Schritt 3: Die Liste aller Alben des Servers öffnet sich (wie bisher). Hat der Server keinen Album-Ordner, bleibt der Knopf und meldet „This server has no album folder“ in der gewählten Sprache (geändert durch T165).
 
 **Automatisch:** `apps/frontend/tests/unit/DlnaAlbumView.test.tsx` („album button says where it goes …“). Hardware: `apps/frontend/tests/hardware-pw/narrow-polish.spec.ts` („T129 + T130 …“, noch nicht gelaufen).
 
@@ -2904,6 +2918,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | **Was wurde geändert** | Ein Tipp auf „Sleep-Timer“ öffnet darunter ein Feld; die beiden Knöpfe bleiben stehen. Oben „Ausschalten in“ mit 30 Min., 60 Min. und 90 Min. (30 ist vorgewählt). Darunter − , die **Uhrzeit, zu der der Lautsprecher ausgeht** (z. B. 23:41), + und „Start“. Ein Zeitknopf wählt nur aus und wird hervorgehoben; gestellt wird erst mit „Start“. − und + ändern um je 1 Minute (1 bis 240 Minuten). Bleibt das Feld offen, wandert die Uhrzeit mit jeder Minute mit. Ein zweiter Tipp auf „Sleep-Timer“ (oder Esc) schließt das Feld. |
 | **Altes Verhalten** | Die Zeile wurde zur Auswahl 15/30/60/90/…/×; ein Tipp auf eine Zahl stellte den Timer sofort. Für andere Zeiten gab es „…“ mit einem Zahlenfeld (Minuten), eine Uhrzeit wurde nie gezeigt. |
 | **Vorher** | Ein Lautsprecher, der Radio spielt, leise. Browser bei 320 px, 383 px und am Desktop. |
+| **Geändert durch** | T155: Die Pille behält beim Stellen den Fokus und zeigt den Vorgang; „Start“ ist ein Knopf mit Rand. |
 
 **Schritte**
 1. „Sleep-Timer“ antippen und auf die Uhr schauen.
@@ -2930,6 +2945,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | **Was wurde geändert** | Gleicher Aufbau wie beim Sleep-Timer: „Einschalten in“ mit 1 Std., 4 Std. und 8 Std. (1 Std. vorgewählt), darunter −, die **Uhrzeit, zu der der Lautsprecher angeht**, + und „Start“. − und + gehen in Viertelstunden (z. B. von 07:11 auf 07:15, dann 07:30). Der Link „Täglich? Wecker einrichten“ steht darunter. |
 | **Altes Verhalten** | 1h/2h/4h/8h stellten sofort; für eine Uhrzeit gab es ein eigenes Uhr-Symbol mit −/+ ab 06:30. |
 | **Vorher** | Ein Lautsprecher (Zustand egal). |
+| **Geändert durch** | T155: Das Feld sagt, dass die letzte Quelle weiterspielt; „Start“ ist ein Knopf mit Rand. |
 
 **Schritte**
 1. „Wake-Timer“ antippen.
@@ -3371,6 +3387,1444 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T139–T207, T209 und T210 — UI-Audit Dezember 2026
+
+Die folgenden Testfälle gehören zum UI-Audit ([UI_AUDIT_2026-12.md](UI_AUDIT_2026-12.md)). Sie sind auf Englisch
+geschrieben (Sprachregel in `CLAUDE.md`). Ältere Testfälle, deren Ablauf sich dadurch ändert, tragen die Zeile „Geändert durch“.
+
+### T139 — The open page survives a short server outage; help works without a speaker
+
+| | |
+|---|---|
+| **What changed** | With a list already loaded the page stays; only the connection notice appears. The error page comes only when the first load fails. The five pages open without a speaker. |
+| **Old behaviour** | One failed refresh of the speaker list replaced the whole app, also an open wizard, with "Error loading devices". Without a known speaker the emergency guide, diagnostics, settings and About could not be opened. |
+
+**Steps**
+1. Open the setup wizard for a speaker.
+2. Stop the OCT container.
+3. Leave the wizard to Zones and come back, wait 15 s.
+4. Start the container.
+5. With an empty OCT (no speakers), type `/recovery/emergency`, `/recovery/backups`, `/diagnostics`, `/settings`, `/about` and `/licenses` into the address bar.
+
+**Expected**
+- Steps 2 to 4: the notice shows, the page keeps its content, the notice goes away by itself. Step 5: every page opens with the menu; `/` still shows the welcome page.
+
+**Automatic:** Hardware: `tests/hardware-pw/connection-banner.spec.ts`, `emergency-guide.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T140 — Page titles and keyboard focus after a page change
+
+| | |
+|---|---|
+| **What changed** | The tab shows the page name in the chosen language, for example "Settings · OpenCloudTouch". The new page starts at the top and its title has the focus. |
+| **Old behaviour** | Every browser tab was called "OpenCloudTouch - Device Bridge". After a link the keyboard focus was lost and the new page kept the old scroll position. |
+
+**Steps**
+1. Open Settings and scroll down.
+2. Open Info in the menu.
+3. Press Tab once.
+4. Switch the language.
+5. Switch the speaker on the Devices page.
+
+**Expected**
+- The tab name changes with page and language, Info starts at the top, Tab reaches the first control below the title. Step 5 changes neither scroll position nor focus.
+
+**Automatic:** Hardware: none, no speaker involved.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T141 — Messages at the top right
+
+| | |
+|---|---|
+| **What changed** | Every message has its full time (5 s); one with a button ("Retry", "Details") has no time limit and stays until it is answered (T54). The time stops while the pointer is over it or the keyboard focus is in it, and then starts again. Closing it returns the focus. A screen reader also says "Connected to OCT again" after an outage. |
+| **Old behaviour** | A second message took over the remaining time of the first one or never appeared. "Retry" disappeared after 5 s even while the pointer was on it. |
+
+**Steps**
+1. Unplug a speaker.
+2. Press play, wait 10 s, press next.
+3. Plug the speaker in again, save two presets about 4 s apart, and rest the pointer on the second message for 10 s.
+4. Move the pointer away.
+5. With a screen reader, stop and start the OCT container.
+
+**Expected**
+- 2: each message stays until it is answered or the next one replaces it. 3 and 4: the second message does not go away under the pointer and goes about 5 s after leaving it. Loss and return of the connection are read out once each.
+
+**Automatic:** Hardware: `tests/hardware-pw/connection-banner.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T142 — Volume slider: touch, keyboard, screen reader
+
+| | |
+|---|---|
+| **What changed** | A vertical swipe over the slider scrolls the page. The volume changes only on a tap (on release) or after a sideways movement of 8 px. An interrupted gesture goes back to the old volume. Arrow keys change by **1 (was 5)**, Page Up/Down by 10, Home/End 0/100. Muted is read as "Muted, 40". The unfilled part has a visible outline. |
+| **Old behaviour** | Touching the slider while scrolling changed the volume at once. The arrow keys moved in steps of 5. A muted slider was read out as if it were not muted. |
+
+**Steps (phone)**
+1. Start a scroll with the thumb on the slider.
+2. Tap the slider.
+3. Drag it sideways.
+4. Start dragging, then pull down the notification bar.
+
+**Computer:**
+
+5. Tab to the slider, use the arrows, Page Up, Home.
+6. Drag with the mouse.
+
+**Expected**
+- 1: the page scrolls, the volume stays. 2 and 3: the speaker follows. 4: the volume goes back. 5: steps as above. 6: as before.
+
+**Automatic:** Hardware: `tests/hardware-pw/state-sync.spec.ts`; the touch steps need a real phone; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T143 — Renaming a speaker
+
+| | |
+|---|---|
+| **What changed** | Space and Enter open the field with the name selected. Enter and Esc return the focus to the name. After an error the text stays and is not sent again until it is changed. The new name shows at once. A long name scrolls once out and back (speed: T204), then rests with "…"; hover or focus runs it again. The name is 20 px (was 22). |
+| **Old behaviour** | Space on the name opened the field and could erase the name. After Enter or Esc the focus was gone. After an error every click elsewhere sent the name again. A long name scrolled forever. |
+
+**Steps**
+1. Tab to the name, press Space.
+2. Press Esc.
+3. Rename with Enter.
+4. Unplug the speaker, rename again, click elsewhere twice.
+5. Give a speaker a name of 30 characters and look at it on a phone.
+
+**Expected**
+- As described; in step 4 the error stays and only one request is sent.
+
+**Automatic:** Hardware: `tests/hardware-pw/narrow-polish.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T144 — Dialogs: Esc and focus
+
+| | |
+|---|---|
+| **What changed** | Esc closes only the top dialog. The focus goes to the button that opened it, otherwise to the dialog behind it or to the page. |
+| **Old behaviour** | Esc in a confirmation on top of another dialog closed both. After closing, the focus could be lost. |
+
+**Steps**
+1. Open an empty preset, choose the media servers, type a term into the filter of a server.
+2. Go back to the list, press "Remove" on a server that is not reachable.
+3. In the question press Esc.
+4. Press Esc again.
+
+**Expected**
+- Step 3 closes only the question, the focus is on "Remove". Step 4 closes the preset dialog and the focus is on the preset.
+
+**Automatic:** Hardware: `tests/hardware-pw/source-picker-save.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T145 — Language menu
+
+| | |
+|---|---|
+| **What changed** | The button is read as "DE, Deutsch, select language" in the current language. Arrow down or up opens the list on the current language, Tab closes it and goes on. |
+| **Old behaviour** | The button was read as "Select language" only; Tab walked through all ten languages and the list stayed open. |
+
+**Steps**
+1. Tab to the button.
+2. Press arrow down, move with the arrows.
+3. Press Tab.
+4. Open it again and press Esc.
+
+**Expected**
+- The list is one stop; after Tab the focus is behind the button, after Esc on it.
+
+**Automatic:** Hardware: none, no speaker involved.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T146 — Setup and restore wizard: width, choices, outlines
+
+| | |
+|---|---|
+| **What changed** | The card uses the width (288 px at 320 px). A chosen row or card has a stronger blue tint and a 2 px edge. Outlines are lighter everywhere. Contrast themes show progress, ticks and choices. The "Required" mark of the domains is a quiet yellow badge, labels are no longer in capitals, the restart box is yellow instead of orange. The dropdown lists show the chosen entry by tint and edge, **without a check mark (changes T47)**. |
+| **Old behaviour** | On a phone the card had a double side margin. The chosen row had a thin edge. Fields and secondary buttons had a very dark outline. In Windows contrast themes progress and choices were not visible. |
+
+**Steps**
+1. Open setup and restore on a phone.
+2. Change the restore type.
+3. Open the log level list in Settings in Chrome.
+4. On Windows, turn on a contrast theme and repeat steps 1 and 2.
+
+**Expected**
+- As described, nothing scrolls sideways.
+
+**Automatic:** Hardware: `tests/hardware-pw/wizard-frame.spec.ts`, `wizard-revisit.spec.ts`, `wizard-pairing.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T147 — Texts: tone, languages, causes of errors
+
+| | |
+|---|---|
+| **What changed** | Calm wording in all languages, English labels in sentence case, correct Polish plurals, all texts translated. Errors name the known cause, for example that the speaker is not set up. |
+| **Old behaviour** | Wizard texts with exclamation marks and capitals. Polish showed English for counts such as 2 or 5. Six wizard and restore texts were English in eight languages. Failed playback often said only "An unexpected error occurred". On an iPhone a lost connection was called unexpected too. |
+
+**Steps**
+1. Go through the wizard in German and English.
+2. In Polish select 1, 2 and 5 speakers in Zones.
+3. Play a recent entry on a speaker that is not set up.
+4. On an iPhone turn Wi-Fi off and press a button.
+
+**Expected**
+- No "!", Polish text for every count, step 3 names the missing setup once, step 4 names the connection.
+
+**Automatic:** Hardware: `tests/hardware-pw/play-not-set-up.spec.ts`, `recently-played.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T148 — Pinch zoom, spacing and shared look
+
+| | |
+|---|---|
+| **What changed** | Pages can be zoomed with two fingers. Loading, error and 404 use the same card; Retry is an outlined button. Spacing differs by 1 to 2 px, menus and dialogs open in 200 ms (dialogs were 300 ms), supporter names have no glow, covers and code boxes are rounder. |
+| **Old behaviour** | Pinch zoom was blocked on every page. Loading, error and "page not found" screens each had their own look. |
+
+**Steps**
+1. Zoom Settings and Info with two fingers on a phone.
+2. Open an unknown address such as `/abc`.
+3. Stop OCT and reload a page served from another tab's cache, or block `/api/devices` in the browser tools.
+4. Look through all pages at 320, 375 and 1280 px.
+
+**Expected**
+- Zoom works, the screens look alike, nothing overlaps or scrolls sideways.
+
+**Automatic:** Hardware: `tests/hardware-pw/narrow-polish.spec.ts`, `load-error.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T149 — Presets: failed loads, failed deletions, asking before replacing
+
+| | |
+|---|---|
+| **What changed** | A failed read shows an error with "Retry" instead of the slots. A failed deletion shows only the error. "Load" asks first when presets are stored. The delete question names station, button and speaker. After a failed save the dialog stays open. |
+| **Old behaviour** | Presets that could not be read looked like six empty slots. A failed deletion still said "deleted". "Load" next to "Speaker buttons" replaced stored presets at once. A failed save of a TuneIn or RadioBrowser station closed the dialog. |
+
+**Steps**
+1. Stop OCT, reload is not possible, so switch to another speaker on the open page.
+2. Start OCT, tap "Retry".
+3. Edit a preset, choose "Delete preset", read the question, cancel.
+4. Tap "Load", cancel, tap again and confirm.
+5. Unplug the speaker and save a station to a preset.
+
+**Expected**
+- As described. Step 4 changes nothing until "Replace". Step 5: the search dialog stays open with an error.
+
+**Automatic:** Hardware: `tests/hardware/preset-load.cy.ts`, `tests/hardware-pw/preset-import-gate.spec.ts`, `tests/hardware-pw/source-picker-save.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T150 — Preset start: reason and time-out
+
+| | |
+|---|---|
+| **What changed** | The reason stands under the row. After 20 s without music the row shows the failure. "Is starting" and "is playing" are read out at the right moment. |
+| **Old behaviour** | A failed start said only "Could not start". A preset that never started just stopped saying "Starting". A screen reader heard "is playing" as soon as the command was sent. |
+
+**Steps**
+1. Unplug the speaker, tap a preset.
+2. Assign a stream address that sends no music, tap that preset, wait 25 s.
+3. With a screen reader, start a working preset.
+
+**Expected**
+- 1 and 2: red row and a sentence under it. 3: first "is starting", then "is playing".
+
+**Automatic:** Hardware: `tests/hardware/preset-start-steady.cy.ts`, `tests/hardware-pw/preset-buffering.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T151 — Recently played
+
+| | |
+|---|---|
+| **What changed** | Source and time take a second line. "Show more" moves to the first new row, "Retry" to the section. The error has the common look. |
+| **Old behaviour** | Source and time were cut on narrow phones. "Show more" and "Retry" lost the keyboard focus. |
+
+**Steps**
+1. Look at the list on a 320 px phone in French or Polish.
+2. With the keyboard, press "Show more".
+
+**Expected**
+- Nothing is cut; the focus is on entry 11.
+
+**Automatic:** Hardware: `tests/hardware-pw/recently-played.spec.ts`, `tests/hardware/recents.cy.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T152 — Playback keys and standby
+
+| | |
+|---|---|
+| **What changed** | The focus stays on the key. With radio a line says "Radio has no previous or next track". The standby text is bright and readable. Touch area 44 x 44 px. All keys have a tooltip. |
+| **Old behaviour** | Each key press dropped the keyboard focus. With radio, four keys were grey without a reason. In standby the text was dimmed and hidden from screen readers. Shuffle and repeat had a touch area of 42 px. |
+
+**Steps**
+1. Play an album, press "Next" three times with the keyboard only.
+2. Play radio.
+3. Switch the speaker to standby.
+4. Switch between radio, AUX and an album.
+
+**Expected**
+- 1: three tracks further without moving the focus. 2 and 3: the texts are visible. 4: the volume slider keeps its place, except for the longer AUX text on narrow phones.
+
+**Automatic:** Hardware: `tests/hardware/play-key.cy.ts`, `tests/hardware-pw/transport-inert.spec.ts`, `tests/hardware/source-keys.cy.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T153 — Now playing
+
+| | |
+|---|---|
+| **What changed** | A long title scrolls once out and back (speed: T204), then rests with "…"; hover or a tap runs it again. With reduced motion it wraps. The station name has two lines. Unknown sources say "Other source". |
+| **Old behaviour** | Long titles scrolled forever. A long station name was cut after one line. A source OCT does not know said "No station" next to a stock picture. |
+
+**Steps**
+1. Play something with a long title.
+2. Wait until it rests, tap it.
+3. Switch on "reduce motion" in the system.
+4. Play through an app that OCT does not know (UPnP).
+
+**Expected**
+- As described.
+
+**Automatic:** Hardware: `tests/hardware/radio-now-playing.cy.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T154 — Changing the speaker
+
+| | |
+|---|---|
+| **What changed** | All of this is fixed; on tablets with many speakers only the dots around the current one are shown. |
+| **Old behaviour** | Pinch zoom did not work on the card. The new speaker was not announced. At the last speaker the arrow lost the focus. A message covered the pinned switcher bar. On tablets the dots were narrower than 44 px. |
+
+**Steps (phone)**
+1. Zoom the card with two fingers.
+2. Swipe with one finger.
+3. Scroll down, cause an error (speaker unplugged, press play).
+
+**Computer:**
+
+4. Go to the last speaker with the arrow and the keyboard.
+
+**Expected**
+- 1: the page zooms, the speaker does not change. 2: the speaker changes. 3: the message is below the bar. 4: the focus stays on the arrow; a screen reader says name and position.
+
+**Automatic:** Hardware: `tests/hardware-pw/narrow-polish.spec.ts`; the touch steps need a real phone; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T155 — Sleep and wake timer
+
+| | |
+|---|---|
+| **What changed** | The pill keeps the focus and shows "Setting …". It is read as "Sleep timer, 29 min left". Labels wrap, two long pills go under each other. A failed command says that the timer was not set and offers "Retry"; a failed read shows a line with "Retry". The wake panel says that the last source continues. "Start" is an outlined button. |
+| **Old behaviour** | After "Start" the focus was lost and nothing showed that the command ran. A running timer was read out as a bare time every second. Long labels were cut. A failed read looked like "no timer". |
+
+**Steps**
+1. Set a sleep timer with the keyboard.
+2. Extend it by 15 minutes, cancel it.
+3. Open the wake timer.
+4. Unplug the speaker network of OCT, set a timer.
+5. Look at the row at 320 px in French.
+
+**Expected**
+- As described.
+
+**Automatic:** Hardware: `tests/hardware-pw/sleep-timer-pills.spec.ts`, `sleep-timer.spec.ts`, `wake-timer-panel.spec.ts`, `wake-timer.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T156 — Gear menu, removal, hints
+
+| | |
+|---|---|
+| **What changed** | "Setup needed" after a restore. The dialog shows "Removing …" until the answer. The hints describe the gear. The zone badge is a flat badge. |
+| **Old behaviour** | After a restore the menu said "Status unknown" for good. Removing a speaker closed the dialog without progress. The hints described a badge that no longer exists. The zone badge looked like a button. |
+
+**Steps**
+1. Restore a speaker, open its gear menu.
+2. Remove a speaker, tap the confirm button twice.
+3. Read the hints under the card.
+
+**Expected**
+- As described; one request in step 2.
+
+**Automatic:** Hardware: `tests/hardware-pw/gear-direct-and-clock.spec.ts`, `tests/hardware-pw/zone-event.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T157 — Speaker settings
+
+| | |
+|---|---|
+| **What changed** | The focus stays, the old value stays with a spinner until the speaker answers, then for example "Bass +3" is read once. The language is written half a second after the last change or on leaving the list. "Pairing started. Now choose the speaker on your phone." A value the speaker does not report says "Cannot be read". |
+| **Old behaviour** | Every step of bass or treble dropped the keyboard focus and was read twice. The language list wrote on each arrow key. "Pairing mode is on" never went away. |
+
+**Steps**
+1. Change the bass three times with the keyboard, waiting for each value.
+2. Focus the language list and press the down arrow three times quickly.
+3. Start pairing.
+4. "Clear list", then cancel.
+
+**Expected**
+- 2: one write, the last language. 4: the focus is back on "Clear list".
+
+**Automatic:** Hardware: `tests/hardware-pw/speaker-settings.spec.ts`, `gear-direct-and-clock.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T158 — Restart page
+
+| | |
+|---|---|
+| **What changed** | "Check again" looks once more. The focus follows the message, at the end the button back. All restart texts give the same duration: about one to two minutes. |
+| **Old behaviour** | After the 4-minute limit only the way back was offered. The focus was lost at each phase. |
+
+**Steps**
+1. Restart a speaker, unplug it during the wait, wait 4 minutes.
+2. Tap "Check again".
+3. Plug it in, wait two minutes, tap again.
+
+**Expected**
+- 2: "Result unknown" stays, a screen reader hears that the speaker still does not answer. 3: "Back again".
+
+**Automatic:** Hardware: `tests/hardware-pw/gear-direct-and-clock.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T159 — Retry button of a failed start stays in its frame (finding F-01)
+
+| | |
+|---|---|
+| **What changed** | The button keeps its width and moves below a long text. All error boxes of the dialog look the same. The spinner of a start is only in the pressed button; the bar at the bottom says in words what happens. A speaker that is not set up also gets the link "Start setup". |
+| **Old behaviour** | On phones the text and icon of "Retry" ran over the frame of the button. The box and the button could both show a spinner. |
+
+**Steps (iPhone, portrait, German)**
+1. Browse > DLNA > open an album the speaker cannot start, tap Play.
+2. Wait for the error box.
+3. Tap Retry.
+4. Repeat step 1 with a speaker that is not set up.
+
+**Expected**
+- 2: the text is completely inside the button. 3: the start runs again. 4: "Start setup" opens the setup wizard of this speaker.
+
+**Automatic:** Hardware: `tests/hardware-pw/dlna-start-failure.spec.ts`, `play-not-set-up.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T160 — Station search: loading, number of results, errors
+
+| | |
+|---|---|
+| **What changed** | One letter asks for a second one. The loading line stays until the newest search has answered. A screen reader hears the number of stations. An outage says "The station directory does not answer" with Retry; an empty result offers "Clear search". The field has the visible label "Search term". |
+| **Old behaviour** | "No stations found" showed after one letter and while a new search was still running. An outage read "Gateway error" without Retry. |
+
+**Steps**
+1. Open an empty preset, type "a".
+2. Type "swr", go on typing before the results show.
+3. Type nonsense.
+4. Block the internet access of OCT, search again, restore it, tap Retry.
+
+**Expected**
+- As described; in step 2 "No stations found" never shows in between.
+
+**Automatic:** Hardware: none, no speaker involved.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T161 — Station details
+
+| | |
+|---|---|
+| **What changed** | Only a full http(s) address becomes a link. A failed load offers Retry; Back is there while loading, too. The focus goes to the station name, and Back returns to the same row and scroll position. On phones the order is Back, Save, Play. |
+| **Old behaviour** | A station with a broken homepage address crashed the whole app. The details had no Retry, and after Back the keyboard focus was gone and the list started at the top. |
+
+**Steps**
+1. Search, scroll down, open a station by its name.
+2. Back.
+3. Do the same with the keyboard only.
+
+**Expected**
+- The list is where it was, the row has the focus.
+
+**Automatic:** Hardware: `tests/hardware/radio-now-playing.cy.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T162 — Saving a station: slot picker and errors
+
+| | |
+|---|---|
+| **What changed** | The slot picker opens from the details too, starts on the first empty slot, shows the progress in the tapped slot and takes one tap only. A failed save keeps the dialog: "not reachable" stands under the stream address, everything else above the buttons. |
+| **Old behaviour** | Save in the details did nothing visible in the play dialog. Two quick taps saved to two slots. A failed save opened a second dialog or closed the dialog. |
+
+**Steps**
+1. Browse > open a station > Save > tap slot 2 and at once slot 3.
+2. Empty preset > Stream > name and an address that does not exist > Save.
+3. Unplug the speaker, save a TuneIn station.
+
+**Expected**
+- 1: only slot 2 is saved. 2: the text stands under the address. 3: the dialog stays with the reason.
+
+**Automatic:** Hardware: `tests/hardware-pw/source-picker-save.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T163 — Stream tab: labels and reasons
+
+| | |
+|---|---|
+| **What changed** | Every field has a visible label. While something is missing, a line under the field says what. |
+| **Old behaviour** | Filled fields showed no name; Save was grey without a reason. |
+
+**Steps**
+1. Edit a stream preset.
+2. Empty the name, then the address.
+
+**Expected**
+- The labels stay; Save is grey and the line under the empty field says what is missing.
+
+**Automatic:** Hardware: `tests/hardware/edit-prefill.cy.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T164 — Media servers: set up and remove
+
+| | |
+|---|---|
+| **What changed** | The button says "Setting up …", the row says "Can take up to 15 seconds", and the ready server opens by itself. Removal shows "Removing …"; the question about presets in use starts on Cancel. An empty list has an icon and "Rescan". A speaker that is not set up gets "Start setup". |
+| **Old behaviour** | "Set up" showed no progress and needed a second tap on "Open". "Remove" could be tapped twice; the stronger "Remove anyway" appeared silently under the finger. Raw server texts were shown. |
+
+**Steps**
+1. Set up a media server that is not set up.
+2. Go back to all servers.
+3. Remove a server that a preset uses.
+4. Switch the media server off, remove it, tap Rescan.
+
+**Expected**
+- As described; in step 2 the server you came from has the focus.
+
+**Automatic:** Hardware: `tests/hardware-pw/household-media-server.spec.ts`, `household-media-server-remove.spec.ts`, `dlna-servers-cards.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T165 — Media library: finding things
+
+| | |
+|---|---|
+| **What changed** | Without a match the button "Search the whole library" continues with the same term. "Go to all albums" stays and says "This server has no album folder". An empty folder offers "One level up". The filter has a visible label, which scrolls away with the list. |
+| **Old behaviour** | An artist typed in the filter gave "No entries match" without a hint. "Go to all albums" vanished when the server has no album folder (replaces that expectation of T130). An empty folder was one line of text. |
+
+**Steps**
+1. Open a server, type an artist.
+2. Tap "Search the whole library".
+3. Open an empty folder.
+4. On a server without albums tap "Go to all albums".
+
+**Expected**
+- As described.
+
+**Automatic:** Hardware: `tests/hardware-pw/dlna-browser-redesign.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T166 — Media library with the keyboard and a screen reader
+
+| | |
+|---|---|
+| **What changed** | The name of the opened folder in the path gets the focus and is read out. Focused rows are always visible. The pressed button keeps the focus and shows the progress. Closing the warning returns to the button that raised it. |
+| **Old behaviour** | After opening a folder the focus was lost. With Shift+Tab rows disappeared under the filter. The buttons lost the focus while a folder was checked. |
+
+**Steps**
+1. Open a server and a folder with Enter.
+2. Tab to the end, go back with Shift+Tab.
+3. Save a folder that starts with a cover image, choose "Choose something else".
+
+**Expected**
+- As described.
+
+**Automatic:** Hardware: `tests/hardware/dlna-preset-save.cy.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T167 — Keyboard shortcut and marks in the search dialog
+
+| | |
+|---|---|
+| **What changed** | The saved station has a blue tint and edge, also in Windows contrast themes. The first Tab stop in the results is "Skip results". |
+| **Old behaviour** | The saved station was not marked in the results. The delete button was reachable only after all results. |
+
+**Steps**
+1. Edit a preset saved from TuneIn.
+2. Tab from the search field into the results.
+3. Press Enter on "Skip results".
+
+**Expected**
+- The station is marked; the focus is at the end of the dialog, the next Tab reaches "Delete preset".
+
+**Automatic:** Hardware: none, no speaker involved.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T168 — Dialog on small screens and with large text
+
+| | |
+|---|---|
+| **What changed** | Buttons move below the name or below each other before a word breaks. The list keeps a usable height; if the rest does not fit, the whole dialog scrolls. There is no empty area below the dialog. |
+| **Old behaviour** | Buttons, badges and words ran over their frames; with large text the list had no room left. On phones the dialog could be pushed up to an empty area. |
+
+**Steps**
+1. Phone 320 to 375 px, portrait and landscape: open Browse, search a station with a long name, play it.
+2. The same for DLNA.
+3. Computer: zoom to 200 % and 400 %.
+4. Repeat in French, Dutch and Polish.
+
+**Expected**
+- Nothing overlaps or is cut off; every button can be reached.
+
+**Automatic:** Hardware: `tests/hardware-pw/narrow-polish.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T169 — A restore asks first and names the lost presets (UA-001)
+
+| | |
+|---|---|
+| **What changed** | The button is called "Restore". A dialog names the speaker and what happens: all presets on the speaker are deleted, radio through OCT stops, the speaker restarts, about 8 to 9 minutes. The focus is on "Cancel". A restore from a backup asks the same way. The rows of the choice name the presets too. |
+| **Old behaviour** | "Clean restore" was preselected and its button was called "Next". The restore started at once. No text said that it deletes all presets on the speaker. |
+
+**Steps**
+1. Gear menu of a speaker > Restore.
+2. Leave "Clean restore" selected and press "Restore".
+3. Press Esc.
+4. Press "Restore" again and "Cancel".
+5. Choose "Restore from backup", "Next", then "Restore".
+6. "Cancel".
+
+**Expected**
+- The dialog appears in steps 2, 4 and 5 with the name of the speaker. Nothing starts, the speaker keeps playing and keeps its presets. Only "Restore" in the dialog starts it.
+
+**Automatic:** Hardware: `tests/hardware-pw/restore-clean.spec.ts` (needs a speaker that may be restored); not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T170 — The outcome of a restore is stated, not assumed (UA-023, UA-025, UA-076, UA-105)
+
+| | |
+|---|---|
+| **What changed** | A lost connection shows "Outcome unknown", how long to wait and how to check. The restart in the header stays locked while the step is open. "Restore again" asks first, and "Back" sends nothing. A failed restore gives the reason and "Retry", which asks again. The summary says what is confirmed: original state, content of the backup, or "Outcome not confirmed". |
+| **Old behaviour** | A lost connection showed "Restore failed, go back and try again" although the restore was still running. The summary always said "restored successfully" and "original state". |
+
+**Steps**
+1. Start a restore.
+2. Stop the OCT container (or cut the connection to it) while the restore runs.
+3. Start it again. Look at the restart in the header, press "Restore again", then "Cancel".
+4. Press "Back", wait 10 minutes and look at the speaker.
+5. Repeat a restore and cut the power of the speaker during "Waiting for device" for 5 minutes, then press "Speaker is back".
+
+**Expected**
+- 2: "Outcome unknown", not "failed". 3: the restart is locked; the question opens, and "Cancel" sends nothing. 4: no new restore starts. 5: the summary is titled "Outcome not confirmed" and does not speak of the original state.
+
+**Automatic:** Hardware: `tests/hardware-pw/restore-clean.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T171 — Backup search on the stick (UA-105, UA-026, UA-066, UA-092)
+
+| | |
+|---|---|
+| **What changed** | "No backup found" with one sentence, the next step, "Retry" and the reason why "Restore" is locked, all in the page language. One spinner while searching. |
+| **Old behaviour** | An empty stick showed an English sentence with a file path, no "Retry", and a locked "Next" without a reason. |
+
+**Steps**
+1. Restore > "Restore from backup" with an empty stick.
+2. Plug in the stick with the backup, "Retry".
+3. The same without a stick and with a stick of another speaker.
+
+**Expected**
+- Each case has its own sentence; after step 2 the backup is offered.
+
+**Automatic:** Hardware: `tests/hardware-pw/backup-picker.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T172 — Moving through the wizard (UA-021, UA-091, UA-095, UA-104, UA-179, UA-186, UA-005)
+
+| | |
+|---|---|
+| **What changed** | A double click moves one step. The step fades in for 200 ms and starts at the top. The title is visible on every width, and the browser tab names step, number and wizard. An unknown speaker gives a notice with a link to the list. "Back" is on the left and "Next" on the right on every width; they wrap when they do not fit. |
+| **Old behaviour** | A double click on "Next" or "Back" skipped a step. Each change slid for 600 ms. A new step opened scrolled down. On phones no title said whether setup or restore runs. A link to a removed speaker silently used another one. |
+
+**Steps**
+1. Double click "Next" and "Back" quickly.
+2. Scroll down in a long step, press "Next".
+3. Open `/setup-wizard?deviceId=UNKNOWN`.
+4. Use Tab in the last row.
+5. Repeat on a 320 px phone in Dutch and at 200 % zoom.
+
+**Expected**
+- One step per double click, the title in view, no other speaker in step 3, Tab from left to right, no text cut off.
+
+**Automatic:** Hardware: `tests/hardware-pw/wizard-frame.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T173 — USB step (UA-026, UA-097, UA-101, UA-102)
+
+| | |
+|---|---|
+| **What changed** | The location is translated for each model. All three points unlock "Next". A phone shows "Other or not sure"; the question is for the computer used for the stick. Windows has two extra hints, macOS and Linux a command to copy. |
+| **Old behaviour** | The port location was German in every language. Only the last checkbox unlocked "Next". A phone was taken for a Linux computer. Hidden file extensions and the 32 GB limit of Windows were not mentioned. |
+
+**Steps**
+1. Open the setup in English for each speaker model at hand.
+2. Tick two points, then the third.
+3. Open it on a phone.
+4. Switch through the systems and create the file with the shown command.
+
+**Expected**
+- The port is where the text says. "Next" opens with the third point. The command creates an empty file `remote_services` on the stick.
+
+**Automatic:** Hardware: `tests/hardware-pw/wizard-pairing.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T174 — SSH decision (UA-022, UA-100)
+
+| | |
+|---|---|
+| **What changed** | Two rows with their consequence. "Next" waits for the speaker. On a failure the step stays with "Retry" and "Continue without permanent SSH", and the summary says "Not set". Without an answer of OCT the step and the summary say that it is unknown. Permanent SSH stays permanent when the temporary choice is saved afterwards. |
+| **Old behaviour** | Two cards without an explanation. When permanent SSH could not be enabled, the wizard went on and the summary said it was on. |
+
+**Steps**
+1. Check SSH, choose "Enable SSH permanently".
+2. Unplug the speaker, press "Next".
+3. Plug it in, wait two minutes, "Retry".
+4. Finish the wizard.
+5. Restart the speaker without the stick and test SSH.
+6. Repeat step 1, stop the OCT container, press "Next", start the container and continue without permanent SSH.
+7. Save the permanent choice, go back, choose the temporary one and finish.
+
+**Expected**
+- 2: the error stands in the step. 4: the summary says "Done". 5: SSH answers. 6: "Unknown whether SSH is permanent" in the step, "Unknown" in the summary. 7: the summary still says that SSH is permanent.
+
+**Automatic:** Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` (temporary choice); the permanent choice is a manual check; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T175 — Backup step (UA-098, UA-028, UA-187)
+
+| | |
+|---|---|
+| **What changed** | "Strongly recommended". Without a backup the button is called "Continue without backup", looks secondary and has the risk above it. The running backup shows in its button. Sizes use the number format of the language. The restart in the header is locked meanwhile, with the reason. |
+| **Old behaviour** | The text called the backup required, but "Next" was free from the start and looked like the main button. |
+
+**Steps**
+1. Open the step.
+2. Create the backup and press "Reboot device" meanwhile.
+3. Go back and forward.
+
+**Expected**
+- One main button at a time. 2: not possible, the reason is visible. 3: the result is still there.
+
+**Automatic:** Hardware: `tests/hardware-pw/wizard-revisit.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T176 — Address, hosts file and time server (UA-085, UA-089, UA-099, UA-103)
+
+| | |
+|---|---|
+| **What changed** | A failed detection says so with "Retry" and "Continue with default". A changed address shows "Not applied yet" and locks "Next". One checkbox covers updates and usage statistics. An invalid address is explained at the field. |
+| **Old behaviour** | A failed detection was replaced silently by a default. A changed but not applied address could be passed. Three checkboxes for optional addresses did the same thing. |
+
+**Steps**
+1. Apply the address, change one letter, change it back.
+2. Type "a b".
+3. With an HTTPS proxy: hosts step with and without the checkbox.
+
+**Expected**
+- 1: "Next" locks and unlocks. 2: the error is under the field, which has the focus. 3: with the checkbox the hosts file of the speaker holds the three extra names, without it none of them.
+
+**Automatic:** Hardware: `tests/hardware-pw/wizard-pairing.spec.ts`; the hosts step needs an HTTPS proxy and is a manual check; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T177 — Finish and check, summary (UA-019, UA-027, UA-072, UA-087, UA-093, UA-182, UA-183)
+
+| | |
+|---|---|
+| **What changed** | The running action shows in its button; the focus goes on to the next action. Failed lines have their own sentence. The restart is always "about one to two minutes", the check "a few minutes". "Retry" after a failed pairing repeats only the pairing. When saving fails the last step stays with "Retry" and "Leave without saving". "Continue anyway" has its consequence next to it. |
+| **Old behaviour** | The pressed buttons vanished with the keyboard focus. Failed summary lines read like passed ones. When saving failed the wizard left all the same. |
+
+**Steps**
+1. Go through the last two steps with the keyboard only.
+2. Stop the OCT container before pressing "To the speakers", then start it and press "Retry".
+
+**Expected**
+- 1: Enter alone leads through setup, restart and check. 2: the step stays with an error; after "Retry" the speaker is listed as set up.
+
+**Automatic:** Hardware: `tests/hardware-pw/wizard-pairing.spec.ts`, `tests/hardware-pw/wizard-household.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T178 — Restart in the wizard header, copying commands (UA-086, UA-088, UA-024)
+
+| | |
+|---|---|
+| **What changed** | The button keeps its label and shows "Sending …". Below it stands "Restart command sent …" or "Restart not sent. The speaker keeps running." with "Retry" until the next action. It is locked, with the reason, while a step works. After copying, a screen reader says "Copied"; a failure is shown. |
+| **Old behaviour** | A failed restart showed only an X for 5 seconds. The restart stayed possible during a backup or a change. Copying over http gave no answer and lost the keyboard focus. |
+
+**Steps**
+1. Press "Reboot device" with the speaker on, later unplugged.
+2. Copy the SSH command (step 2, "For advanced users") with the keyboard.
+
+**Expected**
+- The sentences above; the focus stays on the copy button.
+
+**Automatic:** Hardware: `tests/hardware-pw/marge-token.spec.ts` (contains the restart in the header); not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T179 — Another master for an existing zone
+
+| | |
+|---|---|
+| **What changed** | The new master is really set, then devices are removed and added. The zone keeps its own name. Without a change the edit just closes. If only a part worked, the message says which part, and "Update zone" sends only the rest. |
+| **Old behaviour** | Choosing another master while editing a zone sent nothing, but the app said "Zone updated". |
+
+**Steps**
+1. Create a zone of two speakers, rename it "Party".
+2. Edit, press the star of the second speaker, update.
+3. Edit, untick the master, tick a third speaker, update.
+4. Edit and update without a change.
+5. Edit, tick a speaker that is unplugged, untick another one, update.
+
+**Expected**
+- 2 and 3: the "Master" badge moves, music goes on in sync, the name stays "Party". 4: no message. 5: "Devices were removed from the zone, but none could be added."; the zone list shows the real members.
+
+**Automatic:** Hardware: `tests/hardware-pw/zone-event.spec.ts`, `checkbox-multiroom.spec.ts`; the change of the master has no hardware spec yet; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T180 — Selection bar, focus and names on the zones page
+
+| | |
+|---|---|
+| **What changed** | The page keeps the bar's height free. In very low windows or with very large text the bar is not pinned. "Edit" jumps to the selection, Cancel goes back to the button. Cancel is left, the main button right. Every slider and button names its speaker or zone. The checkbox is in line with the name. A speaker that cannot be reached has the badge "Offline". |
+| **Old behaviour** | The bar at the bottom covered the card with the keyboard focus. "Edit" changed something further down without a sign. All volume sliders were called "Volume". The checkbox sat in the corner of the card. |
+
+**Steps**
+1. Select two speakers, press Tab through all cards.
+2. Press "Edit" on a zone, then "Cancel".
+3. Turn a phone to landscape with a selection.
+4. With a screen reader, go through a zone card.
+5. Unplug a speaker and wait for the notice.
+
+**Expected**
+- The focus is always visible above the bar; every control is read with its speaker; the unplugged speaker shows "Offline".
+
+**Automatic:** Hardware: `tests/hardware-pw/checkbox-multiroom.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T181 — Renaming zones and stereo pairs
+
+| | |
+|---|---|
+| **What changed** | Same behaviour as for a speaker (T143). Clearing the field of a zone brings back its default name (as before the audit); for a pair the old name stays. The error of a pair stays under the field. |
+| **Old behaviour** | Space could erase the name, the focus was lost, a failed rename of a pair was only a short message. |
+
+**Steps**
+1. Rename a zone with Enter, then start again and press Esc. Clear the field and press Enter.
+2. Rename a stereo pair.
+3. Stop OCT and rename the pair again.
+
+**Expected**
+- Focus returns to the name; the new name shows at once; the cleared zone is called "… zone" again; in step 3 the text stays with the error below it.
+
+**Automatic:** Hardware: none; the name is stored in the browser (zone) or in OCT (pair).
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T182 — Stereo pair: result, steps and duration
+
+| | |
+|---|---|
+| **What changed** | Such an end is called "Result unknown" and points to the list, which is loaded again. "Nothing was changed" appears only when OCT refused before it changed anything. Only finished and running steps are listed, with one bar and "This can take up to 2 minutes." Each step starts at its title. A click outside closes the dialog, step and selection stay. |
+| **Old behaviour** | After a lost connection or a timeout the dialog said "Nothing was changed", although the pair could exist. Waiting steps had dashed circles. The focus jumped over the choice of sides. |
+
+**Steps**
+1. Create a pair and watch step 3.
+2. Dissolve it, create it again and stop the OCT container during step
+3. 3. Start OCT.
+4. Open the dialog, choose two speakers, click outside, open it again.
+
+**Expected**
+- 1: the list grows step by step. 2: "Result unknown". 3: the list shows the real state. 4: the selection is still there.
+
+**Automatic:** Hardware: `tests/hardware-pw/stereo-pair-event.spec.ts`, `checkbox-stereo-dialog.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T183 — Repairing a stereo pair asks first
+
+| | |
+|---|---|
+| **What changed** | A confirmation names the pair and both speakers, Cancel has the focus. An error is shown in the open dialog. |
+| **Old behaviour** | "Repair" reset both speakers at once. An error behind the open dialog could not be read. |
+
+**Steps**
+1. Bring a pair into the state "Interrupted" (unplug one speaker while the pair is being created).
+2. Press "Repair", then Cancel.
+3. Press "Repair" and confirm, once with one speaker unplugged.
+
+**Expected**
+- Nothing happens on Cancel. With an unplugged speaker the reason is shown; otherwise both speakers play individually.
+
+**Automatic:** Hardware: `tests/hardware-pw/stereo-pair-event.spec.ts`; the repair itself has no hardware spec; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T184 — Speakers that cannot be paired, and their setup
+
+| | |
+|---|---|
+| **What changed** | The blocked speakers are listed with the reason. "Start setup" opens the wizard for that speaker. |
+| **Old behaviour** | "2 SoundTouch 10 can be paired" stood next to a locked button. "Start setup" led to "Page not found". |
+
+**Steps**
+1. Put one of two SoundTouch 10 into a zone and open the zones page.
+2. With a speaker that is not set up, press "Start setup" on the page and in the dialog.
+
+**Expected**
+- 1: the speaker is named with "In a zone". 2: the wizard opens with the right speaker.
+
+**Automatic:** Hardware: `tests/hardware-pw/checkbox-stereo-dialog.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T185 — Alarm list: switch, result, weekdays
+
+| | |
+|---|---|
+| **What changed** | The switch is the one from the speaker settings with "On/Off"; it shows a spinner and its result in the same card. An alarm that is off has normal contrast. A screen reader hears "06:45 Alarm active" and only the active days. The last run shows no seconds. "Alarm saved" does not come back after a reload. |
+| **Old behaviour** | The result of the switch stood at the top of the page, an alarm that was off was hard to read, all seven days were read out. |
+
+**Steps**
+1. Switch an alarm off and on.
+2. Stop OCT and switch again.
+3. Save an alarm, reload the page.
+4. Compare the weekdays with the editor.
+
+**Expected**
+- 1: "Alarm switched off." in the card, it stays. 2: "The alarm could not be switched. It is unchanged." 3: no message after the reload.
+
+**Automatic:** Hardware: `tests/hardware-pw/alarm.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T186 — Alarm on an empty preset
+
+| | |
+|---|---|
+| **What changed** | A new alarm starts on the first preset with a station. Choosing an empty one shows "empty" and a warning with the speaker's name. Saving stays possible. |
+| **Old behaviour** | A new alarm used preset 1 even when it was empty; the alarm then stayed silent without a warning. |
+
+**Steps**
+1. Clear preset 1 of a speaker.
+2. Create a new alarm for it.
+3. Choose preset 1.
+4. Do the same with the speaker unplugged.
+
+**Expected**
+- 2: the first filled preset is chosen. 3: "Preset 1 is empty on …: nothing will play there." 4: only the offline warning.
+
+**Automatic:** Hardware: `tests/hardware-pw/alarm-editor.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T187 — Alarm editor: speakers, long values, errors
+
+| | |
+|---|---|
+| **What changed** | A pair is one speaker with the name of the pair. An old alarm on the other half stays listed so it can be unticked. Values wrap. A failed load shows "Retry". A deleted alarm shows "Back to alarms". The back link looks like on the other pages. |
+| **Old behaviour** | Both halves of a stereo pair were offered. Long values were cut off with "…". An address of an alarm loaded forever without OCT. Errors were English. |
+
+**Steps**
+1. Open a new alarm with a stereo pair, open "Speakers".
+2. Choose three speakers with long names.
+3. Stop OCT, open `/alarms/1`.
+4. Start OCT, press Retry.
+5. Open `/alarms/9999`.
+6. Stop OCT and save.
+
+**Expected**
+- As described; in step 6 the entries stay and the message is in your language.
+
+**Automatic:** Hardware: `tests/hardware-pw/alarm-editor.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T188 — Zones, pairs and alarms on small screens, large text and high contrast
+
+| | |
+|---|---|
+| **What changed** | Buttons wrap, badges get two lines, sides of a pair stack, the switch goes under its text when there is no room. Weekdays and durations have a tint and an edge, in high contrast the system's selection colour. |
+| **Old behaviour** | Buttons, badges and names ran out of their boxes at 320 px and with 200 % text; in the stereo dialog a model name stood in a column of one letter. Selected weekdays were not visible in high contrast. |
+
+**Steps**
+Open zones, the stereo dialog (all steps), the alarm list and editor at 320, 375 and 768 px, in landscape, with 200 % zoom, in French and Polish, and in Windows high contrast.
+
+**Expected**
+- Nothing overlaps or is cut off, every control can be reached.
+
+**Automatic:** Hardware: none, no speaker involved.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T189 — Welcome page: one main button, the result stays, real ways out
+
+| | |
+|---|---|
+| **What changed** | "Search for speakers" is the blue main button and has this name in the step text too. "Add IP address" opens the address dialog. The result of an empty or failed search stays under the button and the help opens. The help links to the emergency guide and to diagnostics. |
+| **Old behaviour** | Two equal buttons. "Set up device manually" led to a wizard that only linked back. After a search without result a message disappeared after 5 s. The step text named a button that did not exist. |
+
+**Steps**
+1. Start OCT without any speaker (or remove all).
+2. Switch all speakers off and press "Search for speakers".
+3. Wait 10 s.
+4. Open the two new links in the help.
+5. Press "Add IP address".
+
+**Expected**
+- The result is still there after 10 s, the help is open, both pages open with the menu, the dialog opens.
+
+**Automatic:** Hardware: `tests/hardware-pw/discovery-unreachable.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T190 — Address dialog of the welcome page
+
+| | |
+|---|---|
+| **What changed** | The addresses are checked when you leave the field or save. After saving the dialog closes at once and the search starts. If the stored list cannot be loaded, the dialog says so, offers Retry and cannot save. |
+| **Old behaviour** | An error showed on every key. 999.1.1.1 was accepted. After saving the dialog waited 1.5 s and nothing happened. If the stored list could not be loaded, saving erased it. |
+
+**Steps**
+1. Type `19` slowly.
+2. Click into the text above the field.
+3. Enter `999.1.1.1` and save.
+4. Enter the address of a speaker and save.
+5. Reload the page, stop the server, open the dialog.
+
+**Expected**
+- 1: no error. 2: "Invalid format: 19". 3: refused, the cursor is back in the field. 4: dialog closes, search runs, the speaker appears.
+
+**Automatic:** Hardware: `tests/hardware-pw/discovery-unreachable.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T191 — Settings: find speakers
+
+| | |
+|---|---|
+| **What changed** | Title and rows sit in one card. New speakers are listed under the button until the next search. An added speaker is confirmed at the field. A lost server is named as such; the error goes away while you type. Only "Scan now" is blue. |
+| **Old behaviour** | The result of a search was a message at the top right for some seconds. Every failure of "Add" said "No device found". |
+
+**Steps**
+1. Settings, "Scan now".
+2. Add the address of a speaker.
+3. Add an unused address.
+4. Stop the OCT container and add an address.
+
+**Expected**
+- 1 and 2: the text stays. 3: "No device found at …" with what to check. 4: a sentence about the connection, not about the address.
+
+**Automatic:** Hardware: `tests/hardware-pw/discovery-unreachable.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T192 — Settings: log level and log file
+
+| | |
+|---|---|
+| **What changed** | The level shows a loading line, then the real value (also WARNING or ERROR). It is saved half a second after the last choice or when you leave it, "Saved" stays next to it. Errors offer Retry. The list opens as a round card. |
+| **Old behaviour** | The page did not open when an unrelated request failed. The level showed "Info" while it was unknown and was locked while saving. |
+
+**Steps**
+1. Set the level with the keyboard, several arrow keys quickly.
+2. Reload.
+3. Start the server with `OCT_LOG_LEVEL=WARNING` and open Settings.
+4. Download the log.
+
+**Expected**
+- 1: one save, the focus stays. 2: the last choice. 3: WARNING is shown. 4: the file arrives.
+
+**Automatic:** Hardware: none, no speaker involved.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T193 — Settings: media servers
+
+| | |
+|---|---|
+| **What changed** | Loading line, error with Retry, the known list stays with a line above it. The jump happens once. The switch moves below the text on narrow screens. A link leads to the presets. A failed switch says so in its own row. |
+| **Old behaviour** | Loading showed an empty card, a failed refresh hid the list. After coming from the preset dialog every switch jumped back to the linked row. On phones the text beside the switch was a few letters wide. |
+
+**Steps**
+1. Preset dialog, media server, "Settings" link of a server.
+2. Change both switches there.
+3. Look at the card at 320 px.
+4. Follow "Go to presets".
+
+**Expected**
+- The focus stays on the switch, no word is squeezed, the Devices page opens.
+
+**Automatic:** Hardware: `tests/hardware-pw/dlna-hidden.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T194 — Diagnostics: seen, offline, not configured
+
+| | |
+|---|---|
+| **What changed** | "Seen recently" up to 11 minutes, then "Not seen recently"; "Offline" only when OCT found it unreachable. Restored speakers show "Not configured". Only "Download logs" is blue. The links at the top are underlined. Dates follow the chosen language. |
+| **Old behaviour** | A speaker turned yellow after 5 minutes and "Offline" after 30 although it was reachable. A restored speaker showed "Status unknown". Every "Check device" button was blue. |
+
+**Steps**
+1. Leave OCT running for 10 minutes, open Diagnostics.
+2. Unplug a speaker, press play on its card, open Diagnostics.
+3. Look at a restored speaker.
+
+**Expected**
+- 1: "Seen recently". 2: "Offline". 3: "Not configured".
+
+**Automatic:** Hardware: `tests/hardware-pw/diagnosis-findings.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T195 — Check of a speaker
+
+| | |
+|---|---|
+| **What changed** | The button shows a spinner and "Setting language …", the result is a small box with an icon. A screen reader hears "Check device Kitchen". |
+| **Old behaviour** | "Set language" gave no sign while it ran; the result was a large card in the card. |
+
+**Steps**
+1. Check a speaker.
+2. If the language is not set: set it.
+3. With a screen reader, walk over the check buttons.
+
+**Expected**
+- As described; after the language is set the focus is on "Check device".
+
+**Automatic:** Hardware: `tests/hardware-pw/diagnosis-findings.spec.ts`, `tests/hardware/diagnosis.cy.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T196 — Backups on the OCT server
+
+| | |
+|---|---|
+| **What changed** | Errors are full sentences in the chosen language. If OCT does not answer a restore, the page says that the outcome is unknown. Buttons are read out with date or speaker. One bar with words and "This takes about one to two minutes." A back link leads to Diagnostics. The page is one column of 720 px. |
+| **Old behaviour** | Errors showed the English text of the server. All "Restore" buttons were read out alike. While waiting for the restart a spinner and a bar ran together. No way back to Diagnostics. |
+
+**Steps**
+1. Create a backup.
+2. Delete one with the keyboard.
+3. Restore one and wait.
+4. Unplug the speaker and create a backup.
+
+**Expected**
+- 2: the focus stays in the section of the speaker. 3: "… is back". 4: a sentence that the backup could not be created and saved ones are unchanged.
+
+**Automatic:** Hardware: `tests/hardware-pw/server-backup-list.spec.ts`, `server-backup-restart-wait.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T197 — Emergency guide
+
+| | |
+|---|---|
+| **What changed** | One readable column, back link to Diagnostics, underlined link to the backups. |
+| **Old behaviour** | Text over the whole width, no way back. |
+
+**Steps**
+Open Info, Diagnostics, "Speaker no longer starts?". Use the back link.
+
+**Expected**
+- Diagnostics opens; "Info" stays marked in the menu.
+
+**Automatic:** Hardware: `tests/hardware-pw/emergency-guide.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T198 — About: update check and names; long texts on narrow and low screens
+
+| | |
+|---|---|
+| **What changed** | "Could not check for updates" with Retry. Newer means a higher number. Names stand still. Labels wrap inside the button and a dialog on a low screen scrolls as a whole. |
+| **Old behaviour** | Without internet the page said "up to date", without an answer of the server it searched forever, and an older release was offered as an update. Gold names shimmered endlessly. Long button labels left their button; on a phone on its side a dialog showed only a strip of text. |
+
+**Steps**
+1. Block api.github.com (or cut the internet), open Info, wait 4 s.
+2. Allow it, press Retry.
+3. Open the address dialog and the restore question on a phone on its side.
+4. Set the font size of the browser to 200 % and look at Settings and the menu at phone width.
+
+**Expected**
+- 1: neutral notice. 2: the result after about 3 s. 3: everything can be reached by scrolling. 4: no text leaves its button, the menu entries do not cover each other.
+
+**Automatic:** Hardware: none, no speaker involved.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T199 — "Cancel" is locked while a zone is updated
+
+| | |
+|---|---|
+| **What changed** | While "Updating …" runs, "Cancel" of the edit is locked. A failed update leaves the edit open with the real members. |
+| **Old behaviour** | "Cancel" closed the edit while the update still ran. When it failed, the next "Create zone" could take the old zone apart. |
+
+**Steps**
+1. Edit a zone, change a speaker, press "Update zone" and at once "Cancel".
+2. Unplug a speaker, add it to the zone, update.
+3. Press "Cancel", then create another zone.
+
+**Expected**
+- 1: "Cancel" does nothing until the update has ended. 2: an error, the edit stays open. 3: the first zone is unchanged.
+
+**Automatic:** Hardware: `tests/hardware-pw/zone-event.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T200 — Preset started, then another source chosen
+
+| | |
+|---|---|
+| **What changed** | The time limit of a start counts only while nothing else was chosen. |
+| **Old behaviour** | 20 s after a preset start the row said "Could not start", although AUX or another source had been chosen meanwhile. |
+
+**Steps**
+1. Press a preset and at once the AUX key on the page.
+2. Wait 25 s.
+3. Repeat with a recent entry, standby and a key on the speaker.
+
+**Expected**
+- No preset row shows a failure.
+
+**Automatic:** Hardware: `tests/hardware/preset-start-steady.cy.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T201 — "Close" while a confirmed action runs
+
+| | |
+|---|---|
+| **What changed** | While the confirmed action runs the second button is called "Close": it only closes the dialog, the action goes on. |
+| **Old behaviour** | It was called "Cancel" and seemed to stop the action. |
+
+**Steps**
+1. Remove a speaker and confirm.
+2. While "Removing …" shows, press "Close".
+
+**Expected**
+- The dialog closes, the speaker is removed and the message says so.
+
+**Automatic:** Hardware: none, needs a slow answer; checked by unit tests.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T202 — The slot picker stays open until its save has ended
+
+| | |
+|---|---|
+| **What changed** | The picker cannot be closed while a station is saved. |
+| **Old behaviour** | Closed during a save, the end of that save closed the picker of the next station. |
+
+**Steps**
+1. Browse, "Save" at a station, choose a slot and at once press Esc and the X.
+2. "Save" another station.
+
+**Expected**
+- 1: the picker closes only when the save has ended. 2: its picker stays open until you choose.
+
+**Automatic:** Hardware: `tests/hardware-pw/source-picker-save.spec.ts`; not run on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T203 — Keyboard focus after Retry, a failed preset and a locked restart key
+
+| | |
+|---|---|
+| **What changed** | Retry in an error box of setup steps 3, 5 and 9 keeps the keyboard focus inside the step; "Continue with default" in step 5 moves it to the address field. A preset that fails to start keeps the focus on its play key. The restart key in the step header stays focusable while a step runs. |
+| **Old behaviour** | The focus fell to the start of the page after Retry, after a failed preset start and when a running step locked the restart key; a keyboard or screen reader user had to search for their place again. |
+
+**Steps**
+1. Setup step 3: stop the OCT server for a moment so saving the SSH choice fails, start it again, press Tab to Retry and press Enter.
+2. Setup step 5: block the network detection (stop the OCT server while the step opens), then press Retry with the keyboard; repeat and choose "Continue with default".
+3. Setup step 9: stop the OCT server, press "To the speakers", start it again, press Retry with the keyboard.
+4. Speaker page: put a preset on a station that does not answer, press its play key with Enter and wait for "Could not start".
+5. Setup step 3: Tab to "Reboot device" in the header and wait for the automatic SSH check after 30 s.
+
+**Expected**
+- 1–3: after Enter the next Tab lands on a control of the same step, not on the menu at the top. In 2, after "Continue with default" the address field has the focus.
+- 4: the play key keeps the focus; a screen reader reads the reason with it.
+- 5: the key stays focused and is announced as unavailable; pressing it opens nothing.
+
+**Automatic:** Unit tests in `WizardSteps3to8.test.tsx`, `Step5DnsValidation.test.tsx`, `PresetRow.test.tsx`, `DeviceInfoHeader.test.tsx`. Hardware: steps 4 and 5 need the test speaker; no hardware spec yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T204 — Long names and titles scroll faster
+
+| | |
+|---|---|
+| **What changed** | A name or title that does not fit rests 1 s, moves to its end at 60 px/s (6 to 7 characters per second), rests 1 s and goes back twice as fast. 60 px too long take 3.5 s, 200 px 7 s, 500 px 14.5 s. |
+| **Old behaviour** | About 13 px/s, at least 12 s for the shortest name and over a minute for a long title. |
+
+**Steps**
+1. Give a speaker a name of about 30 characters and open its card on a phone.
+2. Play a title that is longer than its line, and one with a long artist as well.
+3. Tap the title when it rests; tap (or point at) the name.
+4. Switch on "reduce motion" in the system and reload.
+
+**Expected**
+- 1 and 2: the text can be read along comfortably, its last letter is visible for a moment, then it goes back and rests with "…". Title and artist scroll one after the other.
+- 3: it runs once more. 4: nothing moves, the whole text shows on several lines.
+
+**Automatic:** `tests/unit/marquee.test.ts`, `tests/playwright/uiAudit.W1.spec.ts`. Hardware: none, no speaker behaviour involved.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T205 — A second restore of the same speaker is refused (UA-039)
+
+| | |
+|---|---|
+| **What changed** | While a restore runs, OCT refuses another one for the same speaker, also when the first browser tab was closed. The page says "Restore already running", that nothing was changed, and to wait about 15 minutes. Other speakers can be restored at the same time. T209 covers the other changes. |
+| **Old behaviour** | The second restore started as well, and both wrote to the speaker at the same time. |
+
+**Steps**
+1. Start a restore of the test speaker.
+2. Open OCT in a second tab, start a restore of the same speaker there and confirm it.
+3. In the second tab look at the restart in the header, press "Restore again", then "Cancel", then "Back".
+4. Close the first tab. Start and confirm the restore in the second tab once more.
+5. Wait until the speaker has restarted by itself and is connected again. Start and confirm a restore.
+
+**Expected**
+- 2: "Restore already running" at once, not "failed". 3: the restart is locked with its reason; the question opens, "Cancel" sends nothing, "Back" returns to the choice. 4: refused again, because the first restore goes on without its tab. 5: the restore starts.
+
+**Automatic:** none on a speaker yet; the server and the page are covered by unit and integration tests.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T206 — Nothing of the list shows above the search field (finding F-02)
+
+| | |
+|---|---|
+| **What changed** | The search field of the media library covers the whole space up to the line under the path, also while the list scrolls. The rows end as far from the right edge as they start from the left. |
+| **Old behaviour** | On an iPhone parts of the rows showed in a narrow slit between that line and the search field. |
+
+**Steps (iPhone, portrait, then landscape)**
+1. Browse > DLNA > open "Audio" and "Albums", type "Bad", scope "In this folder".
+2. Scroll the list slowly, then with a quick flick, and watch the line above the search field.
+3. Tap into the field, so that the keyboard opens, and scroll again.
+4. Tap Play at a folder that asks before it starts, then "Choose something else".
+
+**Expected**
+- 2, 3: no text and no button edge between the line and the field, neither during nor after the movement. In landscape the field may scroll away with the list. The margins on the left and right are equal. 4: the question has space above it; afterwards the field stands as before.
+
+**Automatic:** `tests/playwright/uiAudit.W2.spec.ts` (Chromium and WebKit for Linux). An iPhone cannot be replaced: the reported slit did not show there. No hardware spec, the speaker is not involved.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T207 — After a dialog closes, the button that opened it is in use again (Safari)
+
+| | |
+|---|---|
+| **What changed** | Closing a dialog gives the focus back to the button that was tapped or clicked. |
+| **Old behaviour** | In Safari the focus went to the top of the page, because Safari does not focus a clicked button. |
+
+**Steps (Safari on a Mac or iPhone, VoiceOver on)**
+1. Tap or click Browse at a speaker, close the dialog.
+2. Browse > DLNA > "Remove" at a media server, then "Cancel".
+
+**Expected**
+- 1: VoiceOver is on "Browse". 2: it is on "Remove" of that server, the dialog behind is still open.
+
+**Automatic:** `tests/playwright/safari.spec.ts` with Safari's rule imitated. No hardware spec, the speaker is not involved.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T209 — A restore and other changes of the same speaker exclude each other (UA-039)
+
+| | |
+|---|---|
+| **What changed** | While a restore runs, OCT refuses every other change and restart of that speaker, also saving and deleting presets: "This speaker is being restored right now. Nothing was changed. Wait about 15 minutes, then try again." While another change runs, and for three minutes after a restart, OCT refuses a restore: "This speaker is being changed or restarted right now. The restore was not started." Playing (also a preset), volume and checks go on as before. |
+| **Old behaviour** | A restart or a setup step in a second tab cut into the running restore; a change that ended during a restore could make its files unwritable; a restore right after a restart broke off when the speaker went down. |
+
+**Before you start:** Use a test speaker with a USB stick and a backup you trust (chapter 2), never your only speaker. If OCT does not refuse a restore in part B or C, that restore really runs: then do not unplug the speaker, wait 15 minutes, and note "failed".
+
+**Steps, part A: a restore runs (8 to 9 minutes)**
+1. Open the setup wizard for the test speaker in tab 1, do the steps up to "Backup", and leave the tab open. Do not start the backup.
+2. Open OCT in tab 2 and start a restore of the same speaker in the restore wizard. Go on at once.
+3. In tab 1 start the backup of the wizard.
+4. In tab 1 press "Reboot device" in the header and confirm it.
+5. Open tab 3: gear menu of the speaker > "Restart", confirm it. Then Info > Diagnostics > "Backups on the OCT server" > "Back up now".
+6. In tab 3 open the speaker and save another station on preset 1. Then delete preset 1.
+7. In tab 3 change the volume of the speaker and play a preset. If you have a second speaker, restart that one.
+8. Wait until the speaker has restarted by itself and is connected again. Then restart it on the restart page.
+
+**Steps, part B: another change runs**
+1. Set the speaker up again with the setup wizard and create a server backup of it.
+2. In tab 1 start the backup in the setup wizard again. It runs for a few minutes; do the next two steps while it says so.
+3. In tab 2 open "Backups on the OCT server", press "Restore" at the backup and confirm it.
+4. In tab 2 open the restore wizard, choose the clean restore and confirm it.
+5. Wait until the backup in tab 1 is finished. In tab 2 press "Retry", then "Cancel" in the question.
+
+**Steps, part C: a restore right after a restart**
+1. Open "Backups on the OCT server" in tab 2 and the restart page of the speaker in tab 1.
+2. Restart the speaker in tab 1. At once, within a few seconds, press "Restore" in tab 2 and confirm it.
+3. Wait until the speaker is back and at least three minutes have passed. Press "Restore" in tab 2 again and confirm it. This restore really runs.
+
+**Expected**
+- A3 to A5: each one is refused at once with the text about the running restore; no page says "restarting", "done" or "sent", and the speaker does not restart early. A6: both are refused with the same text, no "saved" or "deleted" appears, and the old preset stays in the list and on the button. A7: all work (the restore may delete a preset before you play it). A8: the restart is sent and the page waits for the speaker.
+- B3 and B4: refused at once with the text about the other change; the wizard says "Restore not started" and not "failed"; the speaker does not restart, and the backup in tab 1 ends normally. B5: the question opens again, "Cancel" sends nothing.
+- C2: refused at once with the text that the speaker is being changed or restarted; the speaker restarts only once. C3: the restore runs and the page waits for the restart.
+
+**Automatic:** `tests/integration/test_speaker_lock_api.py` (every route in both directions), `tests/unit/speakerInUse.test.tsx` (every page), `tests/unit/Devices.test.tsx` (presets). None on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T210 — The arrows beside the device card stay in one place
+
+| | |
+|---|---|
+| **What changed** | On a wide screen the arrows left and right of the card stay in the middle of the visible page, for every speaker and while the page scrolls. |
+| **Old behaviour** | They stood in the middle of the card. Recently played titles, hints and the Master or Slave badge make the cards different in height, so the arrows moved from speaker to speaker. |
+
+**Steps (computer, wide window)**
+1. Create a zone. Open Devices and go to the first speaker.
+2. Put the pointer on the right arrow and click through all speakers without moving it, then back with the left arrow.
+3. Scroll down half a page and click again.
+
+**Expected**
+- 2 and 3: every click hits the arrow, also at a speaker in standby, the master and the slave. On a phone the arrows stay above the card as before.
+
+**Automatic:** `tests/playwright/device-arrows.spec.ts`. No hardware spec, the speaker is not involved.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
@@ -3508,7 +4962,7 @@ dafür bereits bereinigt.
 | `tests/hardware-pw/wake-timer.spec.ts` (T45) | 2026-12-13 | grün: Testgerät ging nach 60 s an, Lautstärke 7 blieb erhalten |
 | `tests/hardware-pw/dlna-hidden.spec.ts` (T48) | 2026-12-14 | grün; dazu alle Schritte im Browser mit vier Medienservern: nur ein Spinner beim Prüfen, der ausgeblendete FRITZ!Box-Server fehlt im Quellendialog und kommt über den Link zurück, die Bibliothekssuche bleibt unverändert; der Server bleibt auch nach einem OCT-Neustart ausgeblendet |
 | T49 von Hand im Browser, 375 px und 1280 px | 2026-12-14 | in Ordnung: Leerzustand, 06:45 über die Listen, Schalter mit Zeile, Löschdialog mit Fokus auf „Abbrechen“; alle Tasten mindestens 44 px, nichts läuft über den Rand |
-| `tests/hardware-pw/connection-banner.spec.ts` (T54, T55) | 2026-12-14 | grün (2/2); dazu ein echter Server zweimal angehalten: Hinweis sofort, Knopf nach 10 s, weg nach dem Knopf und beim zweiten Mal von selbst nach 2 s. Dabei fiel auf, dass der Willkommensbildschirm ohne Gerät keinen Hinweis zeigte (behoben). Schritt 5 von T54 nur teilweise: nichts wird von allein nachgeholt, „Erneut versuchen“ sendet genau einmal (geprüft mit gesperrter Verbindung im Browser); die Meldung verschwindet aber nach 5 s, also bevor ein neu gestarteter Server antwortet; das bleibt so, die Schritte sind angepasst |
+| `tests/hardware-pw/connection-banner.spec.ts` (T54, T55) | 2026-12-14 | grün (2/2); dazu ein echter Server zweimal angehalten: Hinweis sofort, Knopf nach 10 s, weg nach dem Knopf und beim zweiten Mal von selbst nach 2 s. Dabei fiel auf, dass der Willkommensbildschirm ohne Gerät keinen Hinweis zeigte (behoben). Schritt 5 von T54 nur teilweise: nichts wird von allein nachgeholt, „Erneut versuchen“ sendet genau einmal (geprüft mit gesperrter Verbindung im Browser); die Meldung verschwindet aber nach 5 s, also bevor ein neu gestarteter Server antwortet; das bleibt so, die Schritte sind angepasst (seit 2026-12-28 anders: die Meldung bleibt stehen, UA-036) |
 | `tests/hardware-pw/preset-art.spec.ts` (T56) | 2026-12-14 | grün nach der Kopplung mit dem Test-OCT: das Bild war nach dem Neustart noch da (Lautsprecher nach 129 s zurück), Platz 5 danach wieder leer, Lautstärke 1 |
 | `tests/hardware-pw/wizard-pairing.spec.ts`, Testgerät und Zweitgerät | 2026-12-14 | grün auf beiden (2,6 und 2,7 min) |
 | `tests/hardware/play-now.cy.ts` (T31, T39) | 2026-12-14 | grün (3 bestanden, 2 übersprungen: DLNA braucht eigene Angaben): TuneIn und Internetradio mit der gekürzten Dienstliste. Eine erste Fassung der Liste ließ eine Angabe weg, die der Lautsprecher braucht; er meldete beide Quellen nicht mehr. Vor diesem Lauf behoben |

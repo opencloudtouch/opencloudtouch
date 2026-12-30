@@ -44,6 +44,12 @@ STEREO_PAIR_OPERATION_NOT_FOUND = "stereo_pair_operation_not_found"
 # Master plays its own source (Wave console: CD, DAB+, AM/FM, AUX); no member hears it
 ZONE_MASTER_PLAYS_LOCAL = "zone_master_plays_local"
 
+# Operations that change or restart a speaker (core/speaker_lock.py); nothing was started
+# A restore of this speaker runs: every other one of these operations is refused
+RESTORE_ALREADY_RUNNING = "restore_already_running"
+# Another of these operations runs, or the speaker was just restarted: a restore is refused
+SPEAKER_CHANGE_RUNNING = "speaker_change_running"
+
 # DLNA
 DLNA_SERVER_NOT_FOUND = "dlna_server_not_found"
 DLNA_SERVER_TIMEOUT = "dlna_server_timeout"

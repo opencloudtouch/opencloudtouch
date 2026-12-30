@@ -120,7 +120,10 @@ describe("Wizard i18n — English (default)", () => {
   it("Step 1 — USB preparation renders in English", () => {
     visitEn(`/setup-wizard?step=2&deviceId=DEVICE_WOHNZIMMER`);
     cy.wait("@getDevices");
-    cy.get("ol[aria-label='Step 1 of 8']").should("exist");
+    cy.get(".progress-tracker progress")
+      .should("have.attr", "aria-label", "Setup wizard")
+      .and("have.attr", "aria-valuetext", "Step 1 of 8: USB")
+      .and("have.attr", "value", "1");
     cy.contains("Prepare USB drive").should("exist");
     // No German strings visible
     cy.contains("USB-Stick vorbereiten").should("not.exist");
@@ -171,14 +174,14 @@ describe("Wizard i18n — English (default)", () => {
   it("Step 7 (NTP patch, optional) renders English title", () => {
     visitEn(`/setup-wizard?step=7&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
-    cy.contains("Patch NTP Server").should("exist");
+    cy.contains("Patch NTP server").should("exist");
     cy.contains("NTP-Server patchen").should("not.exist");
   });
 
   it("Step 8 (verification) renders English title", () => {
     visitEn(`/setup-wizard?step=8&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
-    cy.contains("Verification & Test").should("exist");
+    cy.contains("Verification and test").should("exist");
     cy.contains("Überprüfung & Test").should("not.exist");
   });
 

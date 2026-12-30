@@ -14,6 +14,7 @@ from typing import Optional
 import httpx
 from defusedxml import ElementTree as ET
 
+from opencloudtouch.core.speaker_lock import Hold, SpeakerLock
 from opencloudtouch.oct_core.cli import sys_reboot
 from opencloudtouch.setup.config_service import validate_override_config
 from opencloudtouch.setup.hosts_service import require_localhost_entry
@@ -99,10 +100,17 @@ class RestoreService:
     for filename parsing) and adds restore-specific logic.
     """
 
-    def __init__(self, wizard_service=None, device_repo=None, audit_repo=None) -> None:
+    def __init__(
+        self,
+        wizard_service=None,
+        device_repo=None,
+        audit_repo=None,
+        speaker_lock: SpeakerLock | None = None,
+    ) -> None:
         self._wizard_service = wizard_service
         self._device_repo = device_repo
         self._audit_repo = audit_repo
+        self._speaker_lock = speaker_lock or SpeakerLock(device_repo)
 
     async def _record(self, device_id: str, event: str, **detail: object) -> None:
         """Record a restore state in the wizard audit log (a reloaded page reads it back).
@@ -305,10 +313,30 @@ class RestoreService:
         backup_set: Optional[dict] = None,
         skip_snapshot: bool = False,
     ) -> RestoreResult:
-        """Execute full restore sequence.
+        """Execute full restore sequence; the speaker is changed by nothing else meanwhile.
 
         Sequence: pre-snapshot → config → presets → hosts → ntp → remote_services → reboot.
+
+        Raises:
+            CodedApiError: 409 ``restore_already_running`` while a restore of the speaker runs,
+                409 ``speaker_change_running`` while another change of the speaker runs
         """
+        async with self._speaker_lock.exclusive(
+            device_id=device_id, device_ip=device_ip
+        ) as hold:
+            return await self._run_restore(
+                hold, device_ip, device_id, restore_type, backup_set, skip_snapshot
+            )
+
+    async def _run_restore(
+        self,
+        hold: Hold,
+        device_ip: str,
+        device_id: str,
+        restore_type: str,
+        backup_set: dict | None,
+        skip_snapshot: bool,
+    ) -> RestoreResult:
         start = time.time()
         steps: list[RestoreStep] = []
         await self._record(device_id, "started", restore_type=restore_type)
@@ -353,6 +381,8 @@ class RestoreService:
             # rebooted, so the speaker is not restarted into a half-restored state.
             async with ssh_operation(device_ip, "restore-reboot") as ssh:
                 step = await self._reboot_device(ssh)
+                if step.status == StepStatus.COMPLETED:
+                    hold.restarting()
             steps.append(step)
             await self._record(
                 device_id, f"{step.name.value}:{step.status.value}", error=step.error

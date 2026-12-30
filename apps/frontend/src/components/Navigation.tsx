@@ -11,8 +11,8 @@ export default function Navigation() {
   const { t } = useTranslation();
   useScrollbarGutter();
   const { pathname } = useLocation();
-  // Diagnostics and Licenses belong to "About": the entry stays active on them
-  const aboutActive = ["/about", "/diagnostics", "/licenses"].some(
+  // Diagnostics, Licenses and the recovery pages belong to "About": the entry stays active on them
+  const aboutActive = ["/about", "/diagnostics", "/licenses", "/recovery"].some(
     (p) => pathname === p || pathname.startsWith(`${p}/`)
   );
   // The wizard uses ?deviceId=, all other pages ?device=

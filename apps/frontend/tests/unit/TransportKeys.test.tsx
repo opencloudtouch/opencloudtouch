@@ -72,7 +72,10 @@ describe("TransportKeys", () => {
 
     rerender(<TransportKeys {...base} busyKey="NEXT_TRACK" />);
     expect(screen.getByRole("button", { name: "Next track" })).toHaveAttribute("aria-busy", "true");
-    expect(screen.getByRole("button", { name: "Play" })).toBeDisabled();
+    // the others wait, but none is `disabled`: the pressed key would lose the focus (UA-009)
+    for (const button of screen.getAllByRole("button"))
+      expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Play" })).toBeEnabled();
   });
 
   it("enables previous and next each only when the speaker allows it", () => {
@@ -150,7 +153,7 @@ describe("TransportKeys", () => {
     render(<TransportKeys {...base} repeat="REPEAT_ALL" busyKey="REPEAT" />);
     expect(screen.getByRole("button", { name: "Shuffle" })).toBeDisabled();
     const repeat = screen.getByRole("button", { name: "Repeat: all" });
-    expect(repeat).toBeDisabled();
+    expect(repeat).toHaveAttribute("aria-disabled", "true");
     expect(repeat).toHaveAttribute("aria-busy", "true");
   });
 });

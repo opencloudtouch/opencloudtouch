@@ -16,6 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from opencloudtouch.core.dependencies import get_preset_service
+from opencloudtouch.core.speaker_lock import SpeakerLock
 from opencloudtouch.main import app
 from opencloudtouch.presets.models import Preset
 
@@ -66,6 +67,7 @@ def mock_service():
 
 @pytest.fixture
 def client(mock_service):
+    app.state.speaker_lock = SpeakerLock()
     app.dependency_overrides[get_preset_service] = lambda: mock_service
     yield TestClient(app)
     app.dependency_overrides.clear()
@@ -383,6 +385,7 @@ class TestGetPresetsCacheFirst:
             return_value=f"http://content.api.bose.io:{port}"
         )
         service.on_presets_changed = AsyncMock()
+        app.state.speaker_lock = SpeakerLock()
         app.dependency_overrides[get_preset_service] = lambda: service
         yield service, rows
         app.dependency_overrides.clear()

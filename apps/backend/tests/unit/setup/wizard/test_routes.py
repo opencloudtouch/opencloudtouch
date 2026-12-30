@@ -15,6 +15,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from opencloudtouch.core.speaker_lock import SpeakerLock
+
 # ── Fixtures ──────────────────────────────────────────────────────────────────
 
 
@@ -54,6 +56,7 @@ def wizard_app():
     clear_config()
 
     app = FastAPI()
+    app.state.speaker_lock = SpeakerLock()
     register_exception_handlers(app)
     app.include_router(wizard_router)
     app.dependency_overrides[get_wizard_service] = lambda: WizardService()
@@ -85,6 +88,7 @@ class TestWizardServerInfoPort:
 
         # Create app and client AFTER setting port
         app = FastAPI()
+        app.state.speaker_lock = SpeakerLock()
         register_exception_handlers(app)
         app.include_router(wizard_router)
         app.dependency_overrides[get_wizard_service] = lambda: WizardService()
@@ -111,6 +115,7 @@ class TestWizardServerInfoPort:
 
         # Create fresh app and client with clean config
         app = FastAPI()
+        app.state.speaker_lock = SpeakerLock()
         register_exception_handlers(app)
         app.include_router(wizard_router)
         app.dependency_overrides[get_wizard_service] = lambda: WizardService()
@@ -1413,6 +1418,7 @@ class TestWizardServerInfo:
 
         # Create fresh app and client
         app = FastAPI()
+        app.state.speaker_lock = SpeakerLock()
         register_exception_handlers(app)
         app.include_router(wizard_router)
         app.dependency_overrides[get_wizard_service] = lambda: WizardService()

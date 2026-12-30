@@ -7,8 +7,8 @@
   display: grid;
   grid-template-columns: var(--touch-target-min) minmax(0, 1fr) var(--touch-target-min);
   grid-template-areas: "prev card next" ". dots .";
-  column-gap: 8px;
-  row-gap: 4px;
+  column-gap: var(--space-sm);
+  row-gap: var(--space-xs);
   align-items: center;
   min-width: 0;
 }
@@ -29,11 +29,11 @@
 /* the card: follows the finger (--ds-x), vertical scrolling stays with the browser */
 .ds-card {
   min-width: 0;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   translate: var(--ds-x, 0px) 0;
 }
 .ds-card[data-settle] {
-  transition: translate 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  transition: translate var(--motion-base) var(--ease-out);
 } /* snap back */
 .ds-card[data-dragging] {
   user-select: none;
@@ -58,17 +58,28 @@
   border: 1px solid var(--ui-control-border);
   color: var(--color-text-primary);
   transition:
-    background var(--motion-base),
-    border-color var(--motion-base);
+    background var(--motion-base) var(--ease-out),
+    border-color var(--motion-base) var(--ease-out);
 }
-.ds-arrow:hover:not(:disabled) {
+.ds-arrow:hover:not([aria-disabled="true"]) {
   background: var(--bg-tertiary);
+}
+.ds-arrow[aria-disabled="true"] {
+  color: var(--color-disabled-fg);
 }
 .ds-arrow--prev {
   grid-area: prev;
 }
 .ds-arrow--next {
   grid-area: next;
+}
+/* Beside the card the arrows keep the middle of the visible page. The cards differ in height (recents, hints, zone role), so the middle of the card would move them from speaker to speaker. */
+@media (min-width: 769px) and (min-height: 501px) {
+  .ds-arrow {
+    position: sticky;
+    top: calc(50% - var(--touch-target-min) / 2);
+    align-self: start;
+  }
 }
 /* swipe cue 1: while dragging, the arrow of the target side lights up; it gets the fill when releasing now would switch */
 .ds[data-pull="next"] .ds-arrow--next,
@@ -121,9 +132,9 @@
   background: var(--color-text-tertiary);
   pointer-events: none;
   transition:
-    width var(--motion-base),
-    height var(--motion-base),
-    background var(--motion-base);
+    width var(--motion-base) var(--ease-out),
+    height var(--motion-base) var(--ease-out),
+    background var(--motion-base) var(--ease-out);
 }
 .ds-dot:hover::before {
   background: var(--color-text-primary);
@@ -150,7 +161,7 @@
   .ds {
     grid-template-areas: "prev dots next" "card card card";
     grid-template-rows: var(--touch-target-min) auto;
-    row-gap: 8px;
+    row-gap: var(--space-sm);
   }
   .ds-viewport {
     overflow-x: visible;
@@ -168,17 +179,17 @@
     border: 1px solid var(--ui-control-border);
     opacity: 0;
     pointer-events: none;
-    transition: opacity var(--motion-base);
+    transition: opacity var(--motion-base) var(--ease-out);
   }
   .ds-viewport::before {
     left: calc(4px - var(--space-md));
     border-right: 0;
-    border-radius: 6px 0 0 6px;
+    border-radius: var(--border-radius-sm) 0 0 var(--border-radius-sm);
   }
   .ds-viewport::after {
     right: calc(4px - var(--space-md));
     border-left: 0;
-    border-radius: 0 6px 6px 0;
+    border-radius: 0 var(--border-radius-sm) var(--border-radius-sm) 0;
   }
   .ds[data-prev] .ds-viewport::before,
   .ds[data-next] .ds-viewport::after {

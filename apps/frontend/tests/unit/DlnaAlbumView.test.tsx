@@ -51,21 +51,31 @@ describe("AlbumViewButton", () => {
     const { container } = render(<AlbumViewButton serverId="s1" folderId="0" onOpen={onOpen} />);
     const button = screen.getByRole("button", { name: "Go to all albums" });
     await userEvent.click(button);
-    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-disabled", "true");
     expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button).toHaveFocus();
+    await userEvent.click(button);
+    expect(api.getAlbumRoot).toHaveBeenCalledTimes(1);
     expect(container.querySelector(".spinner-small")).not.toBeNull();
     resolve("albums");
     await vi.waitFor(() => expect(onOpen).toHaveBeenCalledWith("albums"));
-    expect(button).not.toBeDisabled();
+    expect(button).not.toHaveAttribute("aria-disabled");
   });
 
-  it("album button hidden when no album root", async () => {
+  it("album button stays, locked and with the reason, when there is no album root", async () => {
     vi.mocked(api.getAlbumRoot).mockResolvedValue(null);
     const onOpen = vi.fn();
-    render(<AlbumViewButton serverId="s1" folderId="0" onOpen={onOpen} />);
-    await userEvent.click(screen.getByRole("button", { name: "Go to all albums" }));
+    const onNone = vi.fn();
+    render(<AlbumViewButton serverId="s1" folderId="0" onOpen={onOpen} onNone={onNone} />);
+    const button = screen.getByRole("button", { name: "Go to all albums" });
+    await userEvent.click(button);
     expect(onOpen).not.toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: "Go to all albums" })).not.toBeInTheDocument();
+    expect(onNone).toHaveBeenCalledTimes(1);
+    expect(button).toHaveFocus();
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAttribute("title", "This server has no album folder.");
+    await userEvent.click(button);
+    expect(api.getAlbumRoot).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -139,7 +149,7 @@ describe("DlnaBrowser album view", () => {
 
     const signal = vi.mocked(api.getAlbumRoot).mock.calls[0]![1];
     expect(signal?.aborted).toBe(true);
-    await waitFor(() => expect(album).toHaveAttribute("aria-busy", "false"));
+    await waitFor(() => expect(album).not.toHaveAttribute("aria-busy"));
     expect(album).not.toBeDisabled();
     // A superseded lookup is no failure.
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();

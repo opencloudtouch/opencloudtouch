@@ -5,7 +5,7 @@
  * error handling, hostname extraction logic, and all branches.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, act, waitFor, cleanup } from "@testing-library/react";
+import { render, act, waitFor, cleanup, fireEvent, screen } from "@testing-library/react";
 import React from "react";
 
 // Mock the wizard API
@@ -304,7 +304,7 @@ describe("Step5ConfigModification — DNS validation", () => {
     });
   });
 
-  it("renders DNS error message when not resolvable with error string", async () => {
+  it("shows its own sentence when the server sends an error text (UA-026)", async () => {
     mockValidateHostname.mockResolvedValueOnce({
       resolvable: false,
       resolved_ip: null,
@@ -323,16 +323,17 @@ describe("Step5ConfigModification — DNS validation", () => {
     await waitFor(() => {
       const warning = queryDnsWarning()!;
       expect(warning).not.toBeNull();
-      expect(warning.textContent).toContain("DNS resolution failed: NXDOMAIN");
+      expect(warning.textContent).toContain("could not be resolved");
+      expect(warning.textContent).not.toContain("NXDOMAIN");
     });
   });
 
   it.each([
-    ["Connection refused at myserver.local:7777", "Connection refused"],
-    ["Server at myserver.local:7777 is not OpenCloudTouch", "not OpenCloudTouch"],
+    ["Connection refused at myserver.local:7777"],
+    ["Server at myserver.local:7777 is not OpenCloudTouch"],
   ])(
     "shows DNS warning when hostname resolves but OCT is not reachable (oct_error: %s)",
-    async (octError, expectedText) => {
+    async (octError) => {
       mockValidateHostname.mockResolvedValueOnce({
         resolvable: true,
         resolved_ip: "192.168.1.50",
@@ -351,8 +352,92 @@ describe("Step5ConfigModification — DNS validation", () => {
       await waitFor(() => {
         const warning = queryDnsWarning()!;
         expect(warning).not.toBeNull();
-        expect(warning.textContent).toContain(expectedText);
+        expect(warning.textContent).toContain("OCT could not be reached at this address");
+        expect(warning.textContent).not.toContain(octError);
       });
     }
   );
+
+  it("the running change takes over the focus of the button that goes away (UA-066)", async () => {
+    mockValidateHostname.mockResolvedValueOnce({
+      resolvable: true,
+      resolved_ip: "10.0.0.9",
+      matches_expected: false,
+      oct_reachable: true,
+      error: null,
+      oct_error: null,
+    });
+    mockModifyConfig.mockReturnValue(new Promise(() => undefined));
+    await renderStep5();
+    await act(async () => getApplyButton().click());
+    const proceed = queryDnsProceedBtn()!;
+    proceed.focus();
+    await act(async () => proceed.click());
+    expect(queryDnsWarning()).toBeNull();
+    expect(getApplyButton()).toHaveFocus();
+    expect(getApplyButton()).toHaveAttribute("aria-busy", "true");
+    // a second click sends nothing (UA-009)
+    await act(async () => getApplyButton().click());
+    expect(mockModifyConfig).toHaveBeenCalledTimes(1);
+  });
+
+  it("an invalid address is explained at the field, which gets the focus (UA-089)", async () => {
+    await renderStep5();
+    const input = document.querySelector<HTMLInputElement>("#oct-url")!;
+    expect(input).toHaveAccessibleDescription(/Examples: http/);
+    fireEvent.change(input, { target: { value: "not an address" } });
+    await act(async () => getApplyButton().click());
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAccessibleDescription(/Invalid address.*Examples: http/);
+  });
+
+  it("Next goes on only with the applied address (UA-103)", async () => {
+    mockValidateHostname.mockResolvedValue({
+      resolvable: true,
+      resolved_ip: "192.168.1.50",
+      matches_expected: true,
+      oct_reachable: true,
+      error: null,
+      oct_error: null,
+    });
+    mockModifyConfig.mockResolvedValue({ success: true, new_url: "http://myserver.local:7777" });
+    await renderStep5();
+    await act(async () => getApplyButton().click());
+    const next = screen.getByRole("button", { name: "Next" });
+    const input = document.querySelector<HTMLInputElement>("#oct-url")!;
+    expect(next).toBeEnabled();
+    fireEvent.change(input, { target: { value: "http://other.local:7777" } });
+    expect(next).toBeDisabled();
+    expect(screen.getByText("Not applied yet")).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: "http://myserver.local:7777" } });
+    expect(next).toBeEnabled();
+    expect(screen.queryByText("Not applied yet")).toBeNull();
+  });
+
+  it("a failed detection is said, not guessed (UA-099)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const onStrategyDetected = vi.fn();
+    mockGetServerInfo.mockResolvedValue({ server_url: "http://myserver.local:7777" });
+    mockDetectStrategy.mockRejectedValue(new Error("RAW"));
+    const { default: Step5 } = await import("../../src/components/wizard/Step5ConfigModification");
+    await act(async () => {
+      render(<Step5 {...defaultProps} onStrategyDetected={onStrategyDetected} />);
+    });
+    expect(screen.getByText("The network setup could not be detected")).toBeInTheDocument();
+    expect(onStrategyDetected).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+    expect(screen.getByText(/Retry the detection or continue with the default/)).toBeVisible();
+
+    await act(async () => screen.getByRole("button", { name: "Retry" }).click());
+    expect(mockDetectStrategy).toHaveBeenCalledTimes(2);
+    expect(document.activeElement).toHaveClass("config-modification"); // not lost with the box
+    await act(async () => screen.getByRole("button", { name: "Continue with default" }).click());
+    await act(async () => new Promise((r) => requestAnimationFrame(() => r(undefined))));
+    expect(document.querySelector("#oct-url")).toHaveFocus(); // on to the address the user now checks
+    expect(onStrategyDetected).toHaveBeenCalledWith(
+      expect.objectContaining({ proxy_available: false })
+    );
+    expect(getApplyButton()).toBeEnabled();
+  });
 });

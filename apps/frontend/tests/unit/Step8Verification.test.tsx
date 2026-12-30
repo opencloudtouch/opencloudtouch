@@ -5,6 +5,7 @@
  * a wait for the speaker to go and come back, account pairing via setMargeAccount (GAP-03), then full verification.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { expectReadOnce } from "./helpers/readOnce";
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import React from "react";
 
@@ -323,14 +324,14 @@ describe("Step8Verification", () => {
     await waitFor(() => {
       const btns = screen.getAllByRole("button");
       const verifyBtn = btns.find((b) =>
-        (b.textContent || "").toLowerCase().includes("verification")
+        (b.textContent || "").toLowerCase().includes("start check")
       );
       expect(verifyBtn).toBeTruthy();
     });
 
     const btns2 = screen.getAllByRole("button");
     const verifyBtn = btns2.find((b) =>
-      (b.textContent || "").toLowerCase().includes("verification")
+      (b.textContent || "").toLowerCase().includes("start check")
     );
     await act(async () => {
       fireEvent.click(verifyBtn!);
@@ -359,7 +360,9 @@ describe("Step8Verification", () => {
     });
 
     await waitFor(() => {
-      expect(document.body.textContent).toContain("SSH connection refused");
+      // the sentence of the step; the raw text goes to the console only (UA-026)
+      expect(document.body.textContent).toContain("The speaker could not be set up");
+      expectNoRawText(document, "SSH connection refused");
     });
   });
 
@@ -499,6 +502,72 @@ describe("Step8Verification", () => {
   }
 
   // ===================================================================
+  // Words and focus of the phases (UI audit)
+  // ===================================================================
+
+  it("a failed summary check says so in words and in its icon (UA-027)", async () => {
+    await reachVerificationPhase(undefined, { hostsExpected: true });
+    mockVerifySetup.mockResolvedValue({
+      success: false,
+      checks: [
+        { name: "config_files_present", passed: false, message: "", details: {} },
+        { name: "sources_complete", passed: true, message: "", details: {} },
+      ],
+      passed_count: 1,
+      failed_count: 1,
+      message: "",
+    });
+    mockVerifyRedirect.mockResolvedValue({ success: false, matches_expected: false });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /start check/i }));
+    });
+    const failed = await screen.findByText("Configurations missing or wrong");
+    const row = failed.closest("li")!;
+    expect(row.querySelector("[role=img]")).toHaveAccessibleName("Failed");
+    expect(screen.getByText("At least one redirect does not lead to OCT")).toBeInTheDocument();
+    expect(screen.queryByText("Configurations present and correct")).toBeNull();
+    expect(document.querySelector(".passed [role=img]")).toHaveAccessibleName("Passed");
+  });
+
+  it("the focus goes on to the next action, never to the page (UA-019)", async () => {
+    mockSuccessFlow();
+    mockRebootDevice.mockResolvedValue({});
+    render(<Step8Verification {...defaultProps} />);
+    const finalize = screen.getByRole("button", { name: /finalize/i });
+    finalize.focus();
+    await act(async () => {
+      fireEvent.click(finalize);
+    });
+    const restart = screen.getByRole("button", { name: /restart speaker/i });
+    expect(restart).toHaveFocus();
+    await act(async () => {
+      fireEvent.click(restart);
+    });
+    expect(document.querySelector(".reboot-status--waiting")).toHaveFocus();
+    expectReadOnce();
+  });
+
+  it("Retry after a failed pairing repeats the pairing, not the whole setup", async () => {
+    await reachVerificationPhase();
+    mockPairAccount.mockResolvedValue({ success: false, uuid: "", error: "RAW" });
+    screen.getByRole("button", { name: /start check/i }).focus();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /start check/i }));
+    });
+    expect(document.querySelectorAll(".btn-primary")).toHaveLength(1);
+    // the alert reads the message, the focus waits on the next action
+    expect(screen.getByRole("button", { name: "Retry" })).toHaveFocus();
+    expectReadOnce();
+    mockFinalizeDevice.mockClear();
+    mockPairAccount.mockClear();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    });
+    expect(mockPairAccount).toHaveBeenCalledTimes(1);
+    expect(mockFinalizeDevice).not.toHaveBeenCalled();
+  });
+
+  // ===================================================================
   // Going back and forth (plan W8)
   // ===================================================================
 
@@ -513,7 +582,7 @@ describe("Step8Verification", () => {
     const memory = new Map<string, unknown>();
     const first = await reachVerificationPhase(memory);
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /run full verification/i }));
+      fireEvent.click(screen.getByRole("button", { name: /start check/i }));
     });
     await screen.findByText(/All checks passed/i);
     first.unmount();
@@ -529,7 +598,7 @@ describe("Step8Verification", () => {
 
     mockPairAccount.mockClear();
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /run verification again/i }));
+      fireEvent.click(screen.getByRole("button", { name: /check again/i }));
     });
     await waitFor(() => expect(mockPairAccount).toHaveBeenCalledTimes(1));
     // The check is repeated, the restart is not
@@ -542,7 +611,7 @@ describe("Step8Verification", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: /finalize/i }));
     });
-    expect(screen.getByRole("button", { name: /back/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /back/i })).toHaveAttribute("aria-disabled", "true");
   });
 
   it("locks Back during the restart wait", async () => {
@@ -554,9 +623,9 @@ describe("Step8Verification", () => {
       fireEvent.click(screen.getByRole("button", { name: /finalize/i }));
     });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /restart device now/i }));
+      fireEvent.click(screen.getByRole("button", { name: /restart speaker/i }));
     });
-    expect(screen.getByRole("button", { name: /back/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /back/i })).toHaveAttribute("aria-disabled", "true");
     await act(async () => {
       await vi.advanceTimersByTimeAsync(RESTART_MS);
     });
@@ -577,7 +646,7 @@ describe("Step8Verification", () => {
       fireEvent.click(screen.getByRole("button", { name: /finalize/i }));
     });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /restart device now/i }));
+      fireEvent.click(screen.getByRole("button", { name: /restart speaker/i }));
     });
   }
 
@@ -591,9 +660,7 @@ describe("Step8Verification", () => {
 
   it("asks the speaker every 3 seconds and continues once it was gone and came back", async () => {
     await startRestart();
-    expect(
-      screen.getByText(/usually takes about a minute, sometimes up to two/)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/about one to two minutes/)).toBeInTheDocument();
     // one word above the bar; gone and back stay internal
     expect(screen.getByText("Restarting")).toBeInTheDocument();
     expect(screen.queryByText(/no longer answers|was gone|answers again/)).toBeNull();
@@ -670,16 +737,20 @@ describe("Step8Verification", () => {
         finishPairing = resolve;
       })
     );
+    const start = screen.getByRole("button", { name: /start check/i });
+    start.focus();
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /run full verification/i }));
+      fireEvent.click(start);
     });
 
     // pairing: one spinner, nothing written by OCT, Back locked with its reason
-    expect(screen.getByText("Restart complete")).toBeInTheDocument();
     expect(screen.getByText("“Küche” is being paired with OCT")).toBeInTheDocument();
     expect(screen.getByText(/OCT writes no files to it/)).toBeInTheDocument();
-    expect(document.querySelectorAll(".verify-status .wz-spinner")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: /back/i })).toBeDisabled();
+    expect(screen.getByText("This can take a few minutes.")).toBeInTheDocument();
+    // one indicator: the spinner in the button that started it (UA-092, UA-093)
+    expect(screen.getByRole("button", { name: "Checking …" })).toHaveFocus();
+    expect(document.querySelectorAll('[class*="spinner"], .wz-progress')).toHaveLength(1);
+    expect(screen.getByRole("button", { name: /back/i })).toHaveAttribute("aria-disabled", "true");
     expect(
       screen.getByText("Back is possible as soon as pairing is finished.")
     ).toBeInTheDocument();
@@ -699,7 +770,7 @@ describe("Step8Verification", () => {
     await waitFor(() => {
       const buttons = screen.getAllByRole("button");
       const verifyBtn = buttons.find((b) =>
-        (b.textContent || "").toLowerCase().includes("verification")
+        (b.textContent || "").toLowerCase().includes("start check")
       );
       expect(verifyBtn).toBeTruthy();
     });
@@ -720,7 +791,7 @@ describe("Step8Verification", () => {
     let verifyBtn: HTMLElement | undefined;
     await waitFor(() => {
       const buttons = screen.getAllByRole("button");
-      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("verification"));
+      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("start check"));
       expect(verifyBtn).toBeTruthy();
     });
 
@@ -750,7 +821,7 @@ describe("Step8Verification", () => {
       matches_expected: true,
       message: "OK",
     });
-    const verifyBtn = await screen.findByRole("button", { name: /full verification/i });
+    const verifyBtn = await screen.findByRole("button", { name: /start check/i });
     await act(async () => {
       fireEvent.click(verifyBtn);
     });
@@ -780,7 +851,7 @@ describe("Step8Verification", () => {
         matches_expected: true,
         message: "OK",
       });
-      const verifyBtn = await screen.findByRole("button", { name: /full verification/i });
+      const verifyBtn = await screen.findByRole("button", { name: /start check/i });
       await act(async () => {
         fireEvent.click(verifyBtn);
       });
@@ -790,7 +861,7 @@ describe("Step8Verification", () => {
 
     it("sends hosts_expected true and shows the hosts group when the checks are present", async () => {
       await runVerification([sources, hostsIp], true);
-      expect(await screen.findByText("/etc/hosts:")).toBeInTheDocument();
+      expect(await screen.findByText("/etc/hosts")).toBeInTheDocument();
       expect(mockVerifySetup).toHaveBeenCalledWith(
         expect.objectContaining({ hosts_expected: true })
       );
@@ -798,8 +869,8 @@ describe("Step8Verification", () => {
 
     it("hides the hosts group when the backend leaves the hosts checks out", async () => {
       await runVerification([sources], false);
-      await screen.findByText("Sources.xml:");
-      expect(screen.queryByText("/etc/hosts:")).not.toBeInTheDocument();
+      await screen.findByText("Sources.xml");
+      expect(screen.queryByText("/etc/hosts")).not.toBeInTheDocument();
     });
   });
 
@@ -813,7 +884,7 @@ describe("Step8Verification", () => {
       message: "OK",
     });
 
-    const verifyBtn = await screen.findByRole("button", { name: /verification/i });
+    const verifyBtn = await screen.findByRole("button", { name: /start check/i });
     await act(async () => {
       fireEvent.click(verifyBtn);
     });
@@ -838,15 +909,16 @@ describe("Step8Verification", () => {
       error: "setMargeAccount answered HTTP 500",
     });
 
-    const verifyBtn = await screen.findByRole("button", { name: /verification/i });
+    const verifyBtn = await screen.findByRole("button", { name: /start check/i });
     await act(async () => {
       fireEvent.click(verifyBtn);
     });
 
     await waitFor(() => expect(mockPairAccount).toHaveBeenCalled());
     await waitFor(() =>
-      expect(document.body.textContent).toContain("setMargeAccount answered HTTP 500")
+      expect(document.body.textContent).toContain("could not be paired with OCT")
     );
+    expectNoRawText(document, "setMargeAccount answered HTTP 500");
     expect(mockVerifySetup).not.toHaveBeenCalled();
   });
 
@@ -858,7 +930,7 @@ describe("Step8Verification", () => {
     let verifyBtn: HTMLElement | undefined;
     await waitFor(() => {
       const buttons = screen.getAllByRole("button");
-      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("verification"));
+      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("start check"));
       expect(verifyBtn).toBeTruthy();
     });
 
@@ -879,7 +951,7 @@ describe("Step8Verification", () => {
     let verifyBtn: HTMLElement | undefined;
     await waitFor(() => {
       const buttons = screen.getAllByRole("button");
-      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("verification"));
+      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("start check"));
       expect(verifyBtn).toBeTruthy();
     });
 
@@ -892,7 +964,7 @@ describe("Step8Verification", () => {
     });
   });
 
-  it("falls back to backend message when config_bmx_url has no bmx_url detail", async () => {
+  it("shows its own sentence, not the backend message, when config_bmx_url has no bmx_url detail", async () => {
     await reachVerificationPhase();
 
     mockVerifySetup.mockResolvedValue({
@@ -913,7 +985,7 @@ describe("Step8Verification", () => {
     let verifyBtn: HTMLElement | undefined;
     await waitFor(() => {
       const buttons = screen.getAllByRole("button");
-      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("verification"));
+      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("start check"));
       expect(verifyBtn).toBeTruthy();
     });
 
@@ -922,7 +994,7 @@ describe("Step8Verification", () => {
     });
 
     await waitFor(() => {
-      expect(document.body.textContent).toContain("BMX URL correct");
+      expect(document.body.textContent).toContain("This check passed");
     });
   });
 
@@ -949,7 +1021,7 @@ describe("Step8Verification", () => {
     let verifyBtn: HTMLElement | undefined;
     await waitFor(() => {
       const buttons = screen.getAllByRole("button");
-      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("verification"));
+      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("start check"));
       expect(verifyBtn).toBeTruthy();
     });
 
@@ -958,7 +1030,8 @@ describe("Step8Verification", () => {
     });
 
     await waitFor(() => {
-      expect(document.body.textContent).toContain("Custom check OK");
+      expect(document.body.textContent).toContain("This check passed");
+      expectNoRawText(document, "Custom check OK");
     });
   });
 
@@ -1000,7 +1073,7 @@ describe("Step8Verification", () => {
     let verifyBtn: HTMLElement | undefined;
     await waitFor(() => {
       const buttons = screen.getAllByRole("button");
-      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("verification"));
+      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("start check"));
       expect(verifyBtn).toBeTruthy();
     });
 
@@ -1055,7 +1128,7 @@ describe("Step8Verification", () => {
     let verifyBtn: HTMLElement | undefined;
     await waitFor(() => {
       const buttons = screen.getAllByRole("button");
-      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("verification"));
+      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("start check"));
       expect(verifyBtn).toBeTruthy();
     });
     await act(async () => {
@@ -1095,7 +1168,7 @@ describe("Step8Verification", () => {
     let verifyBtn: HTMLElement | undefined;
     await waitFor(() => {
       const buttons = screen.getAllByRole("button");
-      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("verification"));
+      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("start check"));
       expect(verifyBtn).toBeTruthy();
     });
     await act(async () => {
@@ -1107,7 +1180,7 @@ describe("Step8Verification", () => {
     });
   });
 
-  it("falls back to message for invalid BMX URL", async () => {
+  it("shows its own sentence for an invalid BMX URL", async () => {
     await reachVerificationPhase();
 
     mockVerifySetup.mockResolvedValue({
@@ -1135,7 +1208,7 @@ describe("Step8Verification", () => {
     let verifyBtn: HTMLElement | undefined;
     await waitFor(() => {
       const buttons = screen.getAllByRole("button");
-      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("verification"));
+      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("start check"));
       expect(verifyBtn).toBeTruthy();
     });
     await act(async () => {
@@ -1143,7 +1216,7 @@ describe("Step8Verification", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText(/BMX URL: not-a-url/)).toBeInTheDocument();
+      expect(screen.getByText("This check passed")).toBeInTheDocument();
     });
   });
 
@@ -1170,7 +1243,7 @@ describe("Step8Verification", () => {
     let verifyBtn: HTMLElement | undefined;
     await waitFor(() => {
       const buttons = screen.getAllByRole("button");
-      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("verification"));
+      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("start check"));
       expect(verifyBtn).toBeTruthy();
     });
     await act(async () => {
@@ -1210,7 +1283,7 @@ describe("Step8Verification", () => {
     let verifyBtn: HTMLElement | undefined;
     await waitFor(() => {
       const buttons = screen.getAllByRole("button");
-      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("verification"));
+      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("start check"));
       expect(verifyBtn).toBeTruthy();
     });
     await act(async () => {
@@ -1251,7 +1324,7 @@ describe("Step8Verification", () => {
     let verifyBtn: HTMLElement | undefined;
     await waitFor(() => {
       const buttons = screen.getAllByRole("button");
-      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("verification"));
+      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("start check"));
       expect(verifyBtn).toBeTruthy();
     });
     await act(async () => {
@@ -1292,7 +1365,7 @@ describe("Step8Verification", () => {
     let verifyBtn: HTMLElement | undefined;
     await waitFor(() => {
       const buttons = screen.getAllByRole("button");
-      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("verification"));
+      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("start check"));
       expect(verifyBtn).toBeTruthy();
     });
     await act(async () => {

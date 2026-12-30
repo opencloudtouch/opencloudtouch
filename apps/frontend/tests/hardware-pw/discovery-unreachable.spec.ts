@@ -39,7 +39,10 @@ test("the unreachable speaker is named and read again on request", async ({ page
     await page.getByRole("button", { name: "Jetzt suchen" }).click();
     const notice = page.locator('[data-test="unreachable-devices"]');
     await expect(notice).toContainText(speaker.ip);
-    await notice.getByRole("button", { name: `${speaker.ip} erneut prüfen` }).click();
+    await notice
+      .locator("li", { hasText: speaker.ip })
+      .getByRole("button", { name: /^Erneut prüfen/ })
+      .click();
     await expect(notice).toContainText("wurde hinzugefügt", { timeout: 30000 });
   } finally {
     await request.post(`${oct}/api/settings/manual-ips`, { data: { ips: manual } });

@@ -7,7 +7,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-sm);
   height: 100%;
   max-width: var(--page-max);
   margin: 0 auto;
@@ -29,7 +29,7 @@
   gap: 2px;
   min-width: var(--touch-target-min);
   min-height: 52px;
-  padding: 4px 12px;
+  padding: var(--space-xs) 12px;
   border-radius: var(--border-radius-sm);
   color: var(--color-text-secondary);
   font-size: var(--fs-xs);
@@ -37,8 +37,8 @@
   font-weight: var(--font-weight-medium);
   text-align: center;
   transition:
-    background var(--motion-base),
-    color var(--motion-base);
+    background var(--motion-base) var(--ease-out),
+    color var(--motion-base) var(--ease-out);
 }
 .nav-link:hover {
   color: var(--color-text-primary);
@@ -63,11 +63,11 @@
 }
 @media (min-width: 601px) {
   .nav-link {
-    padding-inline: 16px;
+    padding-inline: var(--space-md);
     font-size: var(--fs-small);
   }
   .nav-container {
-    gap: 8px;
+    gap: var(--space-sm);
   }
 }
 @media (min-width: 769px) {
@@ -85,20 +85,27 @@
     display: none;
   }
   .nav-inner {
-    padding-inline: 8px;
-    gap: var(--space-xs);
+    padding-inline: var(--space-sm);
   }
+  /* the entries share the row: 8 px between the targets down to 320 px */
   .nav-container {
+    flex: 1;
+    justify-content: space-between;
     gap: var(--space-xs);
   }
   .nav-link {
-    padding-inline: 8px;
+    padding-inline: var(--space-sm);
   }
-  /* the active entry is never squeezed below its label */
+  /* the active entry is never squeezed below its label. Only when a very large font leaves no room
+     next to the four icons the label ends in "…" (tooltip and screen readers keep it) */
   .nav-link[aria-current="page"] {
     flex-shrink: 0;
+    max-width: calc(100% - 4 * (var(--touch-target-min) + var(--space-xs)));
   }
   .nav-link[aria-current="page"] .nav-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
   .nav-link[aria-current="page"]::after {

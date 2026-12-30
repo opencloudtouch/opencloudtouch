@@ -1,4 +1,4 @@
-/* sp-: stereo pairs. Pair card parts and the shared L/R tile. Zone-name editing reuses zn-title / zn-name / zn-icon / zn-actions. */
+/* sp-: stereo pairs. Pair card parts and the shared L/R tile. The head and the actions reuse zn-head / zn-icon / zn-actions. */
 .sp-side {
   flex: none;
   box-sizing: border-box;
@@ -22,7 +22,7 @@
   width: 18px;
   height: 18px;
   border-width: 1px;
-  border-radius: 4px;
+  border-radius: var(--border-radius-sm);
   font-size: var(--fs-2xs);
   background: transparent;
 }
@@ -39,21 +39,15 @@
 .sp-card--degraded {
   border-color: var(--warning-color);
 }
-.sp-card-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
 .sp-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-xs);
 }
 .sp-members {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--space-sm);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -63,10 +57,10 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: var(--space-xs) 12px;
   min-width: 0;
   min-height: var(--touch-target-min);
-  padding: 10px 12px;
+  padding: var(--space-sm) 12px;
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius-md);
 }
@@ -78,7 +72,8 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  flex: 1 1 100px;
+  flex: 1 1 8em; /* large text: the offline badge moves below the name */
+  font-size: var(--fs-body);
   min-width: 0;
 }
 .sp-member-role {
@@ -104,7 +99,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--space-sm);
 }
 .sp-bar {
   appearance: none;
@@ -121,19 +116,13 @@
 }
 .sp-bar::-webkit-progress-value {
   background: var(--primary-color);
-  transition: width 0.6s ease-out;
+  transition: width var(--motion-base) var(--ease-out);
 }
 .sp-bar::-moz-progress-bar {
   background: var(--primary-color);
 }
 .sp-degraded .mr-info-title {
-  margin: 0 0 4px;
-}
-.sp-card .zn-name:disabled {
-  cursor: default;
-}
-.sp-card .zn-name:disabled .zn-name-icon {
-  display: none;
+  margin: 0 0 var(--space-xs);
 }
 
 /* device card: partner row under the header (re-uses dv-zone-row) */

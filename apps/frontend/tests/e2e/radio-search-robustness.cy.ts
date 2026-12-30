@@ -173,7 +173,9 @@ describe("Radio Search Robustness", () => {
       cy.get(".rs-search").type("ERROR_503");
 
       // Should show error message in UI
-      cy.get(".search-error").should("be.visible").and("contain.text", "Dienst nicht verfügbar");
+      cy.get(".search-error")
+        .should("be.visible")
+        .and("contain.text", "Das Senderverzeichnis antwortet nicht.");
 
       // Search input should still be usable (not crash)
       cy.get(".rs-search").should("be.visible").and("not.be.disabled");
@@ -234,18 +236,18 @@ describe("Radio Search Robustness", () => {
       cy.get(".rs-search").type("rock");
 
       // Loading indicator should appear
-      cy.get(".rs-spinner").should("be.visible");
+      cy.get(".rs-note .wz-spinner").should("be.visible");
 
       // Loading should disappear after results
       cy.get(".rs-results", { timeout: 10000 }).should("be.visible");
-      cy.get(".rs-spinner").should("not.exist");
+      cy.get(".rs-note .wz-spinner").should("not.exist");
     });
 
     it("should not show stale loading state after error", () => {
       cy.get(".rs-search").type("ERROR_500");
 
       // Loading should be gone, error should show
-      cy.get(".rs-spinner").should("not.exist");
+      cy.get(".rs-note .wz-spinner").should("not.exist");
       cy.get(".search-error").should("be.visible");
     });
   });
@@ -317,11 +319,10 @@ describe("Radio Search Robustness", () => {
           cy.get(".rs-open").last().focus();
 
           cy.get(".rs-results").scrollTo("bottom");
-          cy.get('.rs-results [role="status"][aria-live="polite"]')
-            .should("be.visible")
-            .and("contain.text", "Lädt");
+          // <output> is an implicit polite live region (role status)
+          cy.get(".rs-results output.ui-loading").should("be.visible").and("contain.text", "Lädt");
           cy.get(".rs-item").should("have.length", 2 * PAGE);
-          cy.get('.rs-results [role="status"]').should("not.exist");
+          cy.get(".rs-results output.ui-loading").should("not.exist");
           cy.focused().should("have.class", "rs-open").and("contain.text", `${value} Station 9`);
           cy.focused().closest(".rs-results").should("exist");
           offsetsRequested().should("deep.equal", [0, 10]);
@@ -360,7 +361,7 @@ describe("Radio Search Robustness", () => {
             expect(offsets[offsets.length - 1]).to.eq(210);
           });
           cy.get(".rs-item").should("have.length", 215);
-          cy.get('.rs-results [role="status"]').should("not.exist");
+          cy.get(".rs-results output.ui-loading").should("not.exist");
         });
 
         it("stops after a failed page and loads it again via retry", () => {
@@ -369,7 +370,7 @@ describe("Radio Search Robustness", () => {
           cy.get(".rs-item").should("have.length", PAGE);
 
           cy.get(".rs-results").scrollTo("bottom");
-          cy.get(".rs-note--retry").should("be.visible").and("have.attr", "role", "alert");
+          cy.get(".rs-note--retry [role=alert]").should("be.visible");
           cy.get(".rs-item").should("have.length", PAGE);
 
           // Auto-load is stopped: scrolling again does not repeat the failed page

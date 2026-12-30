@@ -11,9 +11,11 @@
   max-width: 360px;
   margin: 0 auto;
 }
-/* each pill grows from its own width, so a long label takes the room a short one leaves */
+/* each pill grows from its own width, so a long label takes the room a short one leaves; two that do not fit
+   side by side go under each other */
 .tm-row {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-sm);
 }
 .tm-pill {
@@ -21,8 +23,9 @@
   box-sizing: border-box;
   flex: 1 1 auto;
   min-width: 0;
-  height: var(--touch-target-min);
-  padding: 0 10px;
+  max-width: 100%;
+  min-height: var(--touch-target-min);
+  padding: var(--space-xs) var(--space-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -34,11 +37,10 @@
   font-size: var(--fs-body);
   font-weight: var(--font-weight-medium);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
   cursor: pointer;
   transition:
-    background var(--motion-base),
-    border-color var(--motion-base);
+    background var(--motion-base) var(--ease-out),
+    border-color var(--motion-base) var(--ease-out);
 }
 /* icons keep their size; only the label may give way */
 .tm-pill > svg,
@@ -46,15 +48,9 @@
 .tm-status > svg {
   flex: none;
 }
-/* a long translation wraps to a second line inside the pill instead of running out of it */
+/* a label that is longer than the whole row wraps inside its pill */
 .tm-label {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
   min-width: 0;
-  overflow: hidden;
-  white-space: normal;
   line-height: 1.15;
   text-align: center;
   hyphens: auto;
@@ -79,7 +75,6 @@
 }
 /* the sleep timer's last minute: warning border, speaker icon and the word "Quieter" */
 .tm-pill--fade {
-  flex-shrink: 0;
   border-color: var(--warning-color);
   color: var(--color-text-primary);
 }
@@ -117,8 +112,8 @@
   margin: 0;
   padding: 0;
   border: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-sm);
 }
 .tm-chip {
@@ -139,11 +134,13 @@
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background var(--motion-base),
-    border-color var(--motion-base);
+    background var(--motion-base) var(--ease-out),
+    border-color var(--motion-base) var(--ease-out);
 }
+/* equal thirds; enlarged text needs more and then wraps to the next row */
 .tm-grid > .tm-chip {
-  min-width: 0;
+  flex: 1 1 0;
+  min-width: max-content;
 }
 .tm-chip:hover {
   background: var(--bg-tertiary);
@@ -151,6 +148,7 @@
 .tm-chip[aria-pressed="true"] {
   background: rgba(var(--primary-rgb), 0.2);
   border-color: var(--primary-color);
+  box-shadow: inset 0 0 0 1px var(--primary-color); /* 2 px edge, like .ui-chip */
   color: var(--color-text-primary);
 }
 /* − time + as one group, Start next to it; on narrow cards Start wraps below as a whole */
@@ -162,9 +160,9 @@
 }
 .tm-step {
   flex: 1 1 10.5rem;
-  min-width: 0;
+  min-width: min-content;
   display: grid;
-  grid-template-columns: var(--touch-target-min) minmax(4rem, 1fr) var(--touch-target-min);
+  grid-template-columns: var(--touch-target-min) minmax(max-content, 1fr) var(--touch-target-min);
   gap: var(--space-sm);
 }
 .tm-step .tm-chip {
@@ -175,14 +173,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 0;
-  height: var(--touch-target-min);
+  min-width: 4rem;
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-xs);
   border: 1px solid var(--ui-control-border);
   border-radius: var(--border-radius-sm);
   background: var(--color-bg-dark);
   color: var(--color-text-primary);
   font-size: var(--fs-lg);
-  font-weight: 600;
+  font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -190,16 +189,13 @@
   flex: 1 0 auto;
 }
 .tm-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-sm);
 }
 .tm-actions .btn {
-  min-width: 0;
-  padding: 0 var(--space-md);
-}
-.tm-actions .tm-wide {
-  grid-column: 1 / -1;
+  flex: 1 1 0;
+  min-width: min-content;
 }
 .tm-link {
   display: flex;
@@ -215,8 +211,13 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-/* the line under the timers (zone, fade) keeps clear of the controls */
-.tm + .ui-small {
+.tm-note {
+  margin: 0;
+  text-wrap: pretty;
+}
+/* the lines under the timers (zone, fade, not readable) keep clear of the controls */
+.tm-hints,
+.tm-unread {
   max-width: 360px;
   margin: var(--space-sm) auto 0;
   text-wrap: pretty;
@@ -224,7 +225,7 @@
 /* narrow cards (320 px phones): smaller pill padding, icons a step smaller */
 @container tm (max-width: 279px) {
   .tm-pill {
-    padding: 0 6px;
+    padding: var(--space-xs);
     gap: var(--space-xs);
     font-size: var(--fs-md);
   }

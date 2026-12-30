@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import LanguageSelector from "../../src/components/LanguageSelector";
 import * as i18nModule from "../../src/i18n";
 
@@ -161,12 +162,53 @@ describe("LanguageSelector", () => {
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 
-  it("options are focusable (tabIndex=0)", () => {
-    render(<LanguageSelector />);
-    fireEvent.click(screen.getByRole("button", { name: /language|select language/i }));
-    const options = screen.getAllByRole("option");
-    for (const option of options) {
-      expect(option).toHaveAttribute("tabindex", "0");
-    }
+  describe("keyboard and screen reader (UA-047)", () => {
+    const button = () => screen.getByRole("button", { name: /selectLanguage/ });
+
+    it("the button starts with its visible code and names the current language", () => {
+      render(<LanguageSelector />);
+      expect(button()).toHaveAccessibleName("EN, English, a11y.selectLanguage");
+    });
+
+    it.each(["ArrowDown", "ArrowUp"])("%s opens the list on the active language", (key) => {
+      render(<LanguageSelector />);
+      fireEvent.keyDown(button(), { key });
+      expect(screen.getByRole("option", { name: "English" })).toHaveFocus();
+    });
+
+    it("the options are no tab stops; Tab closes the list and goes on from the button", async () => {
+      const user = userEvent.setup();
+      render(
+        <>
+          <LanguageSelector />
+          <button>next</button>
+        </>
+      );
+      await user.click(button());
+      for (const option of screen.getAllByRole("option"))
+        expect(option).toHaveAttribute("tabindex", "-1");
+      await user.keyboard("{ArrowDown}{Tab}");
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "next" })).toHaveFocus();
+    });
+
+    it("closes when the focus goes elsewhere", () => {
+      render(
+        <>
+          <LanguageSelector />
+          <button>next</button>
+        </>
+      );
+      fireEvent.click(button());
+      act(() => screen.getByRole("button", { name: "next" }).focus());
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    });
+
+    it("each language is read in its own voice, without the code", () => {
+      render(<LanguageSelector />);
+      fireEvent.click(button());
+      const japanese = screen.getByRole("option", { name: "日本語" });
+      expect(japanese.querySelector('[lang="ja"]')).toHaveTextContent("日本語");
+    });
   });
 });

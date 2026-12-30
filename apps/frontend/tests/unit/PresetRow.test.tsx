@@ -46,6 +46,20 @@ describe("PresetRow", () => {
     expect(screen.getByText(word)).toBeInTheDocument();
   });
 
+  it("keeps the pressed play button when a failure reason appears and goes again", () => {
+    const props = { number: 4, preset, onToggle: vi.fn(), onChange: vi.fn() };
+    const { rerender } = render(<PresetRow {...props} state="starting" />);
+    const main = screen.getByTestId("preset-play-4");
+    main.focus();
+    rerender(<PresetRow {...props} state="failed" failReason="The station does not answer." />);
+    expect(screen.getByTestId("preset-play-4")).toBe(main);
+    expect(main).toHaveFocus();
+    expect(main).toHaveAccessibleDescription(/The station does not answer/);
+    rerender(<PresetRow {...props} state="starting" />);
+    expect(screen.getByTestId("preset-play-4")).toBe(main);
+    expect(main).toHaveFocus();
+  });
+
   it("ignores taps while the preset is buffering (busy)", () => {
     const onToggle = vi.fn();
     render(
@@ -214,6 +228,9 @@ describe("PresetRow", () => {
       // cut off with an ellipsis: the tooltip holds the whole artist (T129)
       expect(artistEl).toHaveAttribute("title", artist);
     } else expect(artistEl).toBeNull();
-    if (state === "playing") expect(line2).toHaveTextContent("Playing");
+    // The row is described by this line: empty without artist and state, a space between the two
+    const words = [artist, state === "playing" && "Playing"].filter(Boolean).join(" ");
+    expect(line2?.textContent?.trimEnd()).toBe(words);
+    if (!words) expect(line2).toBeEmptyDOMElement();
   });
 });

@@ -2,7 +2,7 @@
 .vs {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   min-width: 0;
 }
 .vs-mute {
@@ -27,8 +27,18 @@
   min-width: 0;
   height: var(--touch-target-min);
   cursor: pointer;
-  touch-action: none;
+  touch-action: pan-y pinch-zoom; /* a vertical move over the slider scrolls the page */
   border-radius: var(--border-radius-sm);
+}
+/* the native slider: operated by keyboard and screen readers, drawn by the parts below it */
+.vs-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 .vs-track-bg {
   position: absolute;
@@ -39,6 +49,7 @@
   margin-top: -3px;
   border-radius: 3px;
   background: var(--color-disabled);
+  outline: 1px solid var(--ui-control-border); /* the dark bar alone has 1.8:1 on the card */
 }
 .vs-track-fill {
   position: absolute;
@@ -58,14 +69,10 @@
   border-radius: 50%;
   background: var(--color-text-primary);
   border: 2px solid var(--primary-color);
-  box-shadow: var(--shadow-sm);
 }
-.vs-track:focus-visible .vs-thumb {
+.vs-input:focus-visible ~ .vs-thumb {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
-}
-.vs-track:focus-visible {
-  outline: none;
 }
 .vs-value {
   flex: none;

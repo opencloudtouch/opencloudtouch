@@ -1,4 +1,4 @@
-/* st-: Settings page (stage 7). Replaces Settings.css and uses nothing of the old .page/.page-title/.section-title/.settings-card/.alert/.spinner-inline rules. */
+/* st-: Settings page. Cards of setting rows (SettingRow.tsx); two columns from 1024px. */
 .st {
   box-sizing: border-box;
   width: 100%;
@@ -17,72 +17,64 @@
     padding: var(--space-lg);
   }
 }
-.st--state {
-  min-height: 100%;
-  justify-content: center;
-}
-.st-section {
+.st-card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: var(--space-sm);
 }
-.st-h2 {
+.st-card .st-h2 {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-sm);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
+.st-h2:focus {
+  outline: none;
+} /* focused by script, never by Tab */
 .st-h2-icon {
   display: flex;
   flex: none;
   color: var(--primary-text);
 }
-.st-card {
+.st-rows {
   display: flex;
   flex-direction: column;
-  gap: var(--space-lg);
-}
-.st-method {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
   min-width: 0;
 }
-.st-method + .st-method {
-  padding-top: var(--space-lg);
+
+/* scan: idle and busy label have the same width, so nothing jumps; the result stands under it */
+.st-scan,
+.st-download-btn {
+  min-width: min(200px, 100%);
+}
+.st-scan-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.st-scan-result > :last-child:not(:first-child),
+.st-scan-output:not(:empty) {
+  margin-bottom: var(--space-sm);
+}
+.st-scan-output {
+  display: block;
+}
+.st-scan-text {
+  white-space: pre-line;
+}
+.st-scan-result + .ui-setting {
   border-top: 1px solid var(--border-color);
 }
-.st-method > .ui-h3,
-.st-card > .st-text {
-  align-self: stretch;
-}
-.st-text {
-  margin: 0;
-  font-size: var(--fs-body);
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-  text-wrap: pretty;
-  overflow-wrap: anywhere;
-}
 
-/* scan */
-.st-scan {
-  min-width: 200px;
-} /* idle and busy label have the same width: no jump */
-.st-scan[aria-busy="true"]:disabled,
-.st-add[aria-busy="true"]:disabled,
-.st-download-btn[aria-busy="true"]:disabled {
-  opacity: 1;
-}
-
-/* manual IP */
+/* one address by hand */
 .st-ip {
-  align-self: stretch;
+  flex: 1 1 100%;
 }
 .st-ip-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .st-ip-row .ui-input {
   flex: 1 1 200px;
@@ -91,56 +83,26 @@
 }
 .st-add {
   flex: 0 0 auto;
-  min-width: 150px;
+  max-width: 100%;
+  min-width: min(150px, 100%);
 }
 .st-ip-msg {
-  min-height: 39px;
-} /* two lines of 13px: hint and error share one slot */
+  min-height: 40px;
+} /* two lines of 13px: hint and result share one slot */
+.st-ip-added {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  color: var(--color-success);
+}
+.st-ip-added svg {
+  flex: none;
+  margin-top: 2px;
+}
 
-/* log level: native select, custom chevron (an inline SVG, so it also shows in forced-colors) */
 .st-level {
-  align-items: flex-start;
-}
-.st-select {
-  position: relative;
-  width: 100%;
-  max-width: 320px;
-}
-.st-select .ui-select {
-  appearance: none;
-  -webkit-appearance: none;
-  padding-right: 44px;
-  cursor: pointer;
-}
-.st-select .ui-select:disabled {
-  cursor: progress;
-  opacity: 1;
-  color: var(--color-text-secondary);
-}
-.st-select-icon {
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: flex;
-  color: var(--color-text-secondary);
-  pointer-events: none;
-}
-
-/* log download */
-.st-download {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-  padding-top: var(--space-lg);
-  border-top: 1px solid var(--border-color);
-}
-.st-download-btn {
-  min-width: 200px;
-}
-.st-download-error {
-  align-self: stretch;
+  width: 12rem;
+  max-width: 100%;
 }
 
 @media (max-width: 480px) {
@@ -149,14 +111,14 @@
   .st-download-btn {
     width: 100%;
   }
-  .st-method {
-    align-items: stretch;
+  .st-rows > .ui-setting > .ui-setting-control {
+    flex: 1 1 100%;
+  }
+  .st-level {
+    flex: 1 1 auto;
   }
 }
 @media (forced-colors: active) {
-  .st-select-icon {
-    color: ButtonText;
-  }
   .st-h2-icon {
     color: CanvasText;
   }
@@ -171,10 +133,6 @@
   .st-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-lg);
     align-items: stretch;
-  }
-  .st-section > .st-card {
-    flex: 1;
   }
 }

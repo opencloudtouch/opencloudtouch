@@ -1,4 +1,4 @@
-/* np-: now playing. Replaces NowPlaying.css. Marquee only when the text overflows; otherwise (or with reduced motion) it ellipsizes. */
+/* np-: now playing. Replaces NowPlaying.css. A text that overflows scrolls once out and back, then rests with an ellipsis; hover or a tap runs it again. With reduced motion it wraps. */
 .np {
   --np-head-h: 32px;
   --np-track-h: 24px;
@@ -25,7 +25,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   padding: var(--space-md);
   text-align: center;
 }
@@ -39,7 +39,7 @@
 .np-header {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-sm);
   min-width: 0;
   min-height: var(--np-head-h); /* the 32px source badge may arrive after the station name */
 }
@@ -98,28 +98,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.np-marquee-inner--scrolling {
-  display: inline-block;
-  overflow: visible;
-  text-overflow: clip;
-  animation: np-marquee 8s linear infinite alternate;
-}
-@keyframes np-marquee {
-  0%,
-  12% {
-    transform: translateX(0);
-  }
-  88%,
-  100% {
-    transform: translateX(var(--marquee-distance));
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .np-marquee-inner--scrolling {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    animation: none;
+  .np-info {
+    grid-template-rows: minmax(var(--np-track-h), auto) minmax(var(--np-artist-h), auto);
+  }
+  .np-marquee {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 
