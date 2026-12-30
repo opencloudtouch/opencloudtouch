@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-The web interface was checked completely (207 findings, see [UI audit](docs/testing/UI_AUDIT_2026-12.md)); the steps to test the changes are T139 to T207 and T209 in the [re-test guide](docs/testing/REDESIGN_RETEST_GUIDE.md).
+The web interface was checked completely (207 findings, see [UI audit](docs/testing/UI_AUDIT_2026-12.md)); the steps to test the changes are T139 to T207, T209 and T210 in the [re-test guide](docs/testing/REDESIGN_RETEST_GUIDE.md).
 
 ### Added
 - Every page has its own title in the browser tab, and a new page starts at the top with the focus on its title
@@ -30,6 +30,7 @@ The web interface was checked completely (207 findings, see [UI audit](docs/test
 - A message with a button such as "Retry" stays until you use it, close it or leave the speaker, instead of 5 seconds; it covers nothing for good, the page can be scrolled clear of it
 
 ### Fixed
+- The arrows beside the device card stay in the middle of the page for every speaker instead of moving with the height of its card
 - While a restore works on a speaker, OCT refuses every other change and restart of it, saving and deleting presets, and a second restore (409 `restore_already_running`), also after the browser was closed. A restore is refused while another change runs and for three minutes after a restart (409 `speaker_change_running`). The page says that nothing was changed and how long to wait
 - One failed refresh of the speaker list no longer replaces the page you are working on
 - Long labels, large text and narrow, low or zoomed screens: buttons, badges and dialogs wrap instead of overlapping or leaving the screen, in all ten languages

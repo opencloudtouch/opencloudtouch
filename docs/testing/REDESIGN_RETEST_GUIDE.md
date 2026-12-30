@@ -3387,7 +3387,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
-### T139–T207 und T209 — UI-Audit Dezember 2026
+### T139–T207, T209 und T210 — UI-Audit Dezember 2026
 
 Die folgenden Testfälle gehören zum UI-Audit ([UI_AUDIT_2026-12.md](UI_AUDIT_2026-12.md)). Sie sind auf Englisch
 geschrieben (Sprachregel in `CLAUDE.md`). Ältere Testfälle, deren Ablauf sich dadurch ändert, tragen die Zeile „Geändert durch“.
@@ -4803,6 +4803,25 @@ Result: ☐ passed ☐ failed — Note: ______________________________
 - C2: refused at once with the text that the speaker is being changed or restarted; the speaker restarts only once. C3: the restore runs and the page waits for the restart.
 
 **Automatic:** `tests/integration/test_speaker_lock_api.py` (every route in both directions), `tests/unit/speakerInUse.test.tsx` (every page), `tests/unit/Devices.test.tsx` (presets). None on a speaker yet.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T210 — The arrows beside the device card stay in one place
+
+| | |
+|---|---|
+| **What changed** | On a wide screen the arrows left and right of the card stay in the middle of the visible page, for every speaker and while the page scrolls. |
+| **Old behaviour** | They stood in the middle of the card. Recently played titles, hints and the Master or Slave badge make the cards different in height, so the arrows moved from speaker to speaker. |
+
+**Steps (computer, wide window)**
+1. Create a zone. Open Devices and go to the first speaker.
+2. Put the pointer on the right arrow and click through all speakers without moving it, then back with the left arrow.
+3. Scroll down half a page and click again.
+
+**Expected**
+- 2 and 3: every click hits the arrow, also at a speaker in standby, the master and the slave. On a phone the arrows stay above the card as before.
+
+**Automatic:** `tests/playwright/device-arrows.spec.ts`. No hardware spec, the speaker is not involved.
 
 Result: ☐ passed ☐ failed — Note: ______________________________
 

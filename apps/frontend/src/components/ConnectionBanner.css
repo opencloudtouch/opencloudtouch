@@ -21,6 +21,9 @@
   .conn-banner > .conn-banner-text {
     display: block;
   }
+  .conn-banner-text > span {
+    margin-inline-start: var(--space-xs);
+  }
 }
 .conn-banner-icon {
   display: flex;

@@ -73,6 +73,14 @@
 .ds-arrow--next {
   grid-area: next;
 }
+/* Beside the card the arrows keep the middle of the visible page. The cards differ in height (recents, hints, zone role), so the middle of the card would move them from speaker to speaker. */
+@media (min-width: 769px) and (min-height: 501px) {
+  .ds-arrow {
+    position: sticky;
+    top: calc(50% - var(--touch-target-min) / 2);
+    align-self: start;
+  }
+}
 /* swipe cue 1: while dragging, the arrow of the target side lights up; it gets the fill when releasing now would switch */
 .ds[data-pull="next"] .ds-arrow--next,
 .ds[data-pull="prev"] .ds-arrow--prev {
