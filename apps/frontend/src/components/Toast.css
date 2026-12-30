@@ -19,7 +19,7 @@
   max-height: calc(100dvh - var(--toast-top) - 16px);
   overflow-y: auto;
   right: max(var(--space-md), env(safe-area-inset-right));
-  width: 400px;
+  width: max(400px, 25rem);
   max-width: calc(100vw - 2 * var(--space-md));
   padding: 12px var(--space-xs) 12px var(--space-md);
   background: var(--bg-tertiary);

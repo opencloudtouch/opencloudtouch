@@ -3387,7 +3387,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
-### T139–T207, T209 und T210 — UI-Audit Dezember 2026
+### T139–T210 — UI-Audit Dezember 2026
 
 Die folgenden Testfälle gehören zum UI-Audit ([UI_AUDIT_2026-12.md](UI_AUDIT_2026-12.md)). Sie sind auf Englisch
 geschrieben (Sprachregel in `CLAUDE.md`). Ältere Testfälle, deren Ablauf sich dadurch ändert, tragen die Zeile „Geändert durch“.
@@ -4763,6 +4763,32 @@ Result: ☐ passed ☐ failed — Note: ______________________________
 - 1: VoiceOver is on "Browse". 2: it is on "Remove" of that server, the dialog behind is still open.
 
 **Automatic:** `tests/playwright/safari.spec.ts` with Safari's rule imitated. No hardware spec, the speaker is not involved.
+
+Result: ☐ passed ☐ failed — Note: ______________________________
+
+### T208 — Text follows the font size of the browser (UA-147)
+
+| | |
+|---|---|
+| **What changed** | Titles, texts, buttons and fields grow and shrink with the font size set in the browser. Rows, badges and the header grow where the text needs it; spacing, icons and buttons keep their size. |
+| **Old behaviour** | The setting had no effect in OCT; only zoom made the text larger. |
+
+**Steps**
+1. Open OCT with the usual settings and look at Devices, Zones, Alarms and Settings.
+2. Chrome or Edge on a computer: menu (three dots) > Settings > Appearance > Font size > "Very large". Look at the four pages again, open the search of a preset and the setup wizard, also in a narrow window.
+3. The same with "Very small". Then set it back to "Medium (recommended)".
+4. Firefox on a computer: menu (three lines) > Settings > General > "Language and Appearance" > Fonts > Size: 24. Look at the pages, then set it back to 16. (This is not "Zoom text only", which enlarges text in every page anyway.)
+5. iPhone: open the page in Safari, tap the page menu left in the address field and enlarge the page there. Tap into a text field at 100 %.
+
+**Expected**
+- 1: looks exactly as before the update.
+- 2 and 4: all text is larger. Nothing overlaps, nothing is cut off, every button can be reached; long names end with "…" or scroll as before.
+- 3: all text is smaller, only the text in fields stays as it was; buttons are as large as before.
+- 5: the page grows as before. Tapping a field does not zoom the page.
+
+**What applies on phones:** Safari on the iPhone has no setting for the font size that web pages can follow: neither "Display & Brightness > Text Size" nor "Accessibility > Larger Text" changes OCT, before or after this change ([WebKit bug 260880](https://bugs.webkit.org/show_bug.cgi?id=260880)). The page menu of Safari and pinch zoom are the way there. That is the behaviour of the browser, not a failed test.
+
+**Automatic:** `tests/playwright/browser-font-size.spec.ts`, `tests/unit/cssTokens.test.ts`, profiles `text75` to `text200` of `npm run audit:ui`. Hardware: none, no speaker involved.
 
 Result: ☐ passed ☐ failed — Note: ______________________________
 

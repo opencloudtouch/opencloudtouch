@@ -46,7 +46,7 @@
 /* scan: idle and busy label have the same width, so nothing jumps; the result stands under it */
 .st-scan,
 .st-download-btn {
-  min-width: min(200px, 100%);
+  min-width: min(12.5rem, 100%);
 }
 .st-scan-result {
   display: flex;
@@ -77,18 +77,21 @@
   gap: var(--space-sm);
 }
 .st-ip-row .ui-input {
-  flex: 1 1 200px;
+  flex: 1 1 12.5rem;
   width: auto;
   font-family: var(--font-mono);
+}
+.btn.st-add {
+  overflow-wrap: anywhere; /* enlarged text: a long word breaks next to the spinner */
 }
 .st-add {
   flex: 0 0 auto;
   max-width: 100%;
-  min-width: min(150px, 100%);
+  min-width: min(9.375rem, 100%);
 }
 .st-ip-msg {
-  min-height: 40px;
-} /* two lines of 13px: hint and result share one slot */
+  min-height: 2.5rem;
+} /* two lines of --fs-small: hint and result share one slot */
 .st-ip-added {
   display: flex;
   align-items: flex-start;

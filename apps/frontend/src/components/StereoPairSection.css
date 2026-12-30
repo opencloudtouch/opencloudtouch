@@ -26,7 +26,7 @@
 }
 .sp-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(420px, 26.25rem)), 1fr));
   gap: var(--space-md);
   align-items: start;
 }

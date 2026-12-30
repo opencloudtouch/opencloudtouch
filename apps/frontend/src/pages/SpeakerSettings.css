@@ -2,7 +2,7 @@
 .ss {
   box-sizing: border-box;
   width: 100%;
-  max-width: 720px;
+  max-width: max(720px, 45rem);
   margin: 0 auto;
   padding: var(--space-md);
   display: flex;

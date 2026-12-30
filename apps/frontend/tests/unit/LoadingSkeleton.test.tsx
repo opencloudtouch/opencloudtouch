@@ -23,7 +23,7 @@ describe("LoadingSkeleton", () => {
 
       // Default dimensions
       expect(skeleton).toBeInTheDocument();
-      expect(skeleton).toHaveStyle({ width: "100%", height: "20px" });
+      expect(skeleton).toHaveStyle({ width: "100%", height: "1.25rem" }); // 20 px
 
       // Custom dimensions
       rerender(<Skeleton width="200px" height="40px" borderRadius="8px" />);

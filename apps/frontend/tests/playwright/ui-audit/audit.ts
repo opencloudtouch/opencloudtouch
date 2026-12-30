@@ -30,9 +30,10 @@ import {
   heightFor,
   layoutCells,
   LOCALES,
-  localeWidths,
+  localeCells,
   PROFILES,
   SCREEN_WIDTHS,
+  TEXT_SIZES,
 } from "./matrix";
 import { BROWSER, CHECKS_BUNDLE, RESULTS, SCREENS } from "./paths";
 import type { FocusStop, Phrase } from "./pageChecks";
@@ -77,7 +78,7 @@ class Findings {
   add(cell: Cell, raw: RawIssue[]) {
     const name = cellName(cell);
     // The example comes from an ordinary cell if there is one, not from the extreme text sizes.
-    const rank = ["text200", "zoom"].indexOf(cell.profile) + 1;
+    const rank = TEXT_SIZES[cell.profile] ? 1 : cell.profile === "zoom" ? 2 : 0;
     for (const issue of raw) {
       const key = [issue.kind, issue.selector, issue.other ?? ""].join("|");
       const amount = issue.amount ?? 0;
@@ -134,9 +135,12 @@ const overlayOf = (scenario: Scenario) => scenario.overlay ?? null;
 
 async function measure(page: Page, cell: Cell, findings: Findings, overlay: string | null) {
   await page.setViewportSize({ width: cell.width, height: cell.height });
+  const fontSize = TEXT_SIZES[cell.profile] ?? null;
+  if (fontSize) await page.evaluate((px) => window.__checks.setBrowserFontSize(px), fontSize);
   await page.evaluate(() => window.__checks.settle());
   const options = { profile: cell.profile, overlay };
   findings.add(cell, await page.evaluate((o) => window.__checks.run(o), options));
+  if (fontSize) await page.evaluate(() => window.__checks.setBrowserFontSize(null));
   findings.cells++;
 }
 
@@ -146,9 +150,7 @@ async function layout(page: Page, scenario: Scenario, findings: Findings) {
     if (profile === "forced" && !hasForcedColors) continue;
     if (profile === "motion") await page.emulateMedia({ reducedMotion: "reduce" });
     if (profile === "forced") await page.emulateMedia({ forcedColors: "active" });
-    if (profile === "text200") await page.evaluate(() => window.__checks.doubleText(true));
     await measure(page, cell, findings, overlayOf(scenario));
-    if (profile === "text200") await page.evaluate(() => window.__checks.doubleText(false));
     if (profile === "motion" || profile === "forced")
       await page.emulateMedia({ reducedMotion: null, forcedColors: null });
   }
@@ -190,10 +192,8 @@ const phraseCache = new Map<string, Phrase[]>();
 async function otherLocales(open: OpenPage, scenario: Scenario, findings: Findings) {
   let exchanged = 0;
   const sweep = async (page: Page, locale: string) => {
-    for (const width of localeWidths(scenario.matrix ?? "full")) {
-      const cell: Cell = { profile: "locales", width, height: heightFor(width), locale };
-      await measure(page, cell, findings, overlayOf(scenario));
-    }
+    for (const cell of localeCells(scenario.matrix ?? "full", locale))
+      if (wants(cell.profile)) await measure(page, cell, findings, overlayOf(scenario));
   };
   const { page, context } = open;
   for (const locale of LOCALES) {
@@ -416,12 +416,14 @@ async function focusWalk(open: OpenPage, scenario: Scenario, findings: Findings)
   return all;
 }
 
-/** Does text grow with the browser's own text size setting (root font size)? */
+/** Does text grow with the font size set in the browser (root font size)? */
 async function rootFontSize(page: Page): Promise<[Cell, RawIssue[]]> {
-  const { total, grown } = await page.evaluate(() => window.__checks.textFollowsRootSize());
+  const { total, fixed } = await page.evaluate(() => window.__checks.textIgnoringFontSize());
   const cell: Cell = { profile: "text200", width: 375, height: 740, locale: BASE_LOCALE };
-  if (grown === total) return [cell, []];
-  const detail = `${total - grown} of ${total} text elements keep their size when the root font size is 200 %`;
+  if (!fixed.length) return [cell, []];
+  const detail =
+    `${fixed.length} of ${total} text elements keep their size when the root font size is 200 %: ` +
+    [...new Set(fixed)].slice(0, 5).join(", ");
   return [cell, [{ kind: "text-ignores-browser-font-size", selector: "html", detail }]];
 }
 
@@ -502,7 +504,7 @@ for (const scenario of selected) {
       if (wants("text200")) findings.add(...(await rootFontSize(page)));
       await phase("layout", () => layout(page, scenario, findings));
       if (wants("axe")) await phase("axe", () => axe(page, scenario, findings));
-      if (wants("locales"))
+      if (localeCells(scenario.matrix ?? "full", BASE_LOCALE).some((c) => wants(c.profile)))
         await phase("locales", async () => {
           result.exchangedTexts = await otherLocales(loaded, scenario, findings);
         });

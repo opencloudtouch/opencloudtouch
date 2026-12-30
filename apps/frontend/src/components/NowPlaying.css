@@ -1,11 +1,11 @@
 /* np-: now playing. Replaces NowPlaying.css. A text that overflows scrolls once out and back, then rests with an ellipsis; hover or a tap runs it again. With reduced motion it wraps. */
 .np {
   --np-head-h: 32px;
-  --np-track-h: 24px;
-  --np-artist-h: 20px;
+  --np-track-h: 1.5rem; /* 24 px, one line of the title */
+  --np-artist-h: 1.25rem; /* 20 px, one line of the artist */
   --np-info-h: calc(
     var(--np-track-h) + 2px + var(--np-artist-h)
-  ); /* 46px, reserved from the first frame */
+  ); /* 46 px, reserved from the first frame */
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -14,6 +14,7 @@
 /* no playback data (yet): the same silhouette as the filled card (header, square art, two text slots),
    so the card does not jump when the data arrives */
 .np--empty .np-art {
+  overflow: clip; /* no scroll container, so the square grows with a text that is higher than it */
   display: flex;
   align-items: center;
   justify-content: center;

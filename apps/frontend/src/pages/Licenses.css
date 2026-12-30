@@ -53,6 +53,7 @@
   align-items: center;
   gap: var(--space-xs);
   min-height: var(--touch-target-min);
+  min-width: var(--touch-target-min);
   max-width: max-content;
   font-size: var(--fs-lg);
   font-weight: var(--font-weight-medium);

@@ -62,7 +62,8 @@
   margin-top: 2px;
 }
 .dsl-meta .dsl-state {
-  white-space: normal; /* two words may take two lines when the text is large */
+  white-space: normal; /* two words may take two lines when the text is large, a long one breaks */
+  overflow-wrap: anywhere;
 }
 .dsl-host {
   font-family: var(--font-mono);
@@ -80,6 +81,7 @@
 }
 .dsl-acts .btn {
   flex: 1 1 auto;
+  overflow-wrap: anywhere;
 }
 .dsl-setup {
   align-self: flex-start;

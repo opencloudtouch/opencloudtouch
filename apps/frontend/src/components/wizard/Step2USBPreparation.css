@@ -173,7 +173,7 @@
   color: var(--color-text-secondary);
 }
 .usb-platform-select {
-  flex: 1 1 190px;
+  flex: 1 1 11.875rem;
   width: auto;
 }
 

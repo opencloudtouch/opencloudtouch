@@ -47,6 +47,16 @@
 .nav-icon {
   display: flex;
 }
+/* very large text on a narrow window: a label may use the padding of its entry (12 px on each side); one that does
+   not fit then ends in "…", the tooltip has it whole */
+.nav-label {
+  max-width: calc(100% + 22px);
+  margin-inline: -1px;
+  padding-inline: 1px; /* room for the edge of the last letter, which overflow would cut off */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .nav-link[aria-current="page"] {
   color: var(--color-text-primary);
   background: rgba(var(--primary-rgb), 0.15);
@@ -104,6 +114,8 @@
   }
   .nav-link[aria-current="page"] .nav-label {
     max-width: 100%;
+    margin-inline: 0;
+    padding-inline: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

@@ -57,7 +57,7 @@
 }
 .restore-execution__icon {
   width: 24px;
-  height: 24px;
+  height: 1.5rem; /* 24 px, the first line of the label */
   display: flex;
   align-items: center;
   justify-content: center;

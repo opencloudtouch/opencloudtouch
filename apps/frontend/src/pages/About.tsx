@@ -192,7 +192,7 @@ export default function About() {
         />
         <h1 className="ab-title">OpenCloudTouch</h1>
         <div className="ab-version-slot">
-          {healthLoading && <Skeleton width="60px" height="24px" borderRadius="20px" />}
+          {healthLoading && <Skeleton width="60px" height="1.5rem" borderRadius="20px" />}
           {!healthLoading && health && (
             <span className="ui-badge ui-badge--info ui-badge--large">v{health.version}</span>
           )}

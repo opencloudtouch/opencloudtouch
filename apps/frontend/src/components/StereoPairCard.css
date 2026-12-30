@@ -46,7 +46,7 @@
 }
 .sp-members {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(240px, 15rem)), 1fr));
   gap: var(--space-sm);
   margin: 0;
   padding: 0;
@@ -131,7 +131,7 @@
 }
 .sp-partner {
   font-size: var(--fs-md);
-  line-height: 20px;
+  line-height: 1.25rem;
   color: var(--color-text-secondary);
   text-align: center;
   overflow-wrap: anywhere;

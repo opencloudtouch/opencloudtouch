@@ -8,7 +8,7 @@
   flex-direction: column;
   gap: var(--space-sm);
   width: 100%;
-  max-width: 360px;
+  max-width: max(360px, 22.5rem);
   margin: 0 auto;
 }
 /* each pill grows from its own width, so a long label takes the room a short one leaves; two that do not fit
@@ -119,7 +119,7 @@
 .tm-chip {
   box-sizing: border-box;
   min-width: var(--touch-target-min);
-  height: var(--touch-target-min);
+  min-height: var(--touch-target-min);
   padding: 0 var(--space-sm);
   display: inline-flex;
   align-items: center;
@@ -218,7 +218,7 @@
 /* the lines under the timers (zone, fade, not readable) keep clear of the controls */
 .tm-hints,
 .tm-unread {
-  max-width: 360px;
+  max-width: max(360px, 22.5rem);
   margin: var(--space-sm) auto 0;
   text-wrap: pretty;
 }

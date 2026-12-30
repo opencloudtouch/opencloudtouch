@@ -336,7 +336,8 @@ button.dlb-crumb:hover {
 .dlb-filter .rs-sub-seg button {
   flex: 1 1 min-content;
   max-width: max-content;
-  padding: 0 var(--space-sm);
+  /* enlarged text takes two lines: keep them clear of the line under the chosen scope; 0 at the default size */
+  padding: clamp(0px, 3 * (1rem - var(--space-md)), 12px) var(--space-sm);
   line-height: 1.2;
 }
 .dlb-filter .rs-sub-seg button[aria-pressed="true"]::after {

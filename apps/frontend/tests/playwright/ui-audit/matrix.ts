@@ -13,6 +13,10 @@ export const PROFILES = [
   "heights",
   "landscape",
   "zoom",
+  "text75",
+  "text88",
+  "text125",
+  "text150",
   "text200",
   "locales",
   "motion",
@@ -23,10 +27,21 @@ export const PROFILES = [
 ] as const;
 export type Profile = (typeof PROFILES)[number];
 
+/** Font size set in the browser (default 16 px) in the profiles that change it. */
+export const TEXT_SIZES: Partial<Record<string, number>> = {
+  text75: 12,
+  text88: 14,
+  text125: 20,
+  text150: 24,
+  text200: 32,
+};
+
 const FIXED_WIDTHS = [320, 360, 375, 390, 414, 480, 600, 601, 768, 769, 1023, 1024, 1280, 1920];
 const COMPACT_WIDTHS = [320, 375, 600, 768, 1280];
 const LOCALE_WIDTHS = [320, 375, 768, 1024];
 const COMPACT_LOCALE_WIDTHS = [320, 768];
+const TEXT_WIDTHS = [320, 375, 768, 1280, 1920];
+const COMPACT_TEXT_WIDTHS = [320, 1280];
 export const SCREEN_WIDTHS = [320, 375, 768, 1280];
 export const AXE_WIDTHS = [375, 1280];
 
@@ -59,6 +74,11 @@ export const heightFor = (width: number) => (width < 600 ? 740 : 800);
 const cell = (profile: Profile, width: number, height = heightFor(width), locale = BASE_LOCALE) =>
   ({ profile, width, height, locale }) satisfies Cell;
 
+const textCells = (widths: number[], locale: string) =>
+  PROFILES.filter((p) => TEXT_SIZES[p]).flatMap((p) =>
+    widths.map((w) => cell(p, w, heightFor(w), locale))
+  );
+
 const ascending = (values: number[]) => [...new Set(values)].sort((a, b) => a - b);
 
 export function layoutCells(matrix: "full" | "compact"): Cell[] {
@@ -83,14 +103,24 @@ export function layoutCells(matrix: "full" | "compact"): Cell[] {
     // 200 % zoom halves the CSS viewport: 1280x800 becomes 640x400; 320x256 is the WCAG 1.4.10 case.
     cell("zoom", 640, 400),
     cell("zoom", 320, 256),
-    ...(full ? [320, 375, 768, 1280] : [320, 1280]).map((w) => cell("text200", w)),
+    ...textCells(full ? TEXT_WIDTHS : COMPACT_TEXT_WIDTHS, BASE_LOCALE),
     cell("motion", 375),
     cell("forced", 375),
     cell("forced", 1280),
   ];
 }
 
-export const localeWidths = (matrix: "full" | "compact") =>
-  matrix === "full" ? LOCALE_WIDTHS : COMPACT_LOCALE_WIDTHS;
+const enlarged = (profile: string) => (TEXT_SIZES[profile] ?? 0) > 16;
+
+/** The cells of every other language: the usual text size, and larger ones, which need more room. */
+export function localeCells(matrix: "full" | "compact", locale: string): Cell[] {
+  const full = matrix === "full";
+  return [
+    ...(full ? LOCALE_WIDTHS : COMPACT_LOCALE_WIDTHS).map((w) =>
+      cell("locales", w, heightFor(w), locale)
+    ),
+    ...textCells(full ? [320, 768, 1280] : [320], locale).filter((c) => enlarged(c.profile)),
+  ];
+}
 
 export const cellName = (c: Cell) => `${c.profile}:${c.width}x${c.height}:${c.locale}`;

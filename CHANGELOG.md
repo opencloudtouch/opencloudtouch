@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-The web interface was checked completely (207 findings, see [UI audit](docs/testing/UI_AUDIT_2026-12.md)); the steps to test the changes are T139 to T207, T209 and T210 in the [re-test guide](docs/testing/REDESIGN_RETEST_GUIDE.md).
+The web interface was checked completely (207 findings, see [UI audit](docs/testing/UI_AUDIT_2026-12.md)); the steps to test the changes are T139 to T210 in the [re-test guide](docs/testing/REDESIGN_RETEST_GUIDE.md).
 
 ### Added
 - Every page has its own title in the browser tab, and a new page starts at the top with the focus on its title
@@ -25,6 +25,7 @@ The web interface was checked completely (207 findings, see [UI audit](docs/test
 - The volume slider lets the page scroll, sets the volume on release and moves by 1 with the arrow keys (was 5)
 - Another speaker can become the master of an existing zone; new alarms start on the first preset with a station and warn about an empty one
 - Texts: calm wording without exclamation marks, complete translations, correct Polish plurals, dates and numbers in the format of the language
+- Text follows the font size set in the browser, larger and smaller; at the default size nothing changes, and text fields never go below 16 px
 - One set of colours, sizes, spacing and motion for all pages; long names scroll once instead of forever
 - Long names and titles scroll at a comfortable reading speed (about 60 px/s, faster on the way back) instead of about 13 px/s
 - A message with a button such as "Retry" stays until you use it, close it or leave the speaker, instead of 5 seconds; it covers nothing for good, the page can be scrolled clear of it

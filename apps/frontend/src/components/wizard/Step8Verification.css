@@ -21,6 +21,7 @@
 /* phase indicator: three boxes in one row, as wide as their word, so the longest word fits a 320 px phone */
 .verify-phases {
   display: flex;
+  flex-wrap: wrap; /* enlarged text: a box goes to the next row before its word breaks */
   gap: var(--space-sm);
   margin: 0;
   padding: 0;

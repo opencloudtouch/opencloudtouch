@@ -39,7 +39,7 @@
 
 /* update check: one slot, same silhouette in every state */
 .ab-update {
-  min-height: 56px;
+  min-height: calc(2 * var(--space-md) + 1.5rem); /* 56 px */
 }
 .ab-update:focus {
   outline: none;
@@ -56,7 +56,7 @@
   width: 100%;
 }
 .ab-update-body > p {
-  flex: 1 1 200px;
+  flex: 1 1 12.5rem;
 }
 .ab-update .btn {
   flex: none;
@@ -65,7 +65,7 @@
 /* supporters: a list of names, size by amount, colour from generateGradientColor (>= 5.2:1 on the card) */
 .ab-supporters-ph {
   box-sizing: border-box;
-  height: 220px; /* same height as the loaded block: nothing moves when the list arrives */
+  height: 13.75rem; /* same height as the loaded block: nothing moves when the list arrives */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -73,7 +73,7 @@
 }
 .ab-sk-title {
   width: 40%;
-  height: 28px;
+  height: 1.75rem;
   border-radius: var(--border-radius-sm);
 }
 .ab-sk-card {
@@ -87,7 +87,7 @@
   gap: var(--space-md);
 }
 .ab-sk-line {
-  height: 18px;
+  height: 1.125rem;
   border-radius: var(--border-radius-sm);
 }
 .ab-supporters {

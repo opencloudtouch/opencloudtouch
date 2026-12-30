@@ -71,7 +71,7 @@
   max-width: 100%;
   text-align: center;
   font-size: var(--fs-md);
-  line-height: 20px;
+  line-height: 1.25rem;
   color: var(--color-text-secondary);
 }
 .dv-body {
@@ -223,6 +223,9 @@
   align-items: center;
   justify-content: center;
 }
+.np-art.lc-ph-art {
+  overflow: clip; /* no scroll container, so the square grows with a text that is higher than it */
+}
 .lc-ph-empty {
   display: flex;
   flex-direction: column;
@@ -345,7 +348,7 @@
   background: linear-gradient(rgba(var(--primary-rgb), 0.15) 0 0) var(--surface-color);
   color: var(--primary-text);
   box-shadow: 0 0 0 2px var(--surface-color);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-mark);
   font-weight: var(--font-weight-bold);
   line-height: 18px;
   text-align: center;
@@ -417,7 +420,7 @@
   gap: var(--space-sm) var(--space-md);
 }
 .dv-sync-text {
-  flex: 1 1 180px;
+  flex: 1 1 11.25rem;
   min-width: 0;
   display: flex;
   flex-direction: column;

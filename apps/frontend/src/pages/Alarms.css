@@ -184,7 +184,7 @@
 .al-time-in .ui-select {
   flex: 1 1 0;
   min-width: 0;
-  font-size: var(--fs-xl);
+  font-size: max(var(--fs-field), var(--fs-xl));
 }
 .al-sumlist {
   display: flex;
@@ -330,15 +330,16 @@
 .al-custom {
   padding: 0 var(--space-md) var(--space-md);
 }
-/* seven weekday chips: one row when they fit with 8px between them, otherwise four and three */
+/* seven weekday chips: one row when they fit with 8px between them, otherwise four and three. A column is never
+   narrower than 3.1rem, about the longest short name ("niedz."): enlarged text gives fewer columns */
 .al-custom .al-daybar {
   display: grid;
   gap: var(--space-sm);
-  grid-template-columns: repeat(4, minmax(var(--touch-target-min), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(25% - 7px, 3.1rem), 1fr));
 }
 @media (min-width: 480px) {
   .al-custom .al-daybar {
-    grid-template-columns: repeat(7, minmax(var(--touch-target-min), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(max(100% / 7 - 8px, 3.1rem), 1fr));
   }
 }
 .ui-chip:is(.al-chip--btn, .al-dur) {

@@ -92,7 +92,7 @@
   right: 0;
   z-index: var(--z-menu);
   box-sizing: border-box;
-  width: 300px;
+  width: 18.75rem;
   max-width: calc(100vw - 4 * var(--space-md));
   padding: var(--space-xs);
   /* card surface like the language menu, so the bg-tertiary hover of the items shows */
