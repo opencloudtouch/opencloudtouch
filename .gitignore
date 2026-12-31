@@ -87,7 +87,6 @@ docs/*
 !docs/DEFINITION_OF_DONE.md
 !docs/UI_QUALITY_CHECKLIST.md
 !docs/design/
-!docs/plans/
 !docs/MARGE-SPEAKER-CALLS.md
 !docs/testing/
 !docs/CLAUDE.md

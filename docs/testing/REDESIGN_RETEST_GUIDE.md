@@ -1,6 +1,6 @@
 # Nachtest-Anleitung — OCT-Redesign (Milestone 1 und 2)
 
-**Branch:** `oct-redesign` · **Stand:** 2026-12-04 · **Plan:** `REDESIGN_PLAN.md` · **Protokoll:** `REDESIGN_PROGRESS.md`
+**Branch:** `oct-redesign` · **Stand:** 2026-12-04
 
 Diese Anleitung führt Schritt für Schritt durch alle Nachtests der umgesetzten Änderungen.
 Sie ist für Testerinnen und Tester ohne Programmierkenntnisse geschrieben. Jeder Testfall

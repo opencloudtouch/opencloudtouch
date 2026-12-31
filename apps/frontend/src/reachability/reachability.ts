@@ -139,8 +139,8 @@ let installed = false;
 
 /**
  * Wraps window.fetch once, so every API call reports whether OCT answered. The wrapper changes no
- * request and no response; it only observes. Remove it when all calls go through apiFetch
- * (docs/plans/plan-later.md).
+ * request and no response; it only observes. Remove it once all calls go through
+ * one API client.
  */
 export function installReachability(): void {
   if (installed) return;

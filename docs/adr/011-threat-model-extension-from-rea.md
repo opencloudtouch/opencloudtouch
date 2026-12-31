@@ -29,7 +29,7 @@ and carry them through the redesign:
    writes with read-back validation, never a cross-filesystem move represented as atomic; never
    claim rollback when the physical write cannot be undone; the firmware update index must never
    offer a speaker an image it did not choose (CRC-only verification means a real image would
-   flash). See `REDESIGN_PLAN.md` tasks 4/5.
+   flash).
 5. **Least privilege for listeners.** Recovery/TFTP-style listeners stay disabled by default,
    bound to a specific interface with file allowlists and explicit shutdown; ordinary playback
    never requires recovery tools. Bounded retries, queues, memory and connection counts.
