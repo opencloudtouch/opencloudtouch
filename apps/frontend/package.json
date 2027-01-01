@@ -48,7 +48,7 @@
     "@eslint/css": "^1.0.0",
     "@eslint/js": "^10.0.1",
     "@eslint/json": "^2.0.0",
-    "@eslint/markdown": "^8.0.1",
+    "@eslint/markdown": "^9.1.0",
     "@playwright/test": "^1.65.1",
     "@testing-library/jest-dom": "^6.1.5",
     "@testing-library/react": "^16.3.2",
