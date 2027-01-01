@@ -686,7 +686,7 @@ jobs:
           path: .out/coverage/frontend
 
       - name: SonarCloud Scan
-        uses: SonarSource/sonarqube-scan-action@v8
+        uses: SonarSource/sonarqube-scan-action@v9
         with:
           args: >
             -Dsonar.projectKey=opencloudtouch_opencloudtouch
